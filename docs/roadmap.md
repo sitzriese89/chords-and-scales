@@ -198,7 +198,7 @@ colours (ADR-61, chosen from mock-ups).
 | M10.1 Colour by degree, note and outside-note styles, settings and sheet | [#121][121] |  | Open |
 | M10.2 Polished, clean and classic boards | [#122][122] | M10.1 | Open |
 | M10.3 Coloured scale legend and tab | [#123][123] | M10.1 | Open |
-| M10.4 Fingers for scale positions in the core | [#124][124] |  | Open |
+| M10.4 Fingers for scale positions in the core | [#124][124] |  | Done (#128) |
 | M10.5 Marking the position: shape, ribbons, bracket, spotlight | [#125][125] | M10.1, M10.2 | Open |
 | M10.6 Finger lanes | [#126][126] | M10.4, M10.5 | Open |
 
