@@ -31,7 +31,8 @@ each PR names its issue with `Fixes #n`.
 8. **M7**, the Scales page layout (M7.1).
 9. **M8**, the UI style pass (M8.1 and M8.2, then M8.3 and M8.4).
 10. **M9**, Chords page polish (M9.1 and M9.2, then M9.3).
-11. Next scope: not planned yet. New items get a row and an issue before work starts. **Now**
+11. **M10**, fretboard looks (M10.1 and M10.4, then M10.2 and M10.3, then M10.5, then M10.6). **Now**
+12. Next scope: not planned yet. New items get a row and an issue before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
 of issues that don't touch the same files (`implement` skill). Suggested waves from the
@@ -185,6 +186,26 @@ chosen shape plainly and name each shape.
 Suggested waves: (1) M9.1, M9.2 → (2) M9.3. M9.2 owns `ChordDiagram.svelte` and `diagram.ts`
 (the sheet draws them too); M9.1 and M9.3 both change `VoicingBrowser.svelte`.
 
+## M10 · Fretboard looks
+
+The neck's style as settings the user combines: notes coloured by degree, dots or tiles, four
+styles for the notes outside the position, three boards, and the position marked by a shape,
+ribbons, a bracket, a spotlight or finger lanes; the scale's legend and the tab in the same
+colours (ADR-61, chosen from mock-ups).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M10.1 Colour by degree, note and outside-note styles, settings and sheet | [#121][121] |  | Open |
+| M10.2 Polished, clean and classic boards | [#122][122] | M10.1 | Open |
+| M10.3 Coloured scale legend and tab | [#123][123] | M10.1 | Open |
+| M10.4 Fingers for scale positions in the core | [#124][124] |  | Open |
+| M10.5 Marking the position: shape, ribbons, bracket, spotlight | [#125][125] | M10.1, M10.2 | Open |
+| M10.6 Finger lanes | [#126][126] | M10.4, M10.5 | Open |
+
+Suggested waves: (1) M10.1, M10.4 → (2) M10.2, M10.3 → (3) M10.5 → (4) M10.6. M10.1, M10.2,
+M10.5 and M10.6 all change `Fretboard.svelte` and the settings schema, so they run one after
+another; M10.4 is core only and M10.3 stays in the legend and the tab.
+
 ## Release gates
 
 A milestone is released when all its items are Done, main is green, and the release workflow
@@ -247,3 +268,9 @@ A milestone is released when all its items are Done, main is green, and the rele
 [115]: https://github.com/sitzriese89/chords-and-scales/issues/115
 [116]: https://github.com/sitzriese89/chords-and-scales/issues/116
 [117]: https://github.com/sitzriese89/chords-and-scales/issues/117
+[121]: https://github.com/sitzriese89/chords-and-scales/issues/121
+[122]: https://github.com/sitzriese89/chords-and-scales/issues/122
+[123]: https://github.com/sitzriese89/chords-and-scales/issues/123
+[124]: https://github.com/sitzriese89/chords-and-scales/issues/124
+[125]: https://github.com/sitzriese89/chords-and-scales/issues/125
+[126]: https://github.com/sitzriese89/chords-and-scales/issues/126
