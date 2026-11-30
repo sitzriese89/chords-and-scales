@@ -389,6 +389,19 @@ describe('the app shell', () => {
       expect(preview()).toBeNull();
     });
 
+    it('keeps its preview and the focus when a close event arrives after it opened again', async () => {
+      await startApp(new BrowserStorage(window.localStorage));
+      await fireEvent.click(settingsButton());
+      const dialog = settingsDialog()! as HTMLDialogElement;
+      const closeButton = within(dialog).getByRole('button', { name: 'Close Settings' });
+      closeButton.focus();
+      // Browsers queue the event; this one is of an earlier close.
+      await fireEvent(dialog, new Event('close'));
+      expect(dialog.open).toBe(true);
+      expect(dialog.querySelector('.preview svg.fretboard')).not.toBeNull();
+      expect(closeButton).toHaveFocus();
+    });
+
     it('previews the position even when the neck does not mark it', async () => {
       await startWith((s) => {
         s.tab.highlight = false;
