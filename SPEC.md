@@ -321,6 +321,7 @@ intervals = ["1", "b3", "b5", "b7"]
   of `[neck]` in `settings.toml`; a missing key is its default (first in each list):
   - **Note colours** (`note_colors`): *By degree* (`degree`, the theme's twelve degree colours,
     by the note's distance from the root) or *Plain* (`plain`, one colour, the root its own).
+    The spelled scale above the neck and the tab (§5.2) follow it.
   - **Notes** (`notes`): *Dots* (`dots`) or *Tiles* (`tiles`), which fill their fret space with
     rounded corners, the root's square with an outline inside it. A tile on the capo's fret is
     only as wide as a dot.
@@ -357,7 +358,10 @@ intervals = ["1", "b3", "b5", "b7"]
 - **Scales page** (ADR-55), top to bottom:
   - **Summary row:** the scale's name, then its notes on one line, each note name in bold
     with its interval after it (`A 1 · C ♭3 · D 4 · E 5 · G ♭7`), the root underlined; the
-    Labels and Accidentals toggles at the right end, wrapping below on a narrow window.
+    Labels and Accidentals toggles at the right end, wrapping below on a narrow window. With
+    note colours *By degree* the notes are chips instead: each name on its degree colour, its
+    interval beside it, the root's chip square and the others round (rounded rectangles with
+    *Tiles*). The list reads the same to a screen reader.
   - **The neck** on a raised panel. It keeps a minimum width (about 950 px); on a narrower
     window it scrolls sideways inside the panel rather than shrinking the dots.
   - **The tool row** (§5.4, §5.5): Harmonize and Select notes on the left, "Add scale to
@@ -461,7 +465,9 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
 - The tab sits under the neck in the scale explorer. One line per string, string 1 (the
   highest) on top, each labelled with its open note (spelled by the sharp/flat preference);
   one column per note, left to right in playing order, with its fret number. Root numbers are
-  bold, in the root colour.
+  bold, in the root colour. With note colours *By degree* (§5.1) each number sits on its note's
+  degree colour instead, the root's mark square and the others round; what a screen reader
+  hears doesn't change.
 - Controls: the position system; for 3NPS, a pattern picker listing the patterns that fit
   ("Pattern 1 (from G)", numbered from the root's pattern); for a fret window, the start fret
   and the number of frets (1–12); the direction: up (tab order), down (its reverse), or up and
@@ -739,11 +745,13 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
     neck (alone, or over the dimmed scale for a degree), or the shape as a chord diagram.
   - An item keeps what it was made from: root as typed, scale or chord id, the shape's frets,
     and the instrument and display settings at that moment (tuning, capo, frets, left-handed,
-    dot labels, sharps/flats, chord-name style, tab position), and the neck's look for a scale
-    or a chord on a neck. Later changes in the app leave it as it was; it is drawn again with
+    dot labels, sharps/flats, chord-name style, tab position), and the look for a scale or a
+    chord on a neck and for a tab. Later changes in the app leave it as it was; it is drawn again with
     the app's own fretboard, tab and diagram. An item stored without a look, or without a part
     of it, is drawn in the classic look (or that part of it): sheets made before looks don't
     change (ADR-61).
+  - A scale or tab item coloured by degree has the spelled scale under its title, as the chips
+    above the neck (§5.1), so the colours have a key on paper too (ADR-64).
   - **Sheet (n)** in the header shows the sheet page (**Explorer** goes back): a title, the
     sheet's own theme and light/dark (default *Print*, independent of the app's), the items
     with **Move up**, **Move down** and **Remove**, and the sheet itself.

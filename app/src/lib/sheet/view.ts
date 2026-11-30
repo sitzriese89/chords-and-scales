@@ -12,7 +12,14 @@ import { displayRoot, explorerView } from '../explorer/view';
 import type { FretboardDot, NeckLook } from '../fretboard';
 import { DEFAULT_SETTINGS } from '../settings';
 import type { TabString } from '../tab/position';
-import { getChord, getScale, getTuning, type ChordVoicing, type VoicedString } from '../theory';
+import {
+  getChord,
+  getScale,
+  getTuning,
+  type ChordVoicing,
+  type ScaleNote,
+  type VoicedString,
+} from '../theory';
 import { shapeText } from '../voicings/diagram';
 import { dotLabeller, shapeKey, voicingList } from '../voicings/list';
 import type { SheetItem, SheetSettings } from './schema';
@@ -32,6 +39,14 @@ interface Drawn {
   caption: string;
 }
 
+/** The scale spelled out, for an item coloured by degree: the key to its colours (ADR-64). */
+interface Legend {
+  notes: ScaleNote[];
+  /** The list's accessible name. */
+  label: string;
+  look: NeckLook;
+}
+
 export type SheetItemView =
   | (Drawn & {
       kind: 'fretboard';
@@ -42,12 +57,17 @@ export type SheetItemView =
       leftHanded: boolean;
       /** Undefined draws the classic look: the item is older than looks (ADR-61). */
       look: NeckLook | undefined;
+      /** A scale's; a chord has none. */
+      legend: Legend | undefined;
     })
   | (Drawn & {
       kind: 'tab';
       strings: TabString[];
-      notes: { string: number; fret: number; root: boolean }[];
+      notes: { string: number; fret: number; root: boolean; degree: number }[];
       capo: number;
+      /** Undefined draws plain numbers: the item is older than its look (ADR-64). */
+      look: NeckLook | undefined;
+      legend: Legend | undefined;
     })
   | (Drawn & {
       kind: 'diagram';
@@ -156,20 +176,33 @@ export function sheetItemView(item: SheetItem): SheetItemView {
       dots: shown.dots,
       leftHanded: view.leftHanded,
       look: view.neck,
+      legend: undefined,
     };
   }
 
   const shown = explorerView(settings);
   const name = `${shown.root} ${shown.scale.name}`;
   const caption = instrumentLine(view, shown.tuning.name, shown.tuning.notes.length);
+  const look = view.neck;
+  const legend: Legend | undefined =
+    look?.noteColors === 'degree'
+      ? { notes: shown.notes, label: `Notes of ${name}`, look }
+      : undefined;
   if (item.kind === 'tab') {
     return {
       kind: 'tab',
       title: `${name}, ${shown.position.description}`,
       caption,
       strings: shown.tabStrings,
-      notes: shown.tabNotes.map(({ string, fret, root }) => ({ string, fret, root })),
+      notes: shown.tabNotes.map(({ string, fret, root, degree }) => ({
+        string,
+        fret,
+        root,
+        degree,
+      })),
       capo: shown.capo,
+      look,
+      legend,
     };
   }
   return {
@@ -181,6 +214,7 @@ export function sheetItemView(item: SheetItem): SheetItemView {
     capo: shown.capo,
     dots: shown.dots,
     leftHanded: view.leftHanded,
-    look: view.neck,
+    look,
+    legend,
   };
 }

@@ -357,6 +357,76 @@ describe('sheet export', { timeout: 15_000 }, () => {
     },
   );
 
+  const colored = cases.flatMap(([theme, scheme]) =>
+    NOTE_COLORS.map((noteColors) => [theme, scheme, noteColors] as const),
+  );
+
+  it.each(colored)(
+    'exports the legend and the tab as on screen: $0.name theme, $1, $2',
+    async (theme, scheme, noteColors) => {
+      const settings = defaultSettings();
+      settings.lastView = { root: 'A', scale: 'minor-pentatonic' };
+      settings.neck.noteColors = noteColors;
+      await storage.write(SETTINGS_DOCUMENT, serializeSettings(settings));
+      render(App, { storage, harmonizer: cMajorHarmonizer, files });
+      await screen.findByRole('grid', { name: /^Fretboard/ });
+      await click('Add tab to sheet');
+      await click(/^Sheet \(\d+\)$/);
+      await useTheme(theme.id, scheme);
+      await click('Export sheet as SVG');
+      await click('Export sheet as HTML');
+      const tokens = theme.schemes[scheme]!;
+      const degrees = [0, 3, 5, 7, 10].map((n) => tokens[`--degree-${n}` as keyof typeof tokens]);
+
+      const [svgFile, htmlFile] = files.saved;
+      for (const file of [svgFile, htmlFile]) expectSelfContained(file.content);
+      const svg = parseSvg(svgFile.content);
+      const page = new DOMParser().parseFromString(htmlFile.content, 'text/html');
+      const style = (e: Element | null) => e?.getAttribute('style') ?? '';
+
+      // The tab: pattern 1 plays A C D E G over and over.
+      for (const doc of [svg, page]) {
+        const notes = [...doc.querySelectorAll('svg g.note')];
+        expect(notes).toHaveLength(18);
+        const text = (i: number) => style(notes[i].querySelector('text'));
+        if (noteColors === 'degree') {
+          notes.forEach((note, i) => {
+            const mark = note.querySelector('.mark')!;
+            expect(style(mark)).toContain(`fill: ${degrees[i % 5]}`);
+            expect(mark.getAttribute('rx')).toBe(i % 5 === 0 ? '3' : '9');
+            expect(text(i)).toContain(`fill: ${tokens['--fretboard-dot-text']}`);
+          });
+        } else {
+          expect(doc.querySelector('.mark')).toBeNull();
+          expect(text(0)).toContain(`fill: ${tokens['--fretboard-root']}`);
+          expect(text(1)).toContain(`fill: ${tokens['--text']}`);
+        }
+      }
+
+      // The legend: the root's chip square, the others round.
+      const chips = [...page.querySelectorAll('figcaption li .name')];
+      const texts = [...svg.querySelectorAll('text')].map((t) => t.textContent);
+      if (noteColors === 'plain') {
+        expect(chips).toEqual([]);
+        expect(texts).not.toContain('♭3');
+        return;
+      }
+      expect(chips.map((c) => c.textContent)).toEqual(['A', 'C', 'D', 'E', 'G']);
+      chips.forEach((chip, i) => {
+        expect(style(chip)).toContain(`background: ${degrees[i]}`);
+        expect(style(chip)).toContain(`color: ${tokens['--fretboard-dot-text']}`);
+        expect(style(chip)).toContain(`border-radius: ${i === 0 ? 2 : 13}px`);
+      });
+      for (const text of ['♭3', '♭7']) expect(texts).toContain(text);
+      const rects = [...svg.querySelectorAll('rect')].filter(
+        (r) => !r.closest('svg svg') && degrees.some((c) => style(r) === `fill: ${c}`),
+      );
+      expect(rects.map((r) => [style(r), r.getAttribute('rx')])).toEqual(
+        degrees.map((c, i) => [`fill: ${c}`, i === 0 ? '2' : '13']),
+      );
+    },
+  );
+
   it('exports one item as SVG, on the sheet paper', async () => {
     await sheetWithEveryKind();
     await useTheme('default', 'dark');

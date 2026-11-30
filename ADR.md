@@ -2663,3 +2663,37 @@ a `url(#id)`, which the exports of ADR-44 were specified not to contain.
   the other way round in dark ones.
 - A user theme whose light scheme has a dark wood, or the reverse, loses contrast for wires and
   strings on the polished board; its notes keep theirs.
+
+## ADR-64: Coloured scale legend and tab, also on the sheet
+
+**Context.** The neck colours its notes by degree (ADR-61), which says the legend and the tab
+share those colours. Open were how the spelled scale and the tab draw them, whether the sheet,
+which didn't spell its scales, gets the key too, and what a tab item of the sheet stores.
+
+**Decision.**
+- **Chips.** With `note_colors = "degree"` the spelled scale is a row of chips, each note's name
+  in `--fretboard-dot-text` on its `--degree-<n>` colour with the interval beside it in muted
+  text. The root's chip is square, the others are round, or rounded rectangles when the neck
+  draws tiles. With *plain* the line of ADR-55 stays. Both are one component, `ScaleLegend`, the
+  same list to a screen reader.
+- **Tab marks.** Each fret number sits on a mark in its note's degree colour, root square, others
+  round, whatever the note shape: a tab has no fret spaces to fill. `TabView` takes the note
+  colours and each note's degree as data (ADR-18); the degree is the core's, as for the dots. The
+  list for screen readers doesn't change.
+- **The sheet's scale and tab items show the chips** under their title when they are coloured by
+  degree. A tab has no note names and a neck may have no labels, so on paper the colours would
+  have no key. Plain items and chords get none.
+- **A tab item stores the whole look**, the same `[item.neck]` table as scales and chords, though
+  only the note colours and the note shape (the chips') are read from it. Later keys then need no
+  case of their own, and a tab already on the sheet has them when they start to matter for
+  tabs. A tab stored without one stays plain and without chips, as ADR-61 says for necks.
+- The chips are sized by their padding, not centred in a minimum width: an SVG export puts an
+  element's text at its inner left edge (ADR-44), so exports match the screen unchanged.
+- Rejected: a table of its own for the tab's colours (two snapshots of one setting); the legend
+  for scale items only (exported alone, a tab would have colours without names).
+
+**Consequences.**
+- Amends ADR-43 (a tab item has `neck`) and ADR-55 (the inline notes are the plain form).
+- Adding a scale and its tab to one sheet prints the key twice; each item stays complete on its
+  own.
+- A tab added while looks were new but before this has no look and stays plain.

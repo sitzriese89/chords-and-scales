@@ -157,7 +157,7 @@ Also used by the tab view and chord diagrams (ADR-3).
 | `--fretboard-string` | Strings |
 | `--fretboard-inlay` | Inlay markers: dots, blocks (55% and 85%) or columns (35% and 65%) (decorative, deliberately low contrast) |
 | `--fretboard-dot` | Notes when degree colouring is off, rings, points and tints outside the position included; a chord diagram's dots and its barre, a narrow bar joining them (ADR-60) |
-| `--fretboard-dot-text` | Dot labels on `--fretboard-dot` and on every `--degree-*` |
+| `--fretboard-dot-text` | Dot labels on `--fretboard-dot` and on every `--degree-*`; note names and fret numbers on them in the spelled scale and the tab |
 | `--fretboard-root` | Root notes when degree colouring is off (same colour as `--degree-0` in the built-in themes) |
 | `--fretboard-root-text` | Labels on `--fretboard-root` |
 | `--fretboard-dim` | The ring of a de-emphasised note, such as a scale note outside the tab position or outside an overlaid chord, when outside notes are drawn grey (ADR-61; deliberately low contrast to the wood, at least 1.5:1) |
@@ -168,7 +168,8 @@ Also used by the tab view and chord diagrams (ADR-3).
 
 ## Degree palette
 
-Dot colours when degree colouring is on, indexed by semitones above the root. The hues run
+Colours of the dots, the spelled scale's chips and the tab's fret numbers when degree colouring
+is on, indexed by semitones above the root. The hues run
 round the colour wheel in semitone order, starting from red at the root; lightness varies as
 well, so neighbouring hues stay apart for colour-blind viewers.
 

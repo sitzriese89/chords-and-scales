@@ -128,6 +128,31 @@ describe('export sheet', () => {
     expect(sheetItems()[0].querySelector('svg.fretboard')).not.toHaveClass('polished');
   });
 
+  it('keeps the colours a tab was added with; an older tab stays plain (ADR-64)', async () => {
+    await startApp(storage);
+    await click('Add tab to sheet');
+    await openSheet();
+    const marks = () => sheetItems()[0].querySelectorAll('svg.tab-drawing .mark').length;
+    const chips = () => sheetItems()[0].querySelectorAll('figcaption .chips li').length;
+    expect(marks()).toBeGreaterThan(0);
+    expect(chips()).toBe(7);
+    await fireEvent.click(settingsDialog().getByRole('radio', { name: 'Plain' }));
+    expect(marks()).toBeGreaterThan(0);
+    expect(chips()).toBe(7);
+
+    // A sheet written before tabs had a look has no [item.neck] on them.
+    const text = (await storage.read(SHEET_DOCUMENT))!;
+    const older = text.replace(/\[item\.neck\]\n(\w+ = .*\n)+/, '');
+    expect(older).not.toBe(text);
+    await storage.write(SHEET_DOCUMENT, older);
+    await fireEvent.click(settingsDialog().getByRole('radio', { name: 'By degree' }));
+    await restart(storage);
+    await openSheet();
+    expect(marks()).toBe(0);
+    expect(sheetItems()[0].querySelectorAll('.knockout').length).toBeGreaterThan(0);
+    expect(sheetItems()[0].querySelector('figcaption ul')).toBeNull();
+  });
+
   it('adds a chosen voicing as a chord diagram', async () => {
     await startApp(storage);
     goTo('Chords');
