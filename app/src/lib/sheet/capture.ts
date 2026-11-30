@@ -20,11 +20,17 @@ function viewOf(settings: SheetSettings): SheetSettings {
   return view;
 }
 
+/** The same, with the look the neck is drawn in (ADR-61). */
+function neckViewOf(settings: SheetSettings): SheetSettings {
+  const view = viewOf(settings);
+  return settings.neck ? { ...view, neck: { ...settings.neck } } : view;
+}
+
 type ItemOf<K extends SheetItem['kind']> = Extract<SheetItem, { kind: K }>;
 
 /** The scale on the neck, as the explorer shows it (with the tab position's highlight). */
 export function scaleItem(settings: SheetSettings): ItemOf<'scale'> {
-  return { kind: 'scale', view: viewOf(settings) };
+  return { kind: 'scale', view: neckViewOf(settings) };
 }
 
 /**
@@ -48,7 +54,7 @@ export interface CapturedChord {
 export function chordItem(settings: SheetSettings, chord: CapturedChord): ItemOf<'chord'> {
   return {
     kind: 'chord',
-    view: viewOf(settings),
+    view: neckViewOf(settings),
     chord: {
       root: chord.root,
       id: chord.chordId,

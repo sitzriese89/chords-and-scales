@@ -1,9 +1,17 @@
 <!-- Dev-only page for looking at the fretboard with sample data (app/dev/fretboard.html). -->
 <script lang="ts">
-  import { Fretboard, type FretPosition } from '../src/lib/fretboard';
+  import {
+    CLASSIC_LOOK,
+    Fretboard,
+    NOTE_COLORS,
+    NOTE_SHAPES,
+    OUTSIDE_STYLES,
+    type FretPosition,
+    type NeckLook,
+  } from '../src/lib/fretboard';
   import { fixtureDots, type LabelMode } from './fixture-data';
 
-  // Initial values can come from the URL, e.g. ?strings=9&frets=27&left&degrees&overlay
+  // Initial values can come from the URL, e.g. ?strings=9&frets=27&left&colors=degree&overlay
   const query = new URLSearchParams(location.search);
   const num = (name: string, fallback: number) => Number(query.get(name) ?? fallback);
 
@@ -11,7 +19,14 @@
   let frets = $state(num('frets', 24));
   let capo = $state(num('capo', 0));
   let leftHanded = $state(query.has('left'));
-  let colorByDegree = $state(query.has('degrees'));
+  // The look, a part at a time; the classic one without (ADR-61).
+  const choice = <T extends string>(name: string, options: readonly T[], fallback: T): T =>
+    options.find((o) => o === query.get(name)) ?? fallback;
+  let look = $state<NeckLook>({
+    noteColors: choice('colors', NOTE_COLORS, CLASSIC_LOOK.noteColors),
+    notes: choice('notes', NOTE_SHAPES, CLASSIC_LOOK.notes),
+    outside: choice('outside', OUTSIDE_STYLES, CLASSIC_LOOK.outside),
+  });
   let overlay = $state(query.has('overlay'));
   let labels = $state<LabelMode>((query.get('labels') as LabelMode | null) ?? 'names');
   let width = $state(query.get('width') ?? '100%');
@@ -59,20 +74,29 @@
       </select>
     </label>
     <label><input type="checkbox" bind:checked={leftHanded} /> Left-handed</label>
-    <label><input type="checkbox" bind:checked={colorByDegree} /> Colour by degree</label>
+    <label>
+      Note colours
+      <select bind:value={look.noteColors}>
+        {#each NOTE_COLORS as value (value)}<option {value}>{value}</option>{/each}
+      </select>
+    </label>
+    <label>
+      Notes
+      <select bind:value={look.notes}>
+        {#each NOTE_SHAPES as value (value)}<option {value}>{value}</option>{/each}
+      </select>
+    </label>
+    <label>
+      Outside
+      <select bind:value={look.outside}>
+        {#each OUTSIDE_STYLES as value (value)}<option {value}>{value}</option>{/each}
+      </select>
+    </label>
     <label><input type="checkbox" bind:checked={overlay} /> Am chord over the scale (dim)</label>
   </form>
 
   <div class="frame" style:width>
-    <Fretboard
-      {strings}
-      {frets}
-      {capo}
-      {dots}
-      {leftHanded}
-      {colorByDegree}
-      onactivate={(p) => (last = p)}
-    />
+    <Fretboard {strings} {frets} {capo} {dots} {leftHanded} {look} onactivate={(p) => (last = p)} />
   </div>
 
   <p aria-live="polite">

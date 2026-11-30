@@ -188,24 +188,40 @@ export function selectionDraft(
   return { root: notes[0].name, intervals };
 }
 
+/** The neck the selection is drawn over: its dots, and the notes they are, root first. */
+export interface DottedNeck extends LookupNeck {
+  dots: readonly FretboardDot[];
+  notes: readonly { pitchClass: number }[];
+}
+
 /**
  * The neck's dots with the selected notes on top: a selected position that already has a dot
- * keeps it; one that has none gets a dot named by its note (no label with labels off).
+ * keeps it; one that has none gets a dot named by its note (no label with labels off), with its
+ * degree above the neck's root, like the dots around it (its colour, ADR-61).
  */
 export function withSelection(
-  dots: readonly FretboardDot[],
+  neck: DottedNeck,
   notes: readonly SelectedNote[],
   labels: Settings['labels'],
 ): FretboardDot[] {
+  const { tuning, frets, capo, dots } = neck;
   const dotted = new Set(dots.map(positionKey));
-  const added = notes
-    .filter((note) => !dotted.has(positionKey(note)))
-    .map((note): FretboardDot => ({
-      string: note.string,
-      fret: note.fret,
-      label: labels === 'none' ? '' : note.name,
-      role: 'tone',
-      degree: note.degree,
-    }));
+  const undotted = notes.filter((note) => !dotted.has(positionKey(note)));
+  if (undotted.length === 0) return [...dots];
+  const placed = fretboardPositions(
+    tuning,
+    frets,
+    capo,
+    undotted.map((note) => note.pitchClass),
+    neck.notes[0].pitchClass,
+  );
+  const degrees = new Map(placed.map((p) => [positionKey(p), p.degree]));
+  const added = undotted.map((note): FretboardDot => ({
+    string: note.string,
+    fret: note.fret,
+    label: labels === 'none' ? '' : note.name,
+    role: 'tone',
+    degree: degrees.get(positionKey(note)) ?? note.degree,
+  }));
   return [...dots, ...added];
 }

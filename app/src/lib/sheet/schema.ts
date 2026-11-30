@@ -22,15 +22,18 @@
  * [item.tab]                # the [tab] keys of settings.toml: scale and tab items
  * [item.chord]              # root, id, bass, over_scale; shape = "x,3,2,0,1,0" for a voicing
  * [item.voicings]           # the [voicings] keys of settings.toml: voicing items
+ * [item.neck]               # the [neck] keys of settings.toml: scale and chord items
  * ```
  *
  * Reading is forgiving, like the settings (ADR-17): a missing value is its default, an invalid
  * one falls back to its default with a warning. An item that can't be drawn at all (no or an
  * unknown kind, no root or id, a malformed shape) is dropped with a warning; the other items
- * load. Only a file that isn't TOML or has a version this app can't migrate is unusable.
+ * load. An item without `[item.neck]`, or a key of it, was stored before that look existed and is
+ * drawn in the classic one (ADR-61). Only a file that isn't TOML or has a version this app can't migrate is unusable.
  * Whether an id names a catalog entry is checked when the item is drawn (`view.ts`).
  */
 import { parse, stringify } from 'smol-toml';
+import { CLASSIC_LOOK, type NeckLook } from '../fretboard/look';
 import {
   ACCIDENTALS,
   CHORD_SYMBOL_STYLES,
@@ -47,7 +50,9 @@ import {
   migrateDocument,
   MIN_FRETS,
   MIN_STRINGS,
+  neckLookDoc,
   POSITION_SYSTEMS,
+  readNeckLook,
   TableReader,
   type Doc,
   type Settings,
@@ -84,7 +89,10 @@ export type SheetSettings = Pick<
   | 'lastView'
   | 'tab'
   | 'voicings'
->;
+> & {
+  /** The neck's look (scale and chord items); without one it is the classic look (ADR-61). */
+  neck?: NeckLook;
+};
 
 /** The chord of a chord or voicing item. */
 export interface SheetChord {
@@ -123,7 +131,7 @@ export function emptySheet(): Sheet {
   };
 }
 
-/** The parts of the settings an item keeps, copied. */
+/** The parts of the settings every item keeps, copied; the neck's look is added by its kind. */
 export function viewOf(settings: SheetSettings): SheetSettings {
   return structuredClone({
     accidentals: settings.accidentals,
@@ -207,6 +215,15 @@ function readView(item: TableReader): SheetSettings {
   };
 }
 
+/** The look a scale or chord item was added with, if it stored one. */
+function readNeck(item: TableReader): Pick<SheetSettings, 'neck'> {
+  if (!item.has('neck')) return {};
+  const table = item.section('neck');
+  const neck = readNeckLook(table, CLASSIC_LOOK);
+  table.unknownKeys();
+  return { neck };
+}
+
 /** The reason an item can't be drawn at all, if a value it can't do without is missing. */
 type Required = (table: TableReader, key: string, what: string) => string | undefined;
 
@@ -247,6 +264,8 @@ function readItem(value: unknown, path: string, problems: string[]): SheetItem |
   }
 
   const view = readView(item);
+  if (kind === 'scale' || kind === 'chord') Object.assign(view, readNeck(item));
+  else item.skip('neck');
   let result: SheetItem | null = null;
   if (kind === 'scale' || kind === 'tab') {
     const scale = item.section('scale');
@@ -376,6 +395,9 @@ function itemDoc(item: SheetItem): Doc {
     display: display(view),
     instrument: { ...view.instrument },
   };
+  if (view.neck && (item.kind === 'scale' || item.kind === 'chord')) {
+    base.neck = neckLookDoc(view.neck);
+  }
   if (item.kind === 'scale' || item.kind === 'tab') {
     return { ...base, scale: { ...view.lastView }, tab: tab(view) };
   }

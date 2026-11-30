@@ -323,6 +323,71 @@ describe('the app shell', () => {
       expect(settingsButton()).toHaveFocus();
     });
 
+    it("changes the neck's look at once, with a preview while it is open (ADR-61)", async () => {
+      const storage = new BrowserStorage(window.localStorage);
+      await startApp(storage);
+      const neck = () => screen.getByRole('grid', { name: /^Fretboard:/ });
+      const preview = () => document.querySelector('.preview svg.fretboard');
+      expect(neck().querySelector('g.dot.dim')).toHaveClass('rings');
+      expect(neck()).toHaveClass('degrees');
+      expect(preview()).toBeNull();
+
+      await fireEvent.click(settingsButton());
+      const inside = within(settingsDialog()!);
+      expect(inside.getByRole('heading', { name: 'Fretboard' })).toBeVisible();
+      const picture = inside.getByRole('img', { name: 'Preview of the fretboard' });
+      expect(picture).toContainElement(preview() as SVGElement);
+      // A picture: nothing in it to reach or to press.
+      expect(picture.querySelector('[inert]')).toContainElement(preview() as SVGElement);
+      expect(preview()!.querySelectorAll('line.fret')).toHaveLength(12);
+
+      const choose = (group: string, name: string) =>
+        fireEvent.click(
+          within(inside.getByRole('group', { name: group })).getByRole('radio', { name }),
+        );
+      const group = (name: string) =>
+        within(inside.getByRole('group', { name }))
+          .getAllByRole('radio')
+          .map((r) => (r as HTMLInputElement).labels![0].textContent?.trim());
+      expect(group('Outside the position')).toEqual(['Rings', 'Points', 'Labels', 'Grey']);
+      await choose('Note colours', 'Plain');
+      await choose('Notes', 'Tiles');
+      await choose('Outside the position', 'Labels');
+      for (const drawn of [neck(), preview()!]) {
+        expect(drawn).not.toHaveClass('degrees');
+        expect(drawn.querySelector('g.dot.tone')).toHaveClass('tile');
+        expect(drawn.querySelector('g.dot.dim')).toHaveClass('labels');
+      }
+      await expect
+        .poll(() => storage.read(SETTINGS_DOCUMENT))
+        .toMatch(/\[neck\]\nnote_colors = "plain"\nnotes = "tiles"\noutside = "labels"\n/);
+
+      await fireEvent.keyDown(settingsDialog()!, { key: 'Escape' });
+      expect(preview()).toBeNull();
+    });
+
+    it('previews the position even when the neck does not mark it', async () => {
+      await startWith((s) => {
+        s.tab.highlight = false;
+        s.instrument.capo = 9;
+      });
+      expect(document.querySelector('g.dot.dim')).toBeNull();
+      await fireEvent.click(settingsButton());
+      const preview = document.querySelector('.preview svg.fretboard')!;
+      expect(preview.querySelector('g.dot.dim')).not.toBeNull();
+      expect(preview.querySelector('g.dot:not(.dim)')).not.toBeNull();
+      // A few playable frets above the capo.
+      expect(preview.querySelectorAll('line.fret')).toHaveLength(14);
+    });
+
+    it('previews undimmed notes when the position is further up the neck', async () => {
+      await startWith((s) => (s.tab = { ...s.tab, system: 'window', windowStart: 17 }));
+      await fireEvent.click(settingsButton());
+      const preview = document.querySelector('.preview svg.fretboard')!;
+      expect(preview.querySelector('g.dot.dim')).toBeNull();
+      expect(preview.querySelector('g.dot.tone')).not.toBeNull();
+    });
+
     it('saves a change made in it at once', async () => {
       const storage = new BrowserStorage(window.localStorage);
       await startApp(storage);

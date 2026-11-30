@@ -1,5 +1,6 @@
 // The sheet file `sheet.toml` (ADR-43): round trips, defaults, and broken files and items.
 import { describe, expect, it } from 'vitest';
+import { CLASSIC_LOOK, type NeckLook } from '../fretboard';
 import { defaultSettings } from '../settings';
 import {
   emptySheet,
@@ -99,6 +100,40 @@ scale = { root = "E", scale = "minor-pentatonic" }
         kind: 'scale',
         view: view((s) => (s.lastView = { root: 'E', scale: 'minor-pentatonic' })),
       },
+    ]);
+  });
+
+  it("keeps the neck's look of scale and chord items, and none for an older item (ADR-61)", () => {
+    const neck: NeckLook = { noteColors: 'degree', notes: 'tiles', outside: 'labels' };
+    const looked = [scale, tab, chord, voicing].map((item) => ({
+      ...item,
+      view: { ...item.view, neck },
+    })) as SheetItem[];
+    const text = serializeSheet({ ...emptySheet(), items: [...looked, scale] });
+    expect(text.match(/^\[item\.neck\]$/gm)).toHaveLength(2);
+    const { sheet, problems } = ok(parseSheet(text));
+    expect(problems).toEqual([]);
+    expect(sheet.items.map((item) => item.view.neck)).toEqual([
+      neck,
+      undefined,
+      neck,
+      undefined,
+      undefined,
+    ]);
+    expect(sheet.items[4]).not.toHaveProperty('view.neck');
+  });
+
+  it('reads a missing or invalid part of a stored look as the classic one', () => {
+    const text = `version = 1
+[[item]]
+kind = "scale"
+scale = { root = "E", scale = "minor-pentatonic" }
+neck = { note_colors = "degree", outside = "confetti" }
+`;
+    const { sheet, problems } = ok(parseSheet(text));
+    expect(sheet.items[0].view.neck).toEqual({ ...CLASSIC_LOOK, noteColors: 'degree' });
+    expect(problems).toEqual([
+      'item 1.neck.outside should be "rings" or "points" or "labels" or "grey", not "confetti"',
     ]);
   });
 

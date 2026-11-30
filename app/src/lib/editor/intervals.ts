@@ -9,7 +9,7 @@
  * `13` sit above `2`, `♯4`, `6`). A column is one note on the neck, so at most one cell per
  * column is chosen, and a click on the neck toggles the note's column.
  */
-import type { FretboardDot, FretPosition } from '../fretboard';
+import type { FretboardDot, FretPosition, NeckLook } from '../fretboard';
 import {
   fretboardPositions,
   formatInterval,
@@ -47,6 +47,8 @@ export interface Neck {
   frets: number;
   capo: number;
   leftHanded: boolean;
+  /** How it is drawn (ADR-61). */
+  look: NeckLook;
 }
 
 /** The default label of each semitone of one octave, by the core: `1 ♭2 2 ♭3 …`. */

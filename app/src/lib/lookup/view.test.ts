@@ -175,10 +175,17 @@ describe('selection on the neck', () => {
 
   it('keeps the dots there are and adds one, named by its note, where there is none', () => {
     const notes: SelectedNote[] = notesOf('x0x2xx');
-    expect(withSelection(dots, notes, 'intervals')).toEqual([
+    const dotted = { ...neck, dots, notes: [{ pitchClass: 9 }] };
+    expect(withSelection(dotted, notes, 'intervals')).toEqual([
       dots[0],
       { string: 3, fret: 2, label: 'A', role: 'tone', degree: 0 },
     ]);
-    expect(withSelection(dots, notes, 'none')[1].label).toBe('');
+    expect(withSelection(dotted, notes, 'none')[1].label).toBe('');
+  });
+
+  it("counts an added dot's degree from the neck's root, not from the bass (ADR-61)", () => {
+    // Over C: the bass A is no root, and neither colour nor shape says it is.
+    const dotted = { ...neck, dots: [], notes: [{ pitchClass: 0 }] };
+    expect(withSelection(dotted, notesOf('x0x2xx'), 'notes').map((d) => d.degree)).toEqual([9, 9]);
   });
 });

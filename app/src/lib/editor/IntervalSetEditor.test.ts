@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CLASSIC_LOOK } from '../fretboard';
 import { getTuning } from '../theory';
 import IntervalSetEditor from './IntervalSetEditor.svelte';
 import type { IntervalSetDraft, Neck } from './intervals';
@@ -9,6 +10,7 @@ const neck = (): Neck => ({
   frets: 12,
   capo: 0,
   leftHanded: false,
+  look: CLASSIC_LOOK,
 });
 
 function renderEditor(

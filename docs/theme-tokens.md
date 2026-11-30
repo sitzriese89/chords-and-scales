@@ -116,6 +116,10 @@ Everything below is listed under the theme picker ("N problems with your theme f
     below WCAG's 3:1 but kept visible (ADR-58).
   - **Degree palette:** any two `--degree-*` colours stay apart (OKLab distance at least 0.09,
     and at least 0.045 with simulated protanopia, deuteranopia and tritanopia).
+- **Tints:** notes outside the position can be drawn as a tint of their colour (9% over
+  `--fretboard-wood`) with a `--fretboard-nut` label. The label keeps 4.5:1 on the tints of every
+  degree colour, `--fretboard-dot` and `--fretboard-root` in every built-in scheme
+  (`app/src/lib/fretboard/look.test.ts`); user themes are not checked for it.
 - Colour is never the only cue (ADR-11): the root also differs by shape, and dots carry labels.
 
 ## App
@@ -142,16 +146,16 @@ Also used by the tab view and chord diagrams (ADR-3).
 
 | Token | Use |
 |---|---|
-| `--fretboard-wood` | The fingerboard |
-| `--fretboard-nut` | The nut |
+| `--fretboard-wood` | The fingerboard; the thin edge around filled notes and the inside of rings (ADR-61) |
+| `--fretboard-nut` | The nut; labels of notes outside the position, on a 9% tint of their colour (ADR-61) |
 | `--fretboard-fret` | Fret wires |
 | `--fretboard-string` | Strings |
 | `--fretboard-inlay` | Inlay markers (decorative, deliberately low contrast) |
-| `--fretboard-dot` | Note dots when degree colouring is off; a chord diagram's dots and its barre, a narrow bar joining them (ADR-60) |
+| `--fretboard-dot` | Notes when degree colouring is off, rings, points and tints outside the position included; a chord diagram's dots and its barre, a narrow bar joining them (ADR-60) |
 | `--fretboard-dot-text` | Dot labels on `--fretboard-dot` and on every `--degree-*` |
-| `--fretboard-root` | Root note dots (same colour as `--degree-0` in the built-in themes) |
+| `--fretboard-root` | Root notes when degree colouring is off (same colour as `--degree-0` in the built-in themes) |
 | `--fretboard-root-text` | Labels on `--fretboard-root` |
-| `--fretboard-dim` | The ring of a de-emphasised note, such as a scale note outside the tab position or outside an overlaid chord (deliberately low contrast to the wood, at least 1.5:1) |
+| `--fretboard-dim` | The ring of a de-emphasised note, such as a scale note outside the tab position or outside an overlaid chord, when outside notes are drawn grey (ADR-61; deliberately low contrast to the wood, at least 1.5:1) |
 | `--fretboard-dim-text` | Labels on `--fretboard-dim` (dimmed notes are drawn without a label since ADR-56; kept so theme files stay valid) |
 | `--fretboard-focus` | Keyboard focus ring around a fretboard position |
 | `--fretboard-capo` | The capo bar; also the shade over the frets behind the capo, drawn at 25% opacity |

@@ -12,12 +12,12 @@ export interface FretPosition {
 }
 
 /**
- * How a dot is drawn.
+ * What a dot is; how it is drawn is the neck's look (ADR-61).
  *
- * - `root`: the root, drawn as a square (shape, not only colour, sets it apart).
- * - `tone`: any other note, drawn as a circle.
- * - `dim`: a de-emphasized note, drawn as a smaller circle in the dim colour (for example the
- *   scale behind a chord overlay).
+ * - `root`: the root, always square (shape, not only colour, sets it apart).
+ * - `tone`: any other note, a circle or a tile with rounded corners.
+ * - `dim`: a de-emphasized note, outside the position or behind a chord overlay. Its `degree`
+ *   says whether it is a root.
  */
 export type DotRole = 'root' | 'tone' | 'dim';
 
@@ -28,7 +28,7 @@ export interface FretboardDot extends FretPosition {
   role: DotRole;
   /**
    * Semitones above the root, 0–11 (0 = root, 3 = minor third, 7 = fifth). Picks the
-   * `--degree-<n>` colour when the fretboard colours by degree.
+   * `--degree-<n>` colour when the look colours by degree.
    */
   degree: number;
 }

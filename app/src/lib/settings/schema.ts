@@ -3,7 +3,7 @@
  *
  * Tables: `display`, `instrument`, `last_view`, `tab` (the tab view's position, ADR-25),
  * `audio` (volume and mute, ADR-28), `voicings` (the voicing browser's constraints, ADR-37),
- * and the top-level `page`: the page shown under the toolbar (Scales, Chords or Sheet,
+ * `neck` (how the neck is drawn, ADR-61), and the top-level `page`: the page shown under the toolbar (Scales, Chords or Sheet,
  * ADR-51). The retired `scale_picker` and `settings_panel` tables (ADR-50) and `chord_panel`
  * (ADR-32) are read without a warning and not written back (ADR-53, ADR-54).
  * `display.chord_symbols` is the style chord names are written in (ADR-33).
@@ -21,6 +21,13 @@
  * for the catalogs to decide (#3, #4), not for the settings file.
  */
 import { parse, stringify } from 'smol-toml';
+import {
+  DEFAULT_LOOK,
+  NOTE_COLORS,
+  NOTE_SHAPES,
+  OUTSIDE_STYLES,
+  type NeckLook,
+} from '../fretboard/look';
 
 /** Current version of the settings file format. */
 export const SETTINGS_VERSION = 1;
@@ -133,6 +140,8 @@ export interface Settings {
      */
     startFret: number;
   };
+  /** How every neck is drawn (ADR-61). */
+  neck: NeckLook;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
@@ -167,6 +176,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
     inversions: false,
     startFret: 0,
   }),
+  neck: DEFAULT_LOOK,
 });
 
 export function defaultSettings(): Settings {
@@ -321,6 +331,23 @@ export class TableReader {
   }
 }
 
+/**
+ * Reads a neck's look (ADR-61) from its table: `[neck]` here, `[item.neck]` in the sheet. A
+ * missing key takes its value from `fallback`. Call `unknownKeys()` afterwards.
+ */
+export function readNeckLook(table: TableReader, fallback: NeckLook): NeckLook {
+  return {
+    noteColors: table.oneOf('note_colors', NOTE_COLORS, fallback.noteColors),
+    notes: table.oneOf('notes', NOTE_SHAPES, fallback.notes),
+    outside: table.oneOf('outside', OUTSIDE_STYLES, fallback.outside),
+  };
+}
+
+/** The table `readNeckLook` reads back as `look`. */
+export function neckLookDoc(look: NeckLook): Doc {
+  return { note_colors: look.noteColors, notes: look.notes, outside: look.outside };
+}
+
 /** Parses the text of `settings.toml`. Never throws. */
 export function parseSettings(text: string): ParsedSettings {
   let doc: Doc;
@@ -391,6 +418,10 @@ export function parseSettings(text: string): ParsedSettings {
   };
   voicingTable.unknownKeys();
 
+  const neckTable = root.section('neck');
+  const neck = readNeckLook(neckTable, d.neck);
+  neckTable.unknownKeys();
+
   root.unknownKeys();
 
   return {
@@ -408,6 +439,7 @@ export function parseSettings(text: string): ParsedSettings {
       tab,
       audio,
       voicings,
+      neck,
     },
     problems,
   };
@@ -448,6 +480,7 @@ export function serializeSettings(settings: Settings): string {
       inversions: settings.voicings.inversions,
       start_fret: settings.voicings.startFret,
     },
+    neck: neckLookDoc(settings.neck),
   };
   return `${HEADER}\n${stringify(doc).trimEnd()}\n`;
 }

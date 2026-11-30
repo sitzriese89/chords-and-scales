@@ -9,13 +9,14 @@ export const SETTINGS_BACKUP_DOCUMENT = 'settings-backup';
 
 /** A change to some settings; nested groups can be changed partly. */
 export type SettingsChange = Partial<
-  Omit<Settings, 'instrument' | 'lastView' | 'tab' | 'audio' | 'voicings'>
+  Omit<Settings, 'instrument' | 'lastView' | 'tab' | 'audio' | 'voicings' | 'neck'>
 > & {
   instrument?: Partial<Settings['instrument']>;
   lastView?: Partial<Settings['lastView']>;
   tab?: Partial<Settings['tab']>;
   audio?: Partial<Settings['audio']>;
   voicings?: Partial<Settings['voicings']>;
+  neck?: Partial<Settings['neck']>;
 };
 
 function message(error: unknown): string {
@@ -85,6 +86,7 @@ export class SettingsStore {
       tab: { ...this.current.tab, ...change.tab },
       audio: { ...this.current.audio, ...change.audio },
       voicings: { ...this.current.voicings, ...change.voicings },
+      neck: { ...this.current.neck, ...change.neck },
     };
     const text = serializeSettings(next);
     const check = parseSettings(text);

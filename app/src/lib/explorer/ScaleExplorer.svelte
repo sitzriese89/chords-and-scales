@@ -51,7 +51,7 @@
   const selection = new NoteSelection(settings, catalogs);
   const selecting = $derived(selection.selecting);
   const dots = $derived(
-    selecting ? withSelection(view.dots, selection.notes, settings.current.labels) : view.dots,
+    selecting ? withSelection(view, selection.notes, settings.current.labels) : view.dots,
   );
 
   /**
@@ -107,6 +107,7 @@
           {dots}
           selected={selecting ? selection.notes : []}
           leftHanded={settings.current.leftHanded}
+          look={settings.current.neck}
           ariaLabel="Fretboard: {title}, {view.tuning.name} tuning{selecting
             ? ', selecting notes'
             : ''}"

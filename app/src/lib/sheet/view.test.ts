@@ -25,6 +25,24 @@ describe('sheet item view', () => {
     expect(view.dots.some((d) => d.role === 'dim')).toBe(true);
   });
 
+  it('draws scales and chords in the look they were added with, older items without one', () => {
+    const s = settings();
+    s.neck = { noteColors: 'plain', notes: 'tiles', outside: 'points' };
+    const scale = scaleItem(s);
+    const chord = chordItem(s, { root: 'C', chordId: 'maj7', fromScale: false });
+    // A later change of the setting leaves the items alone.
+    s.neck.notes = 'dots';
+    for (const item of [scale, chord]) {
+      expect(sheetItemView(item)).toMatchObject({
+        look: { noteColors: 'plain', notes: 'tiles', outside: 'points' },
+      });
+      const { neck, ...older } = item.view;
+      expect(neck).toBeDefined();
+      expect(sheetItemView({ ...item, view: older })).toHaveProperty('look', undefined);
+    }
+    expect(tabItem(s, 1).view).not.toHaveProperty('neck');
+  });
+
   it('draws a tab of the stored position', () => {
     const s = settings();
     s.instrument.capo = 2;

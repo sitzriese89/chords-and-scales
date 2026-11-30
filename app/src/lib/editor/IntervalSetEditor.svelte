@@ -188,6 +188,7 @@
       frets={neck.frets}
       capo={neck.capo}
       leftHanded={neck.leftHanded}
+      look={neck.look}
       {dots}
       ariaLabel="Neck for the {noun}: click a note to add or remove it"
       onactivate={activate}

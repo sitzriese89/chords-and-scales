@@ -8,6 +8,8 @@ import App from '../../App.svelte';
 import { chordPicker, goTo } from '../../test-shell';
 import { cMajorHarmonizer } from '../chords/fixture-harmonizer';
 import { PNG_SIGNATURE, type Printer } from '../export';
+import { NOTE_COLORS, NOTE_SHAPES, OUTSIDE_STYLES } from '../fretboard';
+import { OUTSIDE_TINT } from '../fretboard/look';
 import { defaultSettings, SETTINGS_DOCUMENT, serializeSettings } from '../settings';
 import { BrowserStorage, type SaveRequest, type UserFiles } from '../storage';
 import { BUILT_IN_THEMES, schemesOf, THEME_STYLE_ID } from '../themes';
@@ -203,6 +205,67 @@ describe('sheet export', { timeout: 15_000 }, () => {
     expect(page.querySelector('button, input, select')).toBeNull();
     expect(page.querySelector('[tabindex]')).toBeNull();
   });
+
+  const looks = NOTE_COLORS.flatMap((noteColors) =>
+    NOTE_SHAPES.flatMap((notes) =>
+      OUTSIDE_STYLES.map((outside) => ({ noteColors, notes, outside })),
+    ),
+  );
+
+  it.each(looks)(
+    'exports the neck as on screen: $noteColors, $notes, $outside',
+    async ({ noteColors, notes, outside }) => {
+      const settings = defaultSettings();
+      settings.lastView = { root: 'A', scale: 'dorian' };
+      settings.neck = { noteColors, notes, outside };
+      await storage.write(SETTINGS_DOCUMENT, serializeSettings(settings));
+      render(App, { storage, harmonizer: cMajorHarmonizer, files });
+      await screen.findByRole('grid', { name: /^Fretboard/ });
+      await click('Add scale to sheet');
+      await click(/^Sheet \(\d+\)$/);
+      await useTheme('default', 'light');
+      await click('Export sheet as SVG');
+      await click('Export sheet as HTML');
+      const tokens = BUILT_IN_THEMES[0].schemes.light!;
+      const color = (degree: number) =>
+        noteColors === 'degree'
+          ? tokens[`--degree-${degree}` as keyof typeof tokens]
+          : tokens[degree === 0 ? '--fretboard-root' : '--fretboard-dot'];
+
+      const [svgFile, htmlFile] = files.saved;
+      for (const file of [svgFile, htmlFile]) expectSelfContained(file.content);
+      for (const doc of [
+        parseSvg(svgFile.content),
+        new DOMParser().parseFromString(htmlFile.content, 'text/html'),
+      ]) {
+        const style = (selector: string) =>
+          doc.querySelector(selector)!.getAttribute('style') ?? '';
+        expect(style('g.dot.root .shape')).toContain(`fill: ${color(0)}`);
+        expect(doc.querySelectorAll('g.dot.tile').length > 0).toBe(notes === 'tiles');
+        if (notes === 'tiles') expect(style('g.dot.root .inner')).toContain('stroke-width: 1.5');
+
+        const root = doc.querySelector('g.dot.dim[data-string="6"][data-fret="17"] .shape')!;
+        const painted = root.getAttribute('style')!;
+        expect(root.localName).toBe(outside === 'grey' ? 'circle' : 'rect');
+        if (outside === 'grey') {
+          expect(painted).toContain(`stroke: ${tokens['--fretboard-dim']}`);
+        } else if (outside === 'rings') {
+          expect(painted).toContain(`stroke: ${color(0)}`);
+          expect(painted).toContain(`fill: ${tokens['--fretboard-wood']}`);
+        } else {
+          expect(painted).toContain(`fill: ${color(0)}`);
+        }
+        if (outside === 'labels') {
+          expect(root.getAttribute('fill-opacity')).toBe(String(OUTSIDE_TINT));
+          expect(painted).not.toContain('fill-opacity');
+          expect(style('g.dot.dim .label')).toContain(`fill: ${tokens['--fretboard-nut']}`);
+        }
+        const classic = noteColors === 'plain' && notes === 'dots' && outside === 'grey';
+        expect(doc.querySelector('.edge') === null).toBe(classic);
+        if (!classic) expect(style('.edge')).toContain(`fill: ${tokens['--fretboard-wood']}`);
+      }
+    },
+  );
 
   it('exports one item as SVG, on the sheet paper', async () => {
     await sheetWithEveryKind();
