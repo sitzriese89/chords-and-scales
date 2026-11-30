@@ -2535,3 +2535,48 @@ of the nut, and × was faint. Theme tokens are a fixed contract (ADR-11, ADR-19)
   it; stored sheet items don't (ADR-43). A sheet exported again looks different.
 - `3fr` is wider than `3`: a two-digit fret (`12fr`) is wider than its column and reaches
   into the next one's space under the board, where nothing else is drawn.
+
+## ADR-61: Fretboard looks: the neck's style is the user's choice, part by part
+
+**Context.** Every theme has a degree palette (ADR-19) that the fretboard can draw with, but
+nothing in the app turned it on, and the position to play is only told apart by the grey rings
+around it (ADR-56). Five redesigns were mocked up with the app's own theme tokens, with a mixer
+that combines their parts. The user wants all of them: the parts become settings (#121–#126,
+M10).
+
+**Decision.**
+- **A look is a few independent choices**, not a named design: note colours (by degree or
+  plain), note shape (dots or tiles), notes outside the position (coloured rings, points,
+  labelled tints or grey rings), board (polished, clean or classic) and how the position is
+  marked (shape, ribbons, bracket, spotlight, finger lanes or none). They are a `[neck]` table
+  in `settings.toml`, set in a Fretboard section of ⚙ Settings with a live preview. Each item
+  adds the keys it implements; adding keys is not a format change (ADR-17).
+- **The defaults are the new look**: degree colours, dots, coloured rings, the polished board,
+  the shape. Today's neck stays reachable as *plain*, *dots*, *grey*, *classic* and *none*
+  together: **the classic look**.
+- **Looks are styles, themes are colours** (ADR-40). A look adds no theme token, so no user
+  theme is reported incomplete; marks are drawn from `--fretboard-focus`, `--accent` and the
+  surface tokens. A translucent tint of a token is allowed behind notes, as the capo's shade
+  already is. Filled notes keep an edge in `--fretboard-wood`, and what contrast a tint leaves
+  is measured for every built-in scheme in a test.
+- **Colour is never the only cue** (ADR-11): the root stays square in every style, labels stay,
+  finger lanes carry numbers, and the spoken names don't depend on the look.
+- **Sheet items snapshot the look** (ADR-43). An item stored without one is drawn in the classic
+  look, so a sheet made before this doesn't change.
+- **The legend and the tab share the note colours**, so a note is recognised in all three.
+- **Fingers come from the core** (ADR-2): which finger plays a note of a position is music
+  knowledge, so the theory crate assigns it and the UI only draws it.
+- The `Fretboard` component stays presentational (ADR-18): it gets the look and the marked
+  region as data.
+- Rejected: five fixed designs to choose from (fewer controls, but the user wants to combine
+  them); a palette spread over the scale's own notes (a ♭3 would change colour from scale to
+  scale); a new theme token for the position (every user theme would be reported incomplete).
+
+**Consequences.**
+- The neck looks different after the update for everyone who hasn't chosen a look; the classic
+  look is five clicks away.
+- Amends ADR-56 and ADR-58: grey rings are one of four styles for notes outside the position,
+  and the only one drawn in `--fretboard-dim`.
+- The export has to carry whatever the looks draw; gradients need support it doesn't have
+  (ADR-44), which M10.2 settles.
+- Chord diagrams keep their look.
