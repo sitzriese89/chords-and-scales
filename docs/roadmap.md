@@ -201,7 +201,7 @@ colours (ADR-61, chosen from mock-ups).
 | M10.4 Fingers for scale positions in the core | [#124][124] |  | Done (#128) |
 | M10.5 Marking the position: shape, ribbons, bracket, spotlight | [#125][125] | M10.1, M10.2 | Open |
 | M10.6 Finger lanes | [#126][126] | M10.4, M10.5 | Open |
-| M10.7 SVG and PNG exports hold a tab wider than the sheet (fix) | [#132][132] |  | Open |
+| M10.7 SVG and PNG exports hold a tab wider than the sheet (fix) | [#132][132] |  | Done (#133) |
 
 Suggested waves: (1) M10.1, M10.4 → (2) M10.2, M10.3 → (3) M10.5 → (4) M10.6. M10.1, M10.2,
 M10.5 and M10.6 all change `Fretboard.svelte` and the settings schema, so they run one after
