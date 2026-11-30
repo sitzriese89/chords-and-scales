@@ -105,8 +105,15 @@ export {
 // Scale positions (crates/theory-wasm/src/positions.rs): a fret window and 3-notes-per-string
 // patterns, for a tuning and a scale given as pitch classes plus root. Positions use the
 // fretboard's coordinates and come in tab order: lowest string first, then by fret.
-export type { ScalePattern } from './wasm/theory_wasm.js';
-export { fretWindow, threeNotesPerString } from './wasm/theory_wasm.js';
+// The finger functions take one such position's notes back and give the finger of each, or null
+// (ADR-62).
+export type { NoteFinger, ScalePattern } from './wasm/theory_wasm.js';
+export {
+  fretWindow,
+  fretWindowFingers,
+  threeNotesPerString,
+  threeNotesPerStringFingers,
+} from './wasm/theory_wasm.js';
 
 // Chord voicings (crates/theory-wasm/src/voicings.rs, ADR-35): playable shapes of a catalog
 // chord on any tuning, best first. Takes the neck as fretboardPositions does plus a chord id

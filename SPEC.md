@@ -411,6 +411,23 @@ How positions are generated (`crates/theory/src/scale_positions.rs`, ADR-22):
   that climb the neck, and a scale of 1 or 2 notes spans so many frets that its patterns
   rarely fit. Duplicate pitch classes count once; an empty scale has no patterns.
 
+Which finger plays each note (`crates/theory/src/position_fingers.rs`, ADR-62): 0 for an open
+string (the capo fret, with a capo), 1–4 otherwise, rising with the frets and never twice on one
+string. The hand reaches five frets; a note it doesn't reach has no finger.
+
+- **Fret window:** the hand lies at the window's first frettable fret (the first above the capo
+  if the window starts at or below it). One finger per fret on its first four frets. In a wider
+  window the fifth fret is finger 4: a string without a note on the first fret is played one
+  fret up (1–4 on the second to fifth), and a string with notes on both is a stretch (two notes
+  1-4, three 1-2-4 or 1-3-4 as below, four 1-2-3-4; with all five frets the fifth has no
+  finger). Frets beyond the fifth have no finger.
+- **3-notes-per-string:** per string. Three fretted notes: 1 on the first, 4 on the last, the
+  middle one 2, or 3 if it is nearer to the last (semitone–tone 1-2-4, tone–semitone 1-3-4,
+  tone–tone 1-2-4). An open string and two fretted notes: one finger per fret from the nut or
+  capo if both lie on the first four frets (0-2-3, 0-2-4), otherwise 1 on the lower and the
+  other by its distance, at most 4 (0-3-5 is 0-1-3). When a string's fretted notes take more
+  than five frets (most strings of a pentatonic pattern), none of them has a finger.
+
 How the tab is shown (`app/src/lib/tab/`, ADR-25):
 
 - The tab sits under the neck in the scale explorer. One line per string, string 1 (the
