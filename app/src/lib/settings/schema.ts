@@ -22,6 +22,7 @@
  */
 import { parse, stringify } from 'smol-toml';
 import {
+  BOARDS,
   DEFAULT_LOOK,
   NOTE_COLORS,
   NOTE_SHAPES,
@@ -340,12 +341,18 @@ export function readNeckLook(table: TableReader, fallback: NeckLook): NeckLook {
     noteColors: table.oneOf('note_colors', NOTE_COLORS, fallback.noteColors),
     notes: table.oneOf('notes', NOTE_SHAPES, fallback.notes),
     outside: table.oneOf('outside', OUTSIDE_STYLES, fallback.outside),
+    board: table.oneOf('board', BOARDS, fallback.board),
   };
 }
 
 /** The table `readNeckLook` reads back as `look`. */
 export function neckLookDoc(look: NeckLook): Doc {
-  return { note_colors: look.noteColors, notes: look.notes, outside: look.outside };
+  return {
+    note_colors: look.noteColors,
+    notes: look.notes,
+    outside: look.outside,
+    board: look.board,
+  };
 }
 
 /** Parses the text of `settings.toml`. Never throws. */

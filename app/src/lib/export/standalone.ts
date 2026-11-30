@@ -8,10 +8,11 @@
  * - **SVG:** the item drawings are the components' own `<svg>` elements, copied with resolved
  *   presentation styles and placed as nested `<svg>` elements; the HTML around them (the title,
  *   captions, the tab's box, a "Missing" note) becomes `<rect>` and `<text>` at the place the
- *   browser laid it out. When the sheet has no layout (jsdom, or not shown), the parts are
+ *   browser laid it out. A drawing keeps its gradients: `url(#id)` refers to ids inside it, made
+ *   unique in the file (ADR-63); that and nothing else. When the sheet has no layout (jsdom, or not shown), the parts are
  *   stacked top to bottom instead.
  */
-import { REM_PX, StyleResolver, styleText, type ResolvedStyle } from './styles';
+import { parseDeclarations, REM_PX, StyleResolver, styleText, type ResolvedStyle } from './styles';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -33,6 +34,8 @@ const SVG_PROPERTIES = new Set([
   'stroke-dasharray',
   'stroke-linecap',
   'stroke-linejoin',
+  'stop-color',
+  'stop-opacity',
   'opacity',
   'font-family',
   'font-size',
@@ -137,6 +140,58 @@ function applyStyles(
   });
 }
 
+/** `url(…)`, and the id it names if it points into its own document. */
+const REFERENCE = /url\(\s*(["']?)(#?)([^"')]*)\1\s*\)/g;
+
+/**
+ * Keeps what a drawing refers to inside itself (a gradient) and nothing else: `url(#id)` in its
+ * attributes and styles points to a new id, unique in the file (`unique` counts them), and a
+ * paint that refers to anything else is left out, so an export never requests a thing. Ids
+ * nothing refers to are left out too.
+ */
+function localReferences(drawing: Element, unique: { next: number }): void {
+  const elements = [drawing, ...drawing.querySelectorAll('*')];
+  const ids = new Map<string, string>();
+  const own = new Set(elements.map((e) => e.getAttribute('id')).filter((id) => id !== null));
+  const localize = (value: string): string | null => {
+    let usable = true;
+    const local = value.replace(REFERENCE, (_, _quote, hash: string, target: string) => {
+      if (hash !== '#' || !own.has(target)) {
+        usable = false;
+        return '';
+      }
+      if (!ids.has(target)) ids.set(target, `ref-${++unique.next}`);
+      return `url(#${ids.get(target)})`;
+    });
+    return usable ? local : null;
+  };
+  for (const element of elements) {
+    for (const { name, value } of Array.from(element.attributes)) {
+      if (!/url\(/i.test(value)) continue;
+      const local =
+        name === 'style'
+          ? styleText(
+              parseDeclarations(value).flatMap((d): [string, string][] => {
+                const v = localize(d.value);
+                return v === null ? [] : [[d.name, v]];
+              }),
+            )
+          : localize(value);
+      if (local) element.setAttribute(name, local);
+      else element.removeAttribute(name);
+    }
+  }
+  for (const element of elements) {
+    const id = element.getAttribute('id');
+    if (id === null) continue;
+    const renamed = ids.get(id);
+    // A duplicate id: a reference means the first element that has it.
+    ids.delete(id);
+    if (renamed) element.setAttribute('id', renamed);
+    else element.removeAttribute('id');
+  }
+}
+
 interface Box {
   x: number;
   y: number;
@@ -210,6 +265,7 @@ class SvgWriter {
   private readonly origin: DOMRect | null;
   /** The right edge of everything drawn inside the root, for cropping an item. */
   right = 0;
+  private readonly unique = { next: 0 };
 
   constructor(
     private readonly resolver: StyleResolver,
@@ -257,6 +313,7 @@ class SvgWriter {
   private drawing(original: Element, parent: ResolvedStyle, at: Box, into: Element): number {
     const copy = this.out.importNode(original, true) as Element;
     applyStyles(this.resolver, original, copy, parent, 'svg', true);
+    localReferences(copy, this.unique);
     const box = this.measured(original) ?? { ...at, ...this.stackedSvg(original, at.width) };
     if (!copy.hasAttribute('viewBox')) {
       copy.setAttribute('viewBox', `0 0 ${round(box.width)} ${round(box.height)}`);
@@ -446,6 +503,8 @@ export function sheetHtml(article: HTMLElement): string {
   const context = resolver.context(article);
   const copy = article.cloneNode(true) as HTMLElement;
   applyStyles(resolver, article, copy, context, 'html', true);
+  const unique = { next: 0 };
+  for (const drawing of copy.querySelectorAll('svg:not(svg svg)')) localReferences(drawing, unique);
   const own = resolver.resolve(article, context).own;
   const paper = background(own) ?? '#ffffff';
   const scheme = article.dataset.scheme === 'dark' ? 'dark' : 'light';

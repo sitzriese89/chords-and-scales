@@ -310,7 +310,8 @@ intervals = ["1", "b3", "b5", "b7"]
   - Dimmed notes (the scale's notes outside the tab position, the scale behind a chord on
     the export sheet) step back, in the look's style; their spoken name still gives the note
     and "dimmed" (ADR-56, ADR-58)
-  - Inlay markers at frets 3, 5, 7, 9, 12 (and octave repeats; double at 12 and 24)
+  - Inlay markers at frets 3, 5, 7, 9, 12 (and octave repeats; 12 and 24 stand out), in the
+    look's style
   - Realistic fret spacing; the neck scales to the window width, down to a minimum width
     below which it scrolls sideways (ADR-55)
   - Accessible palette; never rely on color alone (shape/label redundancy)
@@ -328,8 +329,15 @@ intervals = ["1", "b3", "b5", "b7"]
     of the note's colour with an outline and its label) or *Grey* (`grey`, small grey rings).
     The root is square in every style but Grey, whose rings are all alike. Only Labels has
     labels.
-  - Filled notes have a thin edge in the colour of the wood. *Plain*, *Dots* and *Grey*
-    together are the **classic look**, without that edge, as necks were drawn before looks.
+  - **Board** (`board`, ADR-63): *Polished* (`polished`, soft shading from light above to dark
+    below, block inlays, thicker fret wires with a highlight, wound lower strings and an edge
+    line along the board), *Clean* (`clean`, thin wires and strings, the marked frets as tinted
+    columns) or *Classic* (`classic`, flat, with inlay dots). The shading lightens the wood in a
+    light scheme and darkens it in a dark one, so it lowers no contrast; a white or black wood
+    stays as it is.
+  - Filled notes have a thin edge in the colour of the wood; on a polished or clean board every
+    note does. *Plain*, *Dots*, *Grey* and *Classic* together are the **classic look**, without
+    that edge, as necks were drawn before looks.
   - The spoken names and the keyboard don't depend on the look; the ring around a selected note
     takes its shape.
 - **Interaction:** click a position, or use the keyboard: Tab reaches the
@@ -732,7 +740,8 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   - Both are built from the sheet as shown, in the sheet's theme: what is exported looks like
     the screen. Every colour and font is written into the file as a literal value on each
     element (no stylesheet, `var()` or class it depends on), so the file keeps its colours in
-    a browser, Inkscape or another viewer.
+    a browser, Inkscape or another viewer. A drawing's gradients are in the file too, under
+    ids of their own (ADR-63).
   - The SVG is one valid SVG document: the sheet's title, then each item's caption and drawing
     where they are on screen; an item's SVG is its caption and drawing on the sheet's paper
     colour. The HTML is one page with the sheet, its drawings as inline SVG and no scripts,

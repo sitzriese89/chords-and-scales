@@ -104,7 +104,12 @@ scale = { root = "E", scale = "minor-pentatonic" }
   });
 
   it("keeps the neck's look of scale and chord items, and none for an older item (ADR-61)", () => {
-    const neck: NeckLook = { noteColors: 'degree', notes: 'tiles', outside: 'labels' };
+    const neck: NeckLook = {
+      noteColors: 'degree',
+      notes: 'tiles',
+      outside: 'labels',
+      board: 'polished',
+    };
     const looked = [scale, tab, chord, voicing].map((item) => ({
       ...item,
       view: { ...item.view, neck },
@@ -135,6 +140,24 @@ neck = { note_colors = "degree", outside = "confetti" }
     expect(problems).toEqual([
       'item 1.neck.outside should be "rings" or "points" or "labels" or "grey", not "confetti"',
     ]);
+  });
+
+  it('reads a look stored before boards as one on the classic board (ADR-63)', () => {
+    const { sheet, problems } = ok(
+      parseSheet(`version = 1
+[[item]]
+kind = "scale"
+scale = { root = "E", scale = "minor-pentatonic" }
+neck = { note_colors = "degree", notes = "dots", outside = "rings" }
+`),
+    );
+    expect(problems).toEqual([]);
+    expect(sheet.items[0].view.neck).toEqual({
+      noteColors: 'degree',
+      notes: 'dots',
+      outside: 'rings',
+      board: 'classic',
+    });
   });
 
   it('writes an empty sheet that reads back empty', () => {

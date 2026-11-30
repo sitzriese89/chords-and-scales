@@ -18,10 +18,17 @@ export const NOTE_SHAPES = ['dots', 'tiles'] as const;
  */
 export const OUTSIDE_STYLES = ['rings', 'points', 'labels', 'grey'] as const;
 
+/**
+ * The board behind the notes: shaded with block inlays, heavier wires and wound strings; flat
+ * and light with the marked frets as columns; or flat with inlay dots.
+ */
+export const BOARDS = ['polished', 'clean', 'classic'] as const;
+
 export interface NeckLook {
   noteColors: (typeof NOTE_COLORS)[number];
   notes: (typeof NOTE_SHAPES)[number];
   outside: (typeof OUTSIDE_STYLES)[number];
+  board: (typeof BOARDS)[number];
 }
 
 /**
@@ -32,6 +39,7 @@ export const CLASSIC_LOOK: Readonly<NeckLook> = Object.freeze({
   noteColors: 'plain',
   notes: 'dots',
   outside: 'grey',
+  board: 'classic',
 });
 
 /** The look of a new `settings.toml`. */
@@ -39,6 +47,7 @@ export const DEFAULT_LOOK: Readonly<NeckLook> = Object.freeze({
   noteColors: 'degree',
   notes: 'dots',
   outside: 'rings',
+  board: 'polished',
 });
 
 /** Whether `look` is the classic one in every part. */
@@ -56,3 +65,12 @@ export function isClassic(look: NeckLook): boolean {
 export const OUTSIDE_TINT = 0.09;
 /** The colour token of a `labels` note's label. */
 export const TINT_LABEL_TOKEN = '--fretboard-nut';
+
+/**
+ * The opacity of a marked fret's inlay colour over the wood, by board: low enough for the
+ * strings that cross it to keep 3:1 in every built-in scheme (`look.test.ts`).
+ */
+export const INLAY_OPACITY = {
+  polished: { single: 0.55, double: 0.85 },
+  clean: { single: 0.35, double: 0.65 },
+} as const;

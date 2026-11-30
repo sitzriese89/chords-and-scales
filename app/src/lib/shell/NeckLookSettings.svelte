@@ -57,6 +57,15 @@
         { value: 'grey', text: 'Grey' },
       ],
     },
+    {
+      key: 'board',
+      legend: 'Board',
+      options: [
+        { value: 'polished', text: 'Polished' },
+        { value: 'clean', text: 'Clean' },
+        { value: 'classic', text: 'Classic' },
+      ],
+    },
   ];
 
   /** Frets of the preview, and more if the capo would leave few of them. */
