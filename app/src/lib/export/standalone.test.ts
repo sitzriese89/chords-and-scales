@@ -1,6 +1,6 @@
 // The standalone exports on a hand-made sheet (ADR-44); the real sheet in every theme is
 // tested in `lib/sheet/export.styled.test.ts`.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { exportFileName, itemSvg, sheetHtml, sheetSvg } from './standalone';
 
 const CSS = `
@@ -32,6 +32,7 @@ const SHEET = `
 
 describe('standalone exports', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     document.head.innerHTML = '';
     document.body.innerHTML = '';
   });
@@ -139,6 +140,68 @@ describe('standalone exports', () => {
     expect(new DOMParser().parseFromString(sheetHtml(article), 'text/html').title).toBe(
       'Scales and chords',
     );
+  });
+
+  /**
+   * A sheet laid out 400 wide whose first item's drawing is `width` wide in a box that scrolls,
+   * scrolled by `scrolled`.
+   */
+  function scrolling(width: number, scrolled = 0) {
+    const article = sheet();
+    document.querySelector('style')!.textContent +=
+      '.box { padding: 8px; border: 1px solid var(--muted); background: var(--wood); overflow-x: auto; }';
+    const figure = article.querySelector('figure')!;
+    const drawing = figure.querySelector('svg')!;
+    const box = document.createElement('div');
+    box.className = 'box';
+    drawing.replaceWith(box);
+    box.append(drawing);
+    box.scrollLeft = scrolled;
+    // The sheet has 24 of padding and a border of 1, the box 8 and 1.
+    const rects = new Map<Element, DOMRect>([
+      [article, new DOMRect(10, 10, 400, 300)],
+      [figure, new DOMRect(35, 60, 350, 100)],
+      [box, new DOMRect(35, 80, 350, 80)],
+      [drawing, new DOMRect(44 - scrolled, 89, width, 62)],
+    ]);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      return rects.get(this) ?? new DOMRect(35, 40, 100, 20);
+    });
+    return { article, figure };
+  }
+
+  const numbers = (element: Element, ...names: string[]) =>
+    names.map((name) => Number(element.getAttribute(name)));
+  /** The box's fill, in an export of the sheet or of the item. */
+  const boxOf = (svg: Document) => svg.querySelector('rect[style="fill: #eeddcc"]:not(svg svg *)')!;
+
+  it.each([0, 100])('grows a scrolled box and the paper to hold the drawing (by %i)', (by) => {
+    const svg = parse(sheetSvg(scrolling(600, by).article));
+    expect(numbers(svg.querySelector('svg svg')!, 'x', 'width')).toEqual([34, 600]);
+    // The drawing ends at 634, then the box's padding and border, then the sheet's.
+    expect(numbers(boxOf(svg), 'x', 'width')).toEqual([25, 618]);
+    expect(numbers(svg.documentElement, 'width', 'height')).toEqual([668, 300]);
+    expect(svg.documentElement.getAttribute('viewBox')).toBe('0 0 668 300');
+    expect(numbers(svg.querySelector('rect[style="fill: #fefefe"]')!, 'x', 'width')).toEqual([
+      0, 668,
+    ]);
+  });
+
+  it.each([0, 100])('grows one item the same way (by %i)', (by) => {
+    const svg = parse(itemSvg(scrolling(600, by).figure));
+    expect(numbers(svg.querySelector('svg svg')!, 'x', 'width')).toEqual([9, 600]);
+    expect(numbers(boxOf(svg), 'x', 'width')).toEqual([0, 618]);
+    const margin = (Number(svg.documentElement.getAttribute('width')) - 618) / 2;
+    const at = svg.querySelector('g')!.getAttribute('transform');
+    expect(at).toBe(`translate(${margin} ${margin})`);
+  });
+
+  it('keeps the layout of a drawing that fits', () => {
+    const svg = parse(sheetSvg(scrolling(332).article));
+    expect(numbers(boxOf(svg), 'x', 'width')).toEqual([25, 350]);
+    expect(numbers(svg.documentElement, 'width', 'height')).toEqual([400, 300]);
   });
 
   it('writes the sheet as a page with nothing to load', () => {
