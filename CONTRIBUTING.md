@@ -111,9 +111,9 @@ out.
 
 - Fretboard (`app/src/lib/fretboard/`):
   http://localhost:1420/dev/fretboard.html. The controls set strings, frets, capo, labels,
-  width, left-handed, the look (note colours, notes, outside, board) and a dimmed overlay; the same
-  settings work as URL parameters, e.g.
-  `?strings=9&frets=27&capo=2&left&colors=degree&notes=tiles&outside=labels&board=polished&overlay&labels=intervals`,
+  width, left-handed, the look (note colours, notes, outside, board, position), what is marked
+  (hand-picked cases) and a dimmed overlay; the same settings work as URL parameters, e.g.
+  `?strings=9&frets=27&capo=2&left&colors=degree&notes=tiles&outside=labels&board=polished&position=shape&mark=window&overlay&labels=intervals`,
   and `theme` and `scheme` pick a built-in theme.
 
 ## Tests

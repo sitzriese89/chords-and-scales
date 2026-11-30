@@ -125,6 +125,12 @@ Everything below is listed under the theme picker ("N problems with your theme f
   keep 3:1 on the inlays they cross (`app/src/lib/sheet/export.styled.test.ts`,
   `app/src/lib/fretboard/look.test.ts`); user themes are not checked for it. Notes on a polished
   or clean board have an edge of `--fretboard-wood`.
+- **Marks:** a marked position (ADR-65) is tinted with 10% `--fretboard-focus`. On it the strings
+  keep 3:1, and wires, the outline and the strings where they cross an inlay 2.5:1. Every note has
+  its edge of `--fretboard-wood`, so its colour keeps 3:1 against that (and has 2.5:1 on the
+  tint). The spotlight's veil is 55% of the surface behind the neck, `--surface-raised` or on the
+  sheet `--surface`: coloured notes under it keep 1.5:1; grey rings are drawn over it. Measured for
+  every built-in scheme (`app/src/lib/fretboard/mark.test.ts`); user themes are not checked for it.
 - Colour is never the only cue (ADR-11): the root also differs by shape, and dots carry labels.
 
 ## App
@@ -140,9 +146,9 @@ Everything below is listed under the theme picker ("N problems with your theme f
 | `--text-muted` | Secondary text: hints, captions, fret numbers |
 | `--text-link` | Links and text-styled buttons |
 | `--text-danger` | Error and validation messages |
-| `--accent` | Fill of primary buttons, selected items, active toggles |
+| `--accent` | Fill of primary buttons, selected items, active toggles and a marked position's label |
 | `--accent-hover` | `--accent` while hovered or pressed |
-| `--accent-text` | Text and icons on `--accent` and `--accent-hover` |
+| `--accent-text` | Text and icons on `--accent` and `--accent-hover`; the text of a marked position's label |
 | `--focus-ring` | Keyboard focus outline around app controls |
 
 ## Fretboard
@@ -162,7 +168,7 @@ Also used by the tab view and chord diagrams (ADR-3).
 | `--fretboard-root-text` | Labels on `--fretboard-root` |
 | `--fretboard-dim` | The ring of a de-emphasised note, such as a scale note outside the tab position or outside an overlaid chord, when outside notes are drawn grey (ADR-61; deliberately low contrast to the wood, at least 1.5:1) |
 | `--fretboard-dim-text` | Labels on `--fretboard-dim` (dimmed notes are drawn without a label since ADR-56; kept so theme files stay valid) |
-| `--fretboard-focus` | Keyboard focus ring around a fretboard position |
+| `--fretboard-focus` | Keyboard focus ring around a fretboard position (on a casing of `--fretboard-wood` when a position is marked); the outline, tint and bracket of a marked position (ADR-65) |
 | `--fretboard-capo` | The capo bar; also the shade over the frets behind the capo, drawn at 25% opacity |
 | `--fretboard-selected` | The ring around a position selected for reverse lookup |
 

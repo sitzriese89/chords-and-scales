@@ -19,6 +19,10 @@
     Without one it is the classic look: plain dots, `dim` dots as small grey rings without a
     label, a flat board with inlay dots. The names of the cells don't
     depend on it: a `dim` dot's still gives the note and "dimmed" (ADR-56).
+  - `mark` is the position to play (ADR-65): the frets of each string and a label, from the
+    caller. How it is marked is the look's `position`; without a mark, or with `none`, the
+    drawing has no room for one and is the same as ever. Decoration only: the names of the cells
+    don't change.
   - `selected` positions get a ring around their dot (around the empty position if there is
     none), the shape of the dot, and "selected" in their name: the notes picked for reverse
     lookup (ADR-38).
@@ -30,10 +34,14 @@
   import {
     CLASSIC_LOOK,
     INLAY_OPACITY,
+    MARK_TINT,
     OUTSIDE_TINT,
+    RIBBON_OPACITY,
     TINT_LABEL_TOKEN,
+    VEIL_OPACITY,
     type NeckLook,
   } from './look';
+  import { bracket, fretRange, outlinePath, playableStrings, ribbons } from './mark';
   import {
     degreeIndex,
     edgeShape,
@@ -45,7 +53,7 @@
     selectionShape,
     type Shape,
   } from './shapes';
-  import type { FretboardDot, FretPosition } from './types';
+  import type { FretboardDot, FretPosition, MarkedPosition } from './types';
 
   interface Props {
     /** Number of strings (4–9 in the app). */
@@ -65,6 +73,8 @@
     leftHanded?: boolean;
     /** How the neck is drawn (ADR-61); the classic look without one. */
     look?: NeckLook;
+    /** The position to mark, in the look's `position` style; nothing off the neck is marked. */
+    mark?: MarkedPosition | null;
     /** Width of the neck in drawing units, for a drawing of a few frets that stays readable. */
     neckWidth?: number;
     /** Accessible name of the whole fretboard. */
@@ -80,7 +90,8 @@
     dots = [],
     selected = [],
     leftHanded = false,
-    look = CLASSIC_LOOK,
+    look: chosenLook = CLASSIC_LOOK,
+    mark = null,
     neckWidth,
     ariaLabel = 'Fretboard',
     onactivate,
@@ -108,9 +119,30 @@
   const stringCount = $derived(Math.max(1, Math.floor(strings)));
   const fretCount = $derived(Math.max(1, Math.floor(frets)));
   const capoFret = $derived(Math.min(Math.max(0, Math.floor(capo)), fretCount - 1));
-  const layout = $derived(
-    fretboardLayout({ strings: stringCount, frets: fretCount, leftHanded, neckWidth }),
+  /** The marked frets of each string; none without a mark. */
+  const runs = $derived(
+    mark && chosenLook.position !== 'none'
+      ? playableStrings(mark, { strings: stringCount, frets: fretCount, capo: capoFret })
+      : [],
   );
+  const marked = $derived(runs.length > 0);
+  /** The look as drawn: its `position` is `none` unless there is something to mark. */
+  const look = $derived<NeckLook>(marked ? chosenLook : { ...chosenLook, position: 'none' });
+  const layout = $derived(
+    fretboardLayout({ strings: stringCount, frets: fretCount, leftHanded, neckWidth, marked }),
+  );
+  const range = $derived(marked ? fretRange(runs) : null);
+  const outlined = $derived(look.position === 'shape' || look.position === 'spotlight');
+  const markOutline = $derived(outlined ? outlinePath(runs, layout) : '');
+  const markBracket = $derived(mark && marked ? bracket(runs, mark.label, layout) : null);
+  const markRibbons = $derived(look.position === 'ribbons' ? ribbons(runs, layout) : []);
+  const isMarkedFret = (fret: number) =>
+    range !== null && fret >= range.first && fret <= range.last;
+  /** Marked frets without an inlay, which have a number only then. */
+  const extraNumbers = $derived.by(() => {
+    const inlaid = new Set(layout.inlays.map((inlay) => inlay.fret));
+    return fretWires.filter((fret) => isMarkedFret(fret) && !inlaid.has(fret));
+  });
 
   const fretWires = $derived(Array.from({ length: fretCount }, (_, i) => i + 1));
   const stringNumbers = $derived(Array.from({ length: stringCount }, (_, i) => i + 1));
@@ -127,6 +159,18 @@
   const dotAt = $derived(new Map(visibleDots.map((d) => [key(d.string, d.fret), d])));
   // One dot per position; for duplicates the last one wins.
   const drawnDots = $derived([...dotAt.values()]);
+  /**
+   * The notes drawn before the mark: the ones outside the position. Grey rings aren't among them
+   * under a veil, because they are faint already (ADR-65).
+   */
+  const dotsBehind = $derived(
+    marked && !(look.position === 'spotlight' && look.outside === 'grey')
+      ? drawnDots.filter((dot) => dot.role === 'dim')
+      : [],
+  );
+  const dotsInFront = $derived(
+    dotsBehind.length > 0 ? drawnDots.filter((dot) => dot.role !== 'dim') : drawnDots,
+  );
   const selectedAt = $derived(
     new Map(selected.filter(inRange).map((p) => [key(p.string, p.fret), p])),
   );
@@ -229,16 +273,25 @@
     event.preventDefault();
   }
 
-  /** The note's colour where the stylesheet doesn't already say it: by degree, or outside. */
-  function dotFill(dot: FretboardDot): string | undefined {
-    const outside = dot.role === 'dim';
-    if (outside && look.outside === 'grey') return undefined;
+  function noteColor(dot: FretboardDot): string {
     if (byDegree) {
       const degree = degreeIndex(dot);
       return `var(--degree-${degree}, ${DEGREE_FALLBACKS[degree]})`;
     }
-    if (!outside) return undefined;
     return isRootNote(dot) ? 'var(--fretboard-root, #c0392b)' : 'var(--fretboard-dot, #2f3e57)';
+  }
+
+  /** The note's colour where the stylesheet doesn't already say it: by degree, or outside. */
+  function dotFill(dot: FretboardDot): string | undefined {
+    const outside = dot.role === 'dim';
+    if (outside && look.outside === 'grey') return undefined;
+    return byDegree || outside ? noteColor(dot) : undefined;
+  }
+
+  /** The colour of the note there; a ribbon takes nothing from a fret without one. */
+  function ribbonColor(string: number, fret: number): string {
+    const dot = dotAt.get(key(string, fret));
+    return dot ? noteColor(dot) : 'var(--fretboard-wood, #ead7b7)';
   }
 
   /** Dimmed notes have a label only in the style that says so. */
@@ -294,12 +347,46 @@
   {/if}
 {/snippet}
 
+{#snippet note(dot: FretboardDot)}
+  {@const cx = layout.fretCenterX(dot.fret)}
+  {@const cy = layout.stringY(dot.string)}
+  {@const shape = noteShape(dot, look, layout, capoFret)}
+  {@const edge = edgeShape(dot, shape, look)}
+  {@const outside = dot.role === 'dim' ? look.outside : null}
+  {@const tile = !outside && look.notes === 'tiles'}
+  <g
+    class={['dot', dot.role, outside, tile && 'tile']}
+    data-string={dot.string}
+    data-fret={dot.fret}
+    data-role={dot.role}
+    style:--dot-fill={dotFill(dot)}
+  >
+    {#if edge}
+      {@render outline(edge, 'edge')}
+    {/if}
+    {@render outline(shape, 'shape', outside === 'labels' ? OUTSIDE_TINT : undefined)}
+    {#if tile && dot.role === 'root'}
+      {@render outline(innerShape(shape), 'inner')}
+    {/if}
+    {#if labelled(dot)}
+      <text
+        class="label"
+        x={cx}
+        y={cy}
+        style:--dot-label={outside ? `var(${TINT_LABEL_TOKEN}, #3b3326)` : undefined}
+        >{dot.label}</text
+      >
+    {/if}
+  </g>
+{/snippet}
+
 <svg
   bind:this={svg}
   class="fretboard"
   class:degrees={byDegree}
   class:polished
   class:clean
+  class:marked
   viewBox="0 0 {layout.width} {layout.height}"
   width="100%"
   role="grid"
@@ -362,8 +449,19 @@
         <circle class="inlay" data-fret={inlay.fret} cx={inlay.x} cy={y} r={INLAY_RADIUS} />
       {/each}
     {/if}
-    <text class="fret-number" x={inlay.x} y={layout.numbersY}>{inlay.fret}</text>
+    <text
+      class={['fret-number', isMarkedFret(inlay.fret) && 'in-range']}
+      x={inlay.x}
+      y={layout.numbersY}>{inlay.fret}</text
+    >
   {/each}
+  {#each extraNumbers as f (f)}
+    <text class="fret-number in-range" x={layout.fretCenterX(f)} y={layout.numbersY}>{f}</text>
+  {/each}
+
+  {#if look.position === 'shape'}
+    <path class="mark-tint" aria-hidden="true" d={markOutline} fill-opacity={MARK_TINT} />
+  {/if}
 
   {#each fretWires as f (f)}
     <line
@@ -429,6 +527,57 @@
     {/if}
   {/each}
 
+  {#if markRibbons.length > 0}
+    <g class="ribbons" aria-hidden="true">
+      <defs>
+        {#each markRibbons as ribbon (ribbon.string)}
+          <linearGradient
+            id="{uid}-ribbon-{ribbon.string}"
+            gradientUnits="userSpaceOnUse"
+            x1={ribbon.x1}
+            x2={ribbon.x2}
+            y1="0"
+            y2="0"
+          >
+            {#each ribbon.notes as { fret, offset } (fret)}
+              <stop {offset} style:stop-color={ribbonColor(ribbon.string, fret)} />
+            {/each}
+          </linearGradient>
+        {/each}
+      </defs>
+      {#each markRibbons as ribbon (ribbon.string)}
+        <line
+          class="ribbon-wood"
+          x1={ribbon.x1}
+          x2={ribbon.x2}
+          y1={ribbon.y}
+          y2={ribbon.y}
+          stroke-width={ribbon.woodWidth}
+        />
+        <line
+          class="ribbon"
+          data-string={ribbon.string}
+          stroke="url(#{uid}-ribbon-{ribbon.string})"
+          stroke-opacity={RIBBON_OPACITY}
+          x1={ribbon.x1}
+          x2={ribbon.x2}
+          y1={ribbon.y}
+          y2={ribbon.y}
+          stroke-width={ribbon.width}
+        />
+        {#if ribbon.overNut}
+          <rect
+            class="nut"
+            x={layout.nut.x}
+            y={ribbon.y - STRING_GAP / 2}
+            width={layout.nut.width}
+            height={STRING_GAP}
+          />
+        {/if}
+      {/each}
+    </g>
+  {/if}
+
   {#if capoShade && capoBar}
     <rect
       class="capo-shade"
@@ -447,37 +596,34 @@
     />
   {/if}
 
-  {#each drawnDots as dot (key(dot.string, dot.fret))}
-    {@const cx = layout.fretCenterX(dot.fret)}
-    {@const cy = layout.stringY(dot.string)}
-    {@const shape = noteShape(dot, look, layout, capoFret)}
-    {@const edge = edgeShape(dot, shape, look)}
-    {@const outside = dot.role === 'dim' ? look.outside : null}
-    {@const tile = !outside && look.notes === 'tiles'}
-    <g
-      class={['dot', dot.role, outside, tile && 'tile']}
-      data-string={dot.string}
-      data-fret={dot.fret}
-      data-role={dot.role}
-      style:--dot-fill={dotFill(dot)}
-    >
-      {#if edge}
-        {@render outline(edge, 'edge')}
-      {/if}
-      {@render outline(shape, 'shape', outside === 'labels' ? OUTSIDE_TINT : undefined)}
-      {#if tile && dot.role === 'root'}
-        {@render outline(innerShape(shape), 'inner')}
-      {/if}
-      {#if labelled(dot)}
-        <text
-          class="label"
-          x={cx}
-          y={cy}
-          style:--dot-label={outside ? `var(${TINT_LABEL_TOKEN}, #3b3326)` : undefined}
-          >{dot.label}</text
-        >
-      {/if}
-    </g>
+  {#each dotsBehind as dot (key(dot.string, dot.fret))}
+    {@render note(dot)}
+  {/each}
+
+  {#if marked}
+    {#if look.position === 'spotlight'}
+      <path
+        class="veil"
+        aria-hidden="true"
+        d="M2 {layout.boardTop - 4}H{layout.width - 2}V{layout.boardBottom + 4}H2Z{markOutline}"
+        fill-rule="evenodd"
+        fill-opacity={VEIL_OPACITY}
+      />
+    {/if}
+    {#if outlined}
+      <path class="mark-outline" aria-hidden="true" d={markOutline} />
+    {/if}
+    {#if mark && markBracket}
+      <g class="bracket" aria-hidden="true">
+        <path d={markBracket.path} />
+        <rect {...markBracket.label} />
+        <text x={markBracket.text.x} y={markBracket.text.y}>{mark.label}</text>
+      </g>
+    {/if}
+  {/if}
+
+  {#each dotsInFront as dot (key(dot.string, dot.fret))}
+    {@render note(dot)}
   {/each}
 
   {#each [...selectedAt.values()] as mark (key(mark.string, mark.fret))}
@@ -509,6 +655,21 @@
           onclick={() => activate(s, f)}
           onkeydown={(e) => onkeydown(e, s, f)}
         />
+        {#if marked && active.string === s && active.fret === f}
+          <!-- The focus ring on a marked neck, whose outline has its colour: on wood. -->
+          <g class="focus-ring" aria-hidden="true">
+            {#each ['casing', 'ring'] as part (part)}
+              <rect
+                class={part}
+                x={span.x}
+                y={layout.stringY(s) - STRING_GAP / 2}
+                width={span.width}
+                height={STRING_GAP}
+                rx="4"
+              />
+            {/each}
+          </g>
+        {/if}
       {/each}
     </g>
   {/each}
@@ -558,6 +719,55 @@
     opacity: 0.6;
     font-size: 11px;
     font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+
+  .fret-number.in-range {
+    opacity: 1;
+    font-weight: 800;
+  }
+
+  .mark-tint {
+    fill: var(--fretboard-focus, #1a73e8);
+  }
+
+  .mark-outline {
+    fill: none;
+    stroke: var(--fretboard-focus, #1a73e8);
+    stroke-width: 2.5;
+    pointer-events: none;
+  }
+
+  /* What is behind the neck: `--neck-surface` if a container sets it, else a card. */
+  .veil {
+    fill: var(--neck-surface, var(--surface-raised, #ffffff));
+    pointer-events: none;
+  }
+
+  .ribbon-wood,
+  .ribbon {
+    stroke-linecap: round;
+  }
+
+  .ribbon-wood {
+    stroke: var(--fretboard-wood, #ead7b7);
+  }
+
+  .bracket path {
+    fill: none;
+    stroke: var(--fretboard-focus, #1a73e8);
+    stroke-width: 2;
+  }
+
+  .bracket rect {
+    fill: var(--accent, #1a5fb4);
+  }
+
+  .bracket text {
+    fill: var(--accent-text, #ffffff);
+    font-size: 11px;
+    font-weight: 700;
     text-anchor: middle;
     dominant-baseline: central;
   }
@@ -701,5 +911,29 @@
   .cell:focus-visible {
     stroke: var(--fretboard-focus, #1a73e8);
     stroke-width: 2.5;
+  }
+
+  .marked .cell:focus-visible {
+    stroke: none;
+  }
+
+  .focus-ring {
+    display: none;
+    fill: none;
+    pointer-events: none;
+  }
+
+  .cell:focus-visible + .focus-ring {
+    display: inline;
+  }
+
+  .casing {
+    stroke: var(--fretboard-wood, #ead7b7);
+    stroke-width: 9;
+  }
+
+  .ring {
+    stroke: var(--fretboard-focus, #1a73e8);
+    stroke-width: 4;
   }
 </style>

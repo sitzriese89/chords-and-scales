@@ -109,6 +109,7 @@ scale = { root = "E", scale = "minor-pentatonic" }
       notes: 'tiles',
       outside: 'labels',
       board: 'polished',
+      position: 'spotlight',
     };
     const looked = [scale, tab, chord, voicing].map((item) => ({
       ...item,
@@ -143,7 +144,7 @@ neck = { note_colors = "degree", outside = "confetti" }
     ]);
   });
 
-  it('reads a look stored before boards as one on the classic board (ADR-63)', () => {
+  it('reads a look stored before boards and marks as a classic board without a mark (ADR-63, ADR-65)', () => {
     const { sheet, problems } = ok(
       parseSheet(`version = 1
 [[item]]
@@ -158,6 +159,7 @@ neck = { note_colors = "degree", notes = "dots", outside = "rings" }
       notes: 'dots',
       outside: 'rings',
       board: 'classic',
+      position: 'none',
     });
   });
 

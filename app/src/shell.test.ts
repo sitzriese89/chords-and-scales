@@ -355,6 +355,23 @@ describe('the app shell', () => {
       await choose('Outside the position', 'Labels');
       expect(group('Board')).toEqual(['Polished', 'Clean', 'Classic']);
       await choose('Board', 'Clean');
+      expect(group('Position')).toEqual(['Shape', 'Ribbons', 'Bracket', 'Spotlight', 'None']);
+      expect(neck().querySelector('.mark-outline')).not.toBeNull();
+      expect(preview()!.querySelector('.mark-outline')).not.toBeNull();
+      const names = () =>
+        [...neck().querySelectorAll('[role="gridcell"]')].map((c) => c.getAttribute('aria-label'));
+      const spoken = names();
+      await choose('Position', 'None');
+      for (const drawn of [neck(), preview()!]) expect(drawn).not.toHaveClass('marked');
+      await choose('Position', 'Ribbons');
+      for (const drawn of [neck(), preview()!]) {
+        expect(drawn.querySelector('.mark-outline')).toBeNull();
+        expect(drawn.querySelector('.bracket text')).toHaveTextContent(
+          /^Pattern 1, frets \d+–\d+$/,
+        );
+        expect(drawn.querySelector('.ribbon')).not.toBeNull();
+      }
+      expect(names()).toEqual(spoken);
       for (const drawn of [neck(), preview()!]) {
         expect(drawn).not.toHaveClass('degrees');
         expect(drawn).not.toHaveClass('polished');
@@ -365,7 +382,7 @@ describe('the app shell', () => {
       await expect
         .poll(() => storage.read(SETTINGS_DOCUMENT))
         .toMatch(
-          /\[neck\]\nnote_colors = "plain"\nnotes = "tiles"\noutside = "labels"\nboard = "clean"\n/,
+          /\[neck\]\nnote_colors = "plain"\nnotes = "tiles"\noutside = "labels"\nboard = "clean"\nposition = "ribbons"\n/,
         );
 
       await fireEvent.keyDown(settingsDialog()!, { key: 'Escape' });

@@ -20,6 +20,8 @@ const PAD_X = 6;
 const PAD_TOP = 8;
 /** Board beyond the last fret wire. */
 const TAIL = 10;
+/** More room above the board, for the bracket and label of a marked position (ADR-65). */
+export const MARK_ROOM = 24;
 /** Room under the board for fret numbers. */
 const NUMBERS_HEIGHT = 22;
 /** Width of the whole drawing in user units, the same for every fret and string count. */
@@ -101,6 +103,8 @@ export function fretboardLayout(opts: {
   leftHanded?: boolean;
   /** Distance from the nut to the last fret wire. */
   neckWidth?: number;
+  /** Keep room above the board for the bracket of a marked position. */
+  marked?: boolean;
 }): FretboardLayout {
   const strings = Math.max(1, Math.floor(opts.strings));
   const frets = Math.max(1, Math.floor(opts.frets));
@@ -120,7 +124,7 @@ export function fretboardLayout(opts: {
   const boardRight = wire(frets) + TAIL;
   const width = boardRight + PAD_X;
 
-  const boardTop = PAD_TOP;
+  const boardTop = PAD_TOP + (opts.marked ? MARK_ROOM : 0);
   const boardBottom = boardTop + strings * STRING_GAP;
   const height = boardBottom + NUMBERS_HEIGHT;
 

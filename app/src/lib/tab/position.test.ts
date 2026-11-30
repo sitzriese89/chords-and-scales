@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings, type Settings } from '../settings';
 import { getTuning, scaleNotes, type Tuning } from '../theory';
-import { playingOrder, tabPosition, tabStrings } from './position';
+import { markedPosition, playingOrder, tabPosition, tabStrings } from './position';
 
 const tuning = (id: string): Tuning => {
   const found = getTuning(id);
@@ -162,6 +162,72 @@ describe('tabPosition', () => {
     const position = tabPosition({ tuning: t, frets: 24, capo: 0, notes: gMajor(), tab: tab() });
     expect(position.positions).toHaveLength(3 * t.notes.length);
     expect(new Set(position.positions.map((p) => p.string)).size).toBe(t.notes.length);
+  });
+});
+
+describe('markedPosition (ADR-65)', () => {
+  const marked = (
+    change: Partial<Settings['tab']>,
+    neck: { tuning?: string; frets?: number; capo?: number; scale?: string; root?: string } = {},
+  ) => {
+    const input = {
+      tuning: tuning(neck.tuning ?? 'guitar-6-standard'),
+      frets: neck.frets ?? 24,
+      capo: neck.capo ?? 0,
+      notes: scaleNotes(neck.scale ?? 'major', neck.root ?? 'G', 'sharps'),
+      tab: tab(change),
+    };
+    return markedPosition(tabPosition(input), input);
+  };
+
+  it("marks a pattern's strings from their first to their last note", () => {
+    const mark = marked({ system: '3nps', pattern: 0 })!;
+    expect(mark.label).toBe('Pattern 1, frets 3–8');
+    expect(mark.strings).toEqual([
+      { string: 1, first: 5, last: 8, notes: [5, 7, 8] },
+      { string: 2, first: 5, last: 8, notes: [5, 7, 8] },
+      { string: 3, first: 4, last: 7, notes: [4, 5, 7] },
+      { string: 4, first: 4, last: 7, notes: [4, 5, 7] },
+      { string: 5, first: 3, last: 7, notes: [3, 5, 7] },
+      { string: 6, first: 3, last: 7, notes: [3, 5, 7] },
+    ]);
+    expect(marked({ pattern: 2 })!.label).toMatch(/^Pattern 3, frets \d+–\d+$/);
+  });
+
+  it('marks a fret window on every string, with a note there or not', () => {
+    const mark = marked({ system: 'window', windowStart: 2, windowSpan: 1 })!;
+    expect(mark.label).toBe('Fret 2');
+    expect(mark.strings.map((run) => [run.string, run.first, run.last])).toEqual(
+      [1, 2, 3, 4, 5, 6].map((string) => [string, 2, 2]),
+    );
+    // G major at fret 2: F♯, (C♯ no), A, E, B, F♯.
+    expect(mark.strings.map((run) => run.notes)).toEqual([[2], [], [2], [2], [2], [2]]);
+  });
+
+  it('keeps a window between the capo and the last fret, open strings included', () => {
+    const window = (windowStart: number, windowSpan: number, neck = {}) =>
+      marked({ system: 'window', windowStart, windowSpan }, neck)!;
+    expect(window(0, 4).label).toBe('Frets 0–3');
+    expect(window(0, 4).strings[0]).toMatchObject({ first: 0, notes: [0, 2, 3] });
+    expect(window(2, 6, { capo: 5 }).label).toBe('Frets 5–7');
+    expect(window(10, 6, { frets: 12 }).label).toBe('Frets 10–12');
+  });
+
+  it.each(['minor-pentatonic', 'major', 'chromatic'])('marks every pattern of %s', (scale) => {
+    for (const id of ['bass-4-standard', 'guitar-9-standard']) {
+      const mark = marked({ pattern: 0 }, { tuning: id, frets: 27, scale, root: 'E' })!;
+      expect(mark.strings.length).toBe(tuning(id).notes.length);
+      for (const run of mark.strings) {
+        expect(run.notes).toHaveLength(3);
+        expect(run.first).toBe(Math.min(...run.notes));
+        expect(run.last).toBe(Math.max(...run.notes));
+      }
+    }
+  });
+
+  it('marks nothing for an empty position', () => {
+    expect(marked({}, { frets: 12, capo: 11 })).toBeNull();
+    expect(marked({ system: 'window', windowStart: 20, windowSpan: 1 }, { frets: 12 })).toBeNull();
   });
 });
 

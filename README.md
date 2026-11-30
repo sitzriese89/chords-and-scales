@@ -21,8 +21,9 @@ toolbar sums up the neck ("6-string guitar · Standard · 24 frets · capo 2"); 
 the number of strings (4–9) and a tuning, set the fret count and a capo, and mirror the neck
 for left-handed playing. One instrument serves every page. **⚙ Settings** opens **Sound**,
 **Fretboard** and **Appearance**: under **Fretboard**, choose how notes are drawn (coloured by
-degree or plain, dots or tiles, the style of the notes outside the position, and a polished,
-clean or classic board), with a live preview (the spelled scale and the tab share the note
+degree or plain, dots or tiles, the style of the notes outside the position, a polished, clean
+or classic board, and how the position to play is marked: a shape around it, ribbons along the
+strings, a bracket, a spotlight or nothing), with a live preview (the spelled scale and the tab share the note
 colours); under **Appearance**, pick a theme (Default, High contrast, Atom One, Catppuccin,
 Dracula, Nord, Print or your own) and
 light, dark or follow the system. Under the neck, the scale is shown as tab

@@ -33,7 +33,16 @@ import type { DotRole, FretboardDot } from './types';
 const LOOKS: NeckLook[] = NOTE_COLORS.flatMap((noteColors) =>
   NOTE_SHAPES.flatMap((notes) =>
     OUTSIDE_STYLES.flatMap((outside) =>
-      BOARDS.map((board) => ({ noteColors, notes, outside, board })),
+      BOARDS.flatMap((board) =>
+        // Every mark is alike to the notes.
+        (['none', 'shape'] as const).map((position) => ({
+          noteColors,
+          notes,
+          outside,
+          board,
+          position,
+        })),
+      ),
     ),
   ),
 );
@@ -92,7 +101,7 @@ describe('looks', () => {
 
   // What isn't the wood (shading, a block, a column) never touches a note's colour, so the
   // `--degree-*` colours keep their 3:1 on the wood (themes/tokens.test.ts).
-  it('put the wood around every note on a board that is not flat', () => {
+  it('put the wood around every note on a board that is not flat, or with a mark', () => {
     const layout = fretboardLayout({ strings: 6, frets: 24 });
     for (const look of LOOKS) {
       for (const role of ['root', 'tone', 'dim'] as DotRole[]) {
@@ -101,7 +110,7 @@ describe('looks', () => {
         const edge = edgeShape(dot, note, look);
         const where = JSON.stringify({ role, look });
         if (isClassic(look)) expect(edge, where).toBeNull();
-        else if (look.board === 'classic') {
+        else if (look.board === 'classic' && look.position === 'none') {
           // As before boards: rings of either kind are hollow, with nothing behind them.
           const hollow = role === 'dim' && ['rings', 'grey'].includes(look.outside);
           expect(edge === null, where).toBe(hollow);

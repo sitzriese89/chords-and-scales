@@ -7,9 +7,11 @@ import {
   DEFAULT_LOOK,
   OUTSIDE_STYLES,
   OUTSIDE_TINT,
+  POSITION_MARKS,
+  VEIL_OPACITY,
   type NeckLook,
 } from './look';
-import type { FretboardDot } from './types';
+import type { FretboardDot, MarkedPosition } from './types';
 
 const dots: FretboardDot[] = [
   { string: 6, fret: 5, label: 'A', role: 'root', degree: 0 },
@@ -502,5 +504,220 @@ describe('Fretboard looks (ADR-61)', () => {
         }
       }
     }
+  });
+});
+
+describe('Fretboard marks (ADR-65)', () => {
+  const mark: MarkedPosition = {
+    label: 'Pattern 1, frets 5–8',
+    strings: [
+      { string: 6, first: 5, last: 8, notes: [5, 8] },
+      { string: 5, first: 7, last: 7, notes: [7] },
+    ],
+  };
+  const draw = (look: Partial<NeckLook>, props: Record<string, unknown> = {}) =>
+    render(Fretboard, {
+      strings: 6,
+      frets: 24,
+      dots,
+      mark,
+      look: { ...DEFAULT_LOOK, ...look },
+      ...props,
+    }).container;
+  const height = (container: Element) =>
+    Number(container.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[3]);
+  /** Whether `a` is painted before (under) `b`. */
+  const before = (a: Element | null, b: Element | null) =>
+    Boolean(a!.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const MARKS = POSITION_MARKS.filter((position) => position !== 'none');
+  const PARTS = '.mark-tint, .mark-outline, .veil, .ribbons, .bracket, .focus-ring, .in-range';
+
+  it('draws the same neck as ever without a mark, whatever the look says', () => {
+    for (const look of [CLASSIC_LOOK, { ...DEFAULT_LOOK, board: 'classic' } as NeckLook]) {
+      const html = (position: NeckLook['position'], to: MarkedPosition | null) =>
+        // Ids are unique, so not the same.
+        draw({ ...look, position }, { mark: to }).innerHTML.replace(/id="[^"]*"/g, '');
+      const plain = html('none', null);
+      expect(html('none', mark)).toBe(plain);
+      for (const position of MARKS) {
+        expect(html(position, null), position).toBe(plain);
+        // Nothing of it on the neck.
+        const off = [
+          { string: 9, first: 5, last: 8, notes: [5] },
+          { string: 1, first: 25, last: 27, notes: [25] },
+        ];
+        expect(html(position, { label: 'Off', strings: off }), position).toBe(plain);
+        expect(html(position, { label: 'Empty', strings: [] }), position).toBe(plain);
+      }
+      expect(plain).not.toMatch(/bracket|mark-|veil|ribbon|focus-ring|in-range|marked/);
+    }
+  });
+
+  it('draws the parts of each mark, all with the bracket and bold fret numbers', () => {
+    const plain = draw({ position: 'none' });
+    expect(plain.querySelector(PARTS)).toBeNull();
+    const parts = {
+      shape: ['.mark-tint', '.mark-outline'],
+      ribbons: ['.ribbons'],
+      bracket: [],
+      spotlight: ['.veil', '.mark-outline'],
+    };
+    for (const position of MARKS) {
+      const container = draw({ position });
+      for (const part of ['.mark-tint', '.mark-outline', '.veil', '.ribbons']) {
+        const drawn = container.querySelector(part) !== null;
+        expect(drawn, `${position} ${part}`).toBe(
+          (parts[position as keyof typeof parts] as string[]).includes(part),
+        );
+      }
+      expect(container.querySelector('.bracket text')).toHaveTextContent('Pattern 1, frets 5–8');
+      expect(height(container)).toBeGreaterThan(height(plain));
+      const bold = [...container.querySelectorAll('.fret-number.in-range')].map(
+        (n) => n.textContent,
+      );
+      expect(bold.sort()).toEqual(['5', '6', '7', '8']);
+      // One number per fret.
+      const numbers = [...container.querySelectorAll('.fret-number')].map((n) => n.textContent);
+      expect(new Set(numbers).size).toBe(numbers.length);
+    }
+  });
+
+  it('never covers the notes of the position, and only the spotlight covers the others', () => {
+    const inside = (container: Element) => dotEl(container, 6, 5);
+    const outside = (container: Element) => dotEl(container, 4, 5);
+    for (const position of MARKS) {
+      const container = draw({ position });
+      for (const part of container.querySelectorAll(
+        '.mark-tint, .mark-outline, .veil, .ribbons, .bracket',
+      )) {
+        expect(before(part, inside(container)), position).toBe(true);
+      }
+      expect(before(container.querySelector('.bracket'), container.querySelector('.cell'))).toBe(
+        true,
+      );
+    }
+    for (const style of OUTSIDE_STYLES) {
+      const container = draw({ position: 'spotlight', outside: style });
+      // Grey rings are as faint as they may be, so they stay over the veil.
+      expect(before(outside(container), container.querySelector('.veil')), style).toBe(
+        style !== 'grey',
+      );
+    }
+  });
+
+  it('leaves the marked frets out of the veil', () => {
+    const container = draw({ position: 'spotlight' });
+    const veil = container.querySelector('.veil')!;
+    const outline = container.querySelector('.mark-outline')!.getAttribute('d')!;
+    expect(veil.getAttribute('fill-rule')).toBe('evenodd');
+    expect(veil.getAttribute('fill-opacity')).toBe(String(VEIL_OPACITY));
+    expect(veil.getAttribute('d')!.endsWith(outline)).toBe(true);
+  });
+
+  it("blends a ribbon between its notes' colours, over the nut for an open string", () => {
+    const open: MarkedPosition = {
+      label: 'Frets 0–8',
+      strings: [
+        ...mark.strings,
+        { string: 1, first: 0, last: 3, notes: [0, 3] },
+        { string: 2, first: 0, last: 3, notes: [] },
+      ],
+    };
+    const stops = (container: Element, string: number) => {
+      const ribbon = container.querySelector(`.ribbon[data-string="${string}"]`)!;
+      const id = /^url\(#(.*)\)$/.exec(ribbon.getAttribute('stroke')!)![1];
+      return [...container.querySelectorAll(`[id="${id}"] stop`)].map((s) =>
+        (s as SVGElement).getAttribute('style'),
+      );
+    };
+    for (const leftHanded of [false, true]) {
+      const props = {
+        mark: open,
+        leftHanded,
+        dots: [...dots, { string: 1, fret: 3, label: 'G', role: 'tone', degree: 10 }],
+      };
+      const container = draw({ position: 'ribbons' }, props);
+      const drawn = [...container.querySelectorAll('.ribbon')].map((r) =>
+        r.getAttribute('data-string'),
+      );
+      // Not for a string with one note or none.
+      expect(drawn).toEqual(['1', '6']);
+      const colors = leftHanded ? [3, 0] : [0, 3];
+      stops(container, 6).forEach((style, i) =>
+        expect(style).toContain(`var(--degree-${colors[i]},`),
+      );
+      expect(container.querySelectorAll('.ribbons .nut')).toHaveLength(1);
+      const plain = draw({ position: 'ribbons', noteColors: 'plain' }, props);
+      const tokens = ['--fretboard-root', '--fretboard-dot'];
+      stops(plain, 6).forEach((style, i) =>
+        expect(style).toContain(`var(${tokens[leftHanded ? 1 - i : i]},`),
+      );
+    }
+  });
+
+  it('gives every neck its own ribbon gradients', () => {
+    const ids = [draw({ position: 'ribbons' }), draw({ position: 'ribbons' })].flatMap((c) =>
+      [...c.querySelectorAll('.ribbons linearGradient')].map((g) => g.id),
+    );
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it('puts the wood behind every note, on a classic board too', () => {
+    for (const position of MARKS) {
+      const container = draw({ ...CLASSIC_LOOK, position });
+      for (const note of container.querySelectorAll('g.dot')) {
+        expect(note.firstElementChild, position).toHaveClass('edge');
+      }
+    }
+  });
+
+  it('marks only what can be played: nothing behind the capo or past the last fret', () => {
+    const numbers = (props: Record<string, unknown>) =>
+      [...draw({}, props).querySelectorAll('.in-range')]
+        .map((n) => Number(n.textContent))
+        .sort((a, b) => a - b);
+    expect(numbers({ capo: 7 })).toEqual([7, 8]);
+    expect(
+      numbers({ frets: 12, mark: { ...mark, strings: [{ ...mark.strings[0], last: 20 }] } }),
+    ).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it('keeps the names, the grid and its one tab stop', () => {
+    const cells = (container: Element) =>
+      [...container.querySelectorAll('[role="gridcell"]')].map((c) => [
+        c.getAttribute('aria-label'),
+        c.getAttribute('tabindex'),
+      ]);
+    const plain = cells(draw({ position: 'none' }));
+    for (const position of MARKS) {
+      const container = draw({ position });
+      expect(cells(container)).toEqual(plain);
+      // Decoration: not for a screen reader.
+      for (const part of container.querySelectorAll(PARTS)) {
+        if (part.classList.contains('in-range')) continue;
+        expect(part.getAttribute('aria-hidden'), part.getAttribute('class')!).toBe('true');
+      }
+    }
+  });
+
+  it('has a focus ring of its own on the focused cell, which moves with it', async () => {
+    const container = draw({});
+    const ringed = () => container.querySelectorAll('.focus-ring');
+    const start = screen.getByRole('gridcell', { name: 'String 6, fret 5, A, root' });
+    start.focus();
+    expect(ringed()).toHaveLength(1);
+    expect(start.nextElementSibling).toHaveClass('focus-ring');
+    // On wood, and as large as the cell.
+    const [casing, ring] = ringed()[0].querySelectorAll('rect');
+    expect(casing).toHaveClass('casing');
+    for (const name of ['x', 'y', 'width', 'height']) {
+      expect(ring.getAttribute(name)).toBe(start.getAttribute(name));
+    }
+    await fireEvent.keyDown(start, { key: 'ArrowRight' });
+    const next = screen.getByRole('gridcell', { name: 'String 6, fret 6' });
+    expect(next).toHaveFocus();
+    expect(ringed()).toHaveLength(1);
+    expect(next.nextElementSibling).toHaveClass('focus-ring');
   });
 });

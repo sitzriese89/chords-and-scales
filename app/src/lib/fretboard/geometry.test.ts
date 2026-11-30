@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DOT_CLEARANCE,
   DRAWING_WIDTH,
+  MARK_ROOM,
   MAX_DOT_RADIUS,
   MIN_NECK_SCALE,
   MIN_NECK_WIDTH,
@@ -69,6 +70,17 @@ describe('fretboardLayout', () => {
     const nut = l.nut.x + l.nut.width;
     // Wire 12 is at half the scale length, wire 24 at three quarters.
     expect((l.fretWireX(24) - nut) / (l.fretWireX(12) - nut)).toBeCloseTo(1.5, 6);
+  });
+
+  it('makes room above the board for a marked position, and only then (ADR-65)', () => {
+    const plain = fretboardLayout({ strings: 6, frets: 24 });
+    const marked = fretboardLayout({ strings: 6, frets: 24, marked: true });
+    expect(plain.boardTop).toBe(8);
+    expect(marked.boardTop).toBe(8 + MARK_ROOM);
+    expect(marked.height).toBe(plain.height + MARK_ROOM);
+    expect(marked.width).toBe(plain.width);
+    expect(marked.stringY(3)).toBe(plain.stringY(3) + MARK_ROOM);
+    expect(marked.numbersY).toBe(plain.numbersY + MARK_ROOM);
   });
 
   it('draws string 1 at the top', () => {

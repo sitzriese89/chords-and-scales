@@ -2697,3 +2697,53 @@ which didn't spell its scales, gets the key too, and what a tab item of the shee
 - Adding a scale and its tab to one sheet prints the key twice; each item stays complete on its
   own.
 - A tab added while looks were new but before this has no look and stays plain.
+
+## ADR-65: Marking the position: a region from the view model, room only when marked, a tint that notes don't touch
+
+**Context.** M10.5 marks the position to play (ADR-61). Open were what the marked region is for a
+fret window and for strings whose runs don't meet, where the room for the bracket comes from, how
+strong a tint and a veil may be (the mock-up's 15% tint left note colours at 2.43:1, its 62% veil
+grey rings at 1.14:1), and how keyboard focus, in the mark's colour, stays visible on it.
+
+**Decision.**
+- **The region is data:** per string the first and last fret and the position's notes between
+  them, and the label. `markedPosition` makes it from the core's position. A pattern's strings go
+  from their first to their last note. A window's are the window on every string, between the capo
+  and the last fret, with or without a note there: the place of the hand, not the notes in it. The
+  label says what is marked, so a window cut by the neck says the frets that are left.
+- **Split outlines.** Strings are outlined together where they are neighbours and share a fret.
+  Others get outlines of their own, under one bracket.
+- **The room for the bracket is made only when a position is marked**, so every other neck, and
+  the classic look, keep their size and drawing. `Fretboard` treats a look without anything to
+  mark as `none`. The label sits on the bracket's line, above the line where that would be hidden
+  behind it, and inside the drawing; its width is estimated, because an export can't measure.
+- **The tint is 10%** of `--fretboard-focus`, under wires, strings and notes. No visible tint
+  keeps 3:1 for everything in every scheme (some start at 3.05:1), so **every note has its
+  wood-coloured edge** once something is marked, also rings, also on the classic board, and no
+  note colour meets the tint. Strings keep 3:1 on it; wires and the outline 2.5:1.
+- **The veil is 55%** of the surface behind the neck, under the mark and the position's notes. A
+  coloured note under it keeps 1.5:1. Grey rings have just that without a veil, so they are drawn
+  over it. The surface is `--neck-surface`, set by a container as the sheet does (not a theme
+  token, like the board's shading in ADR-63), else `--surface-raised`.
+- **Ribbons cover wires and strings** with wood and the blended colours at 50%; the nut and the
+  capo stay on top. A string with one note has no ribbon.
+- **Focus on a marked neck** is a thicker ring on a casing of wood, so it is set apart from an
+  outline that runs along the same cell.
+- **Fret numbers** in the range are bold and complete: frets without an inlay get one too.
+- The mark is decoration, hidden from assistive technology: the names of the cells, the tab's
+  heading and the notes already say it.
+- `position` takes further values (finger lanes, #126): a value in `POSITION_MARKS` and its
+  drawing between the board and the notes; the region, room, bracket and edges are shared.
+- A stored look without `position` (a sheet item from before) reads as `none`.
+- Rejected: a window's region from its notes (a ragged shape that changes with the scale, though
+  the hand doesn't); one outline that pinches to a line between strings that share no fret;
+  drawing the bracket over the board (it hides the first string); a dashed or differently coloured
+  focus ring (the token is the focus colour everywhere).
+
+**Consequences.**
+- Amends ADR-61 and ADR-63: every note has an edge on any marked board.
+- The neck gets a little taller when a position is marked, so turning the highlight off moves what
+  is below it.
+- In the settings' preview the mark ends at the preview's last fret, while its label gives the
+  whole range. The dialog is wider (40rem), so the five marks fit in one row.
+- A user theme's contrast on the tint and under the veil isn't checked.

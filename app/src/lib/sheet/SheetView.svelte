@@ -318,6 +318,7 @@
                 dots={view.dots}
                 leftHanded={view.leftHanded}
                 look={view.look}
+                mark={view.mark}
                 ariaLabel="Sheet fretboard: {view.title}"
               />
             {:else if view.kind === 'tab'}
@@ -462,6 +463,7 @@
     padding: 1.5rem;
     border: 1px solid var(--border);
     background: var(--surface);
+    --neck-surface: var(--surface);
     color: var(--text);
   }
 
