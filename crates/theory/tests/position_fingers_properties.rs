@@ -132,7 +132,9 @@ proptest! {
                     prop_assert_eq!(finger.is_some(), reached || cell.fret == capo);
                 }
                 if fretted.len() == NOTES_PER_STRING && reached {
-                    prop_assert_eq!((fingers[0], fingers[2]), (Some(1), Some(4)));
+                    // Adjacent frets are one finger per fret.
+                    let last = if fretted[2] - fretted[0] == 2 { 3 } else { 4 };
+                    prop_assert_eq!((fingers[0], fingers[2]), (Some(1), Some(last)));
                 }
             }
         }

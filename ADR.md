@@ -2602,7 +2602,7 @@ positions are generated as before. The rules are in SPEC §5.2; what they rest o
   or fitted to the whole position: a window's fingers would then change with the scale.
 - **A 3NPS pattern moves along the neck**, so every string is decided alone: 1 on the first
   note, 4 on the last, the middle by its distances (nearer to the first or half-way: 2; nearer
-  to the last: 3). That includes two semitones, 1-2-4.
+  to the last: 3). Three adjacent frets are the exception, one finger per fret: 1-2-3.
 - **A 3NPS string with an open note** is fingered in open position (one finger per fret from the
   nut or capo) when its two fretted notes lie there, else from finger 1. Giving the first of
   them always finger 1 would move the hand off the usual open position.
@@ -2622,4 +2622,4 @@ positions are generated as before. The rules are in SPEC §5.2; what they rest o
   has them.
 - In a window wider than four frets, and in 3NPS, the same fret can have different fingers on two
   strings, so finger lanes are per string and fret, not per fret.
-- Other schools (1-2-3 for two semitones, 1-3-4 for tone–tone on the low strings) aren't offered.
+- Other schools (1-3-4 for tone–tone, 1-2-4 for adjacent frets) aren't offered.

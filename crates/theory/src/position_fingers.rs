@@ -77,9 +77,9 @@ pub fn window_fingers(cells: &[FretCell], capo: u8, start: u8) -> Vec<Option<u8>
 ///
 /// Every string is decided on its own, from its frets:
 ///
-/// - **Three fretted notes** within [`REACH`] frets: 1 on the first, 4 on the last, and in the
-///   middle 2, or 3 if it is nearer to the last (semitone–tone 1-2-4, tone–semitone 1-3-4,
-///   tone–tone 1-2-4).
+/// - **Three fretted notes** within [`REACH`] frets: three adjacent frets are one finger per
+///   fret, 1-2-3. Otherwise 1 on the first, 4 on the last, and in the middle 2, or 3 if it is
+///   nearer to the last (semitone–tone 1-2-4, tone–semitone 1-3-4, tone–tone 1-2-4).
 /// - **An open string and two fretted notes**: one finger per fret from the nut (or capo) if
 ///   both lie on its first four frets (0-2-3, 0-2-4). Further up, if they are within [`REACH`]
 ///   frets, 1 on the lower and the other by its distance, one finger per fret, at most 4.
@@ -101,10 +101,13 @@ pub fn three_nps_fingers(cells: &[FretCell], capo: u8) -> Vec<Option<u8>> {
     })
 }
 
-/// The finger for `fret`, one of three on a string within [`REACH`] frets: 1 on the lowest, 4
-/// on the highest, and between them 2, or 3 if it is nearer to the highest.
+/// The finger for `fret`, one of three on a string within [`REACH`] frets: 1-2-3 on adjacent
+/// frets, otherwise 1 on the lowest, 4 on the highest, and between them 2, or 3 if it is nearer
+/// to the highest.
 fn triple([low, middle, high]: [u8; 3], fret: u8) -> u8 {
-    if fret == low {
+    if high - low == 2 {
+        1 + fret - low
+    } else if fret == low {
         1
     } else if fret == high {
         4
@@ -228,7 +231,7 @@ mod tests {
         assert_eq!(nps(&[5, 6, 8], 0), "1-2-4"); // semitone–tone
         assert_eq!(nps(&[5, 7, 8], 0), "1-3-4"); // tone–semitone
         assert_eq!(nps(&[5, 7, 9], 0), "1-2-4"); // tone–tone
-        assert_eq!(nps(&[5, 6, 7], 0), "1-2-4"); // semitones
+        assert_eq!(nps(&[5, 6, 7], 0), "1-2-3"); // semitones
         assert_eq!(nps(&[5, 6, 9], 0), "1-2-4"); // harmonic minor's gap above …
         assert_eq!(nps(&[5, 8, 9], 0), "1-3-4"); // … and below
         assert_eq!(nps(&[1, 3, 5], 0), "1-2-4"); // the same at the nut
@@ -285,6 +288,25 @@ mod tests {
             pattern("major", "G", 0, 5),
             ["0-2-3", "0-2-3", "0-2-4", "0-2-4", "1-2-4", "1-2-4"]
         );
+    }
+
+    #[test]
+    fn three_adjacent_frets_are_one_finger_per_fret() {
+        // The strings of A blues that hold the blue note between its neighbours (D Eb E).
+        let blues = three_notes_per_string(&standard(), 24, 0, &scale("blues", "A"), pc("A"));
+        let adjacent: Vec<Vec<FretCell>> = blues
+            .unwrap()
+            .iter()
+            .flat_map(|p| p.positions.chunks(3))
+            .filter(|c| c[0].fret > 0 && c[2].fret - c[0].fret == 2)
+            .map(|c| c.iter().map(FretCell::from).collect())
+            .collect();
+        assert!(!adjacent.is_empty());
+        for cells in adjacent {
+            assert_eq!(text(&three_nps_fingers(&cells, 0)), "1-2-3");
+        }
+        assert_eq!(nps(&[1, 2, 3], 0), "1-2-3");
+        assert_eq!(nps(&[5, 6, 7], 4), "1-2-3");
     }
 
     #[test]

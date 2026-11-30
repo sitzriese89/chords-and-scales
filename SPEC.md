@@ -421,12 +421,13 @@ string. The hand reaches five frets; a note it doesn't reach has no finger.
   fret up (1–4 on the second to fifth), and a string with notes on both is a stretch (two notes
   1-4, three 1-2-4 or 1-3-4 as below, four 1-2-3-4; with all five frets the fifth has no
   finger). Frets beyond the fifth have no finger.
-- **3-notes-per-string:** per string. Three fretted notes: 1 on the first, 4 on the last, the
-  middle one 2, or 3 if it is nearer to the last (semitone–tone 1-2-4, tone–semitone 1-3-4,
-  tone–tone 1-2-4). An open string and two fretted notes: one finger per fret from the nut or
-  capo if both lie on the first four frets (0-2-3, 0-2-4), otherwise 1 on the lower and the
-  other by its distance, at most 4 (0-3-5 is 0-1-3). When a string's fretted notes take more
-  than five frets (most strings of a pentatonic pattern), none of them has a finger.
+- **3-notes-per-string:** per string. Three fretted notes: 1-2-3 on three adjacent frets;
+  otherwise 1 on the first, 4 on the last, the middle one 2, or 3 if it is nearer to the last
+  (semitone–tone 1-2-4, tone–semitone 1-3-4, tone–tone 1-2-4). An open string and two fretted
+  notes: one finger per fret from the nut or capo if both lie on the first four frets (0-2-3,
+  0-2-4), otherwise 1 on the lower and the other by its distance, at most 4 (0-3-5 is 0-1-3).
+  When a string's fretted notes take more than five frets (most strings of a pentatonic
+  pattern), none of them has a finger.
 
 How the tab is shown (`app/src/lib/tab/`, ADR-25):
 
