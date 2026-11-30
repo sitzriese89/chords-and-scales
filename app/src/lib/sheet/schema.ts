@@ -22,7 +22,7 @@
  * [item.tab]                # the [tab] keys of settings.toml: scale and tab items
  * [item.chord]              # root, id, bass, over_scale; shape = "x,3,2,0,1,0" for a voicing
  * [item.voicings]           # the [voicings] keys of settings.toml: voicing items
- * [item.neck]               # the [neck] keys of settings.toml: scale and chord items
+ * [item.neck]               # the [neck] keys of settings.toml: all but voicing items
  * ```
  *
  * Reading is forgiving, like the settings (ADR-17): a missing value is its default, an invalid
@@ -90,7 +90,7 @@ export type SheetSettings = Pick<
   | 'tab'
   | 'voicings'
 > & {
-  /** The neck's look (scale and chord items); without one it is the classic look (ADR-61). */
+  /** The neck's look (all but voicing items); without one it is the classic look (ADR-61). */
   neck?: NeckLook;
 };
 
@@ -215,7 +215,7 @@ function readView(item: TableReader): SheetSettings {
   };
 }
 
-/** The look a scale or chord item was added with, if it stored one. */
+/** The look an item was added with, if it stored one. */
 function readNeck(item: TableReader): Pick<SheetSettings, 'neck'> {
   if (!item.has('neck')) return {};
   const table = item.section('neck');
@@ -264,8 +264,8 @@ function readItem(value: unknown, path: string, problems: string[]): SheetItem |
   }
 
   const view = readView(item);
-  if (kind === 'scale' || kind === 'chord') Object.assign(view, readNeck(item));
-  else item.skip('neck');
+  if (kind === 'voicing') item.skip('neck');
+  else Object.assign(view, readNeck(item));
   let result: SheetItem | null = null;
   if (kind === 'scale' || kind === 'tab') {
     const scale = item.section('scale');
@@ -395,7 +395,7 @@ function itemDoc(item: SheetItem): Doc {
     display: display(view),
     instrument: { ...view.instrument },
   };
-  if (view.neck && (item.kind === 'scale' || item.kind === 'chord')) {
+  if (view.neck && item.kind !== 'voicing') {
     base.neck = neckLookDoc(view.neck);
   }
   if (item.kind === 'scale' || item.kind === 'tab') {

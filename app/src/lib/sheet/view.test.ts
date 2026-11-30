@@ -25,14 +25,15 @@ describe('sheet item view', () => {
     expect(view.dots.some((d) => d.role === 'dim')).toBe(true);
   });
 
-  it('draws scales and chords in the look they were added with, older items without one', () => {
+  it('draws scales, tabs and chords in the look they were added with, older items without one', () => {
     const s = settings();
     s.neck = { noteColors: 'plain', notes: 'tiles', outside: 'points' };
     const scale = scaleItem(s);
     const chord = chordItem(s, { root: 'C', chordId: 'maj7', fromScale: false });
+    const tab = tabItem(s, 1);
     // A later change of the setting leaves the items alone.
     s.neck.notes = 'dots';
-    for (const item of [scale, chord]) {
+    for (const item of [scale, tab, chord]) {
       expect(sheetItemView(item)).toMatchObject({
         look: { noteColors: 'plain', notes: 'tiles', outside: 'points' },
       });
@@ -40,7 +41,36 @@ describe('sheet item view', () => {
       expect(neck).toBeDefined();
       expect(sheetItemView({ ...item, view: older })).toHaveProperty('look', undefined);
     }
-    expect(tabItem(s, 1).view).not.toHaveProperty('neck');
+    const shape = voicingItem(s, { root: 'C', chordId: 'major' }, 'x,3,2,0,1,0');
+    expect(shape.view).not.toHaveProperty('neck');
+  });
+
+  it('spells out the scale of a scale or a tab coloured by degree (ADR-64)', () => {
+    const s = settings();
+    s.neck = { ...s.neck, noteColors: 'degree' };
+    const names = (item: SheetItem) => {
+      const view = sheetItemView(item);
+      if (view.kind !== 'fretboard' && view.kind !== 'tab') throw new Error(view.kind);
+      return view.legend?.notes.map((n) => [n.name, n.interval, n.semitones]);
+    };
+    const notes = [
+      ['A', '1', 0],
+      ['C', '♭3', 3],
+      ['D', '4', 5],
+      ['E', '5', 7],
+      ['G', '♭7', 10],
+    ];
+    expect(names(scaleItem(s))).toEqual(notes);
+    expect(names(tabItem(s, 1))).toEqual(notes);
+    expect(names(chordItem(s, { root: 'C', chordId: 'maj7', fromScale: true }))).toBeUndefined();
+
+    const tab = sheetItemView(tabItem(s, 0));
+    if (tab.kind !== 'tab') throw new Error(tab.kind);
+    expect(tab.notes.slice(0, 3).map((n) => n.degree)).toEqual([0, 3, 5]);
+
+    s.neck.noteColors = 'plain';
+    expect(names(scaleItem(s))).toBeUndefined();
+    expect(names(tabItem(s, 1))).toBeUndefined();
   });
 
   it('draws a tab of the stored position', () => {

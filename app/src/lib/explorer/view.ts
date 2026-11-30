@@ -52,7 +52,7 @@ export interface ExplorerView {
   /** The tab's lines, string 1 first. */
   tabStrings: TabString[];
   /** The position's notes in playing order, for the tab. */
-  tabNotes: { string: number; fret: number; root: boolean; midi: number }[];
+  tabNotes: { string: number; fret: number; root: boolean; degree: number; midi: number }[];
   /**
    * The sounding pitch of every dot, as the core reports it (a MIDI number), by `string:fret`
    * (see `positionKey`). For playing a clicked dot.
@@ -201,6 +201,7 @@ export function explorerView(settings: ViewSettings, chord?: ChordOnNeck | null)
     string: p.string,
     fret: p.fret,
     root: p.degree === 0,
+    degree: p.degree,
     midi: p.midi,
   }));
   const pitches = new Map(pitched.map((p) => [key(p), p.midi]));

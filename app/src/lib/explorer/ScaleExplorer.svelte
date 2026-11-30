@@ -5,8 +5,9 @@
   never a chord: the chosen chord and its shapes are on the Chords page (ADR-54). Top to
   bottom, which is also the reading and tab order:
 
-  1. the summary row: the scale's name, its notes as one inline line, and at its right end the
-     view toggles (`ViewControls`: labels, accidentals), which wrap below on a narrow window;
+  1. the summary row: the scale's name, its notes (`ScaleLegend`: one inline line, or chips in
+     the neck's colours), and at its right end the view toggles (`ViewControls`: labels,
+     accidentals), which wrap below on a narrow window;
   2. the neck on a raised panel; on a narrow window it keeps a minimum width and scrolls
      sideways inside the panel instead of shrinking the dots;
   3. the tool row (`ScaleTools`, ADR-52: Harmonize, ADR-34, and Select notes, ADR-38, with
@@ -32,6 +33,7 @@
   import { scaleItem, tabItem } from '../sheet/capture';
   import { PositionControls, TabView } from '../tab';
   import { getUserCatalogs } from '../user-catalogs.svelte';
+  import ScaleLegend from './ScaleLegend.svelte';
   import ScaleTools from './ScaleTools.svelte';
   import ViewControls from './ViewControls.svelte';
   import { explorerView, positionKey } from './view';
@@ -77,15 +79,7 @@
 <section class="explorer" aria-labelledby="explorer-title">
   <div class="summary">
     <h2 id="explorer-title">{title}</h2>
-    <!-- One inline line, "A 1 · C ♭3 · …"; the root is underlined as well as coloured. -->
-    <ul class="notes" aria-label="Notes of {title}">
-      {#each view.notes as note (note.semitones)}
-        <li class:root={note.semitones === 0}>
-          <span class="name">{note.name}</span>
-          <span class="interval">{note.interval}</span>
-        </li>
-      {/each}
-    </ul>
+    <ScaleLegend notes={view.notes} label="Notes of {title}" look={settings.current.neck} />
     <div class="view-controls">
       <ViewControls />
     </div>
@@ -153,6 +147,7 @@
           strings={view.tabStrings}
           notes={view.tabNotes}
           capo={view.capo}
+          colors={settings.current.neck.noteColors}
           ariaLabel="Tab: {title}, {view.position.description}"
           framed={false}
         />
@@ -179,43 +174,6 @@
   h2 {
     margin: 0;
     font-size: 1.5rem;
-  }
-
-  .notes {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .notes li {
-    white-space: nowrap;
-  }
-
-  /* " · " between the notes; generated, so screen readers read the list, not the dots. */
-  .notes li + li::before {
-    content: '·';
-    content: '·' / '';
-    padding: 0 0.5em;
-    color: var(--text-muted);
-  }
-
-  .name {
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  .interval {
-    color: var(--text-muted);
-  }
-
-  /* The root is underlined, not only coloured (SPEC §5.1: never colour alone). */
-  .root .name {
-    text-decoration: underline 2px var(--fretboard-root);
-    text-underline-offset: 0.2em;
   }
 
   .view-controls {

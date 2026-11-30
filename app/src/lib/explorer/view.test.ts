@@ -50,8 +50,14 @@ describe('explorer view model', () => {
     expect(shown.length).toBe(view.position.positions.length);
     expect(shown.every((d) => d.fret >= 2 && d.fret <= 5)).toBe(true);
     // The pitches are MIDI numbers: F♯2 (42) and G2 (43) on the low E string.
-    expect(view.tabNotes[0]).toEqual({ string: 6, fret: 2, root: false, midi: 42 });
-    expect(view.tabNotes[1]).toEqual({ string: 6, fret: 3, root: true, midi: 43 });
+    expect(view.tabNotes[0]).toEqual({
+      string: 6,
+      fret: 2,
+      root: false,
+      degree: 11,
+      midi: 42,
+    });
+    expect(view.tabNotes[1]).toEqual({ string: 6, fret: 3, root: true, degree: 0, midi: 43 });
     expect(view.pitches.get(positionKey({ string: 6, fret: 3 }))).toBe(43);
     expect(view.pitches.get(positionKey({ string: 1, fret: 5 }))).toBe(69);
 
@@ -60,6 +66,7 @@ describe('explorer view model', () => {
       string: 6,
       fret: 2,
       root: false,
+      degree: 11,
       midi: 42,
     });
 
