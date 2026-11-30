@@ -3,8 +3,10 @@ import {
   fretboardPositions,
   getTuning,
   fretWindow,
+  fretWindowFingers,
   scaleNotes,
   threeNotesPerString,
+  threeNotesPerStringFingers,
   type Tuning,
 } from './theory';
 
@@ -54,6 +56,51 @@ describe('scale positions (WASM)', () => {
     // On 12 frets the patterns from C and D don't fit and are left out.
     const short = threeNotesPerString(tuning('guitar-6-standard'), 12, 0, gMajor(), G);
     expect(short.map((p) => p.degree)).toEqual([0, 1, 2, 5, 6]);
+  });
+
+  it('gives the fingers of a 3-notes-per-string pattern', () => {
+    const standard = tuning('guitar-6-standard');
+    const patterns = threeNotesPerString(standard, 24, 0, gMajor(), G);
+    // The pattern at the open strings: 0-2-3 on the low E, 1-3-5 on the B string.
+    const open = threeNotesPerStringFingers(patterns[5].positions, 0);
+    expect(open.map((f) => [f.string, f.fret])).toEqual(
+      patterns[5].positions.map((p) => [p.string, p.fret]),
+    );
+    expect(open.slice(0, 3)).toEqual([
+      { string: 6, fret: 0, finger: 0 },
+      { string: 6, fret: 2, finger: 2 },
+      { string: 6, fret: 3, finger: 3 },
+    ]);
+    expect(open.filter((f) => f.string === 2).map((f) => f.finger)).toEqual([1, 2, 4]);
+    // With a capo, its fret is the open string.
+    const capo = threeNotesPerString(standard, 24, 2, gMajor(), G)[6].positions;
+    expect(threeNotesPerStringFingers(capo, 2)[0]).toEqual({ string: 6, fret: 2, finger: 0 });
+    // Out of reach: no finger, as null.
+    const wide = [5, 8, 10].map((fret) => ({ string: 6, fret }));
+    expect(threeNotesPerStringFingers(wide, 0).map((f) => f.finger)).toEqual([null, null, null]);
+  });
+
+  it('gives the fingers of a fret window', () => {
+    const standard = tuning('guitar-6-standard');
+    const window = fretWindow(standard, 24, 0, gMajor(), G, 2, 4);
+    const fingers = fretWindowFingers(window, 0, 2);
+    expect(fingers.map((f) => [f.string, f.fret])).toEqual(window.map((p) => [p.string, p.fret]));
+    expect(fingers.map((f) => f.finger)).toEqual(window.map((p) => p.fret - 1));
+    // A wide one: the hand at its start reaches five frets.
+    const wide = fretWindow(standard, 24, 0, gMajor(), G, 2, 8);
+    const low = fretWindowFingers(wide, 0, 2).filter((f) => f.string === 6);
+    expect(low.map((f) => [f.fret, f.finger])).toEqual([
+      [2, 1],
+      [3, 2],
+      [5, 4],
+      [7, null],
+      [8, null],
+    ]);
+    expect(fretWindowFingers([], 0, 5)).toEqual([]);
+    expect(() => fretWindowFingers(window, 300, 2)).toThrow(/out of range/);
+    expect(() => threeNotesPerStringFingers([{ string: 6, fret: -1 }], 0)).toThrow(
+      /not a list of positions/,
+    );
   });
 
   it('throws on invalid input', () => {
