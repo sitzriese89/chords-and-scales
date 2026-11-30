@@ -10,6 +10,7 @@ pub mod fretboard;
 pub mod harmonize;
 pub mod lookup;
 pub mod notes;
+pub mod position_fingers;
 pub mod scale_positions;
 pub mod scales;
 pub mod tags;
@@ -35,6 +36,7 @@ pub use notes::{
     Accidental, Accidentals, Glyphs, Interval, Letter, Note, NoteName, ParseError, PitchClass,
     Spelling,
 };
+pub use position_fingers::{FretCell, three_nps_fingers, window_fingers};
 pub use scale_positions::{ThreeNpsPattern, fret_window, three_notes_per_string};
 pub use scales::{
     CUSTOM_FAMILY, ParsedScales, Scale, ScaleCatalog, ScaleError, ScaleFamily, ScaleNote, Source,
