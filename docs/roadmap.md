@@ -201,6 +201,7 @@ colours (ADR-61, chosen from mock-ups).
 | M10.4 Fingers for scale positions in the core | [#124][124] |  | Done (#128) |
 | M10.5 Marking the position: shape, ribbons, bracket, spotlight | [#125][125] | M10.1, M10.2 | Open |
 | M10.6 Finger lanes | [#126][126] | M10.4, M10.5 | Open |
+| M10.7 SVG and PNG exports hold a tab wider than the sheet (fix) | [#132][132] |  | Open |
 
 Suggested waves: (1) M10.1, M10.4 → (2) M10.2, M10.3 → (3) M10.5 → (4) M10.6. M10.1, M10.2,
 M10.5 and M10.6 all change `Fretboard.svelte` and the settings schema, so they run one after
@@ -274,3 +275,4 @@ A milestone is released when all its items are Done, main is green, and the rele
 [124]: https://github.com/sitzriese89/chords-and-scales/issues/124
 [125]: https://github.com/sitzriese89/chords-and-scales/issues/125
 [126]: https://github.com/sitzriese89/chords-and-scales/issues/126
+[132]: https://github.com/sitzriese89/chords-and-scales/issues/132
