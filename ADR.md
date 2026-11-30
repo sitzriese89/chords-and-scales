@@ -2581,6 +2581,49 @@ M10).
   (ADR-44), which M10.2 settles.
 - Chord diagrams keep their look.
 
+## ADR-62: Fingers for scale positions: one hand of five frets, decided per string, none rather than a guess
+
+**Context.** Finger lanes (M10.6) show which finger plays each note of the position (ADR-61:
+fingers come from the core). Fingering is a matter of taste beyond the common shapes, the app
+supports any tuning, capo and scale, and the generated positions include some no hand can hold
+(ADR-22: playability isn't judged).
+
+**Decision.** In `crates/theory/src/position_fingers.rs`, one function per position system;
+positions are generated as before. The rules are in SPEC §5.2; what they rest on:
+
+- **0 is the open string**, which is the capo fret with a capo; 1–4 otherwise. A note with no
+  sensible finger has none. Fingers rise with the frets of a string, so none is used twice on it.
+- **The hand reaches five frets** (four fingers and one stretch), everywhere on the neck and on
+  every instrument: tone–tone in 3NPS needs it even at the first fret, and a limit that varies
+  by fret or scale length would make the same shape change fingers along the neck.
+- **A fret window is a place**, so the hand lies at its first frettable fret: one finger per
+  fret, whatever the string's notes are. A fifth fret is reached per string, by moving up one
+  fret or by a stretch between 1 and 4; further frets have no finger. Not centred on the window
+  or fitted to the whole position: a window's fingers would then change with the scale.
+- **A 3NPS pattern moves along the neck**, so every string is decided alone: 1 on the first
+  note, 4 on the last, the middle by its distances (nearer to the first or half-way: 2; nearer
+  to the last: 3). Three adjacent frets are the exception, one finger per fret: 1-2-3.
+- **A 3NPS string with an open note** is fingered in open position (one finger per fret from the
+  nut or capo) when its two fretted notes lie there, else from finger 1. Giving the first of
+  them always finger 1 would move the hand off the usual open position.
+- **A 3NPS string wider than the reach has no fingers** on its fretted notes. It needs a shift,
+  a slide or a tap, and which notes belong together is the player's choice; fingering two of the
+  three would pick one.
+- **The functions take the position's cells** (string and fret) plus the capo, and the start fret
+  for a window, not the scale: fingers depend on nothing else, and the notes shown are the notes
+  fingered. WASM: `fretWindowFingers(positions, capo, start)` and
+  `threeNotesPerStringFingers(positions, capo)` take the `NotePosition`s back and return
+  `NoteFinger { string, fret, finger }` in the same order, `finger` null for none.
+- Rejected: a finger field on `NotePosition` (it describes a place on the neck; a finger belongs
+  to a position, and the same place has different fingers in two positions).
+
+**Consequences.**
+- Pentatonic patterns show few fingers: in A minor pentatonic's first pattern only one string
+  has them.
+- In a window wider than four frets, and in 3NPS, the same fret can have different fingers on two
+  strings, so finger lanes are per string and fret, not per fret.
+- Other schools (1-3-4 for tone–tone, 1-2-4 for adjacent frets) aren't offered.
+
 ## ADR-64: Coloured scale legend and tab, also on the sheet
 
 **Context.** The neck colours its notes by degree (ADR-61), which says the legend and the tab
