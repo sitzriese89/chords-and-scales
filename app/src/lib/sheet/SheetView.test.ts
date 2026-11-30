@@ -3,7 +3,14 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from '../../App.svelte';
-import { appReady, chordPicker, goTo, pageTab, scalePicker } from '../../test-shell';
+import {
+  appReady,
+  chordPicker,
+  goTo,
+  pageTab,
+  scalePicker,
+  settingsDialog,
+} from '../../test-shell';
 import { cMajorHarmonizer } from '../chords/fixture-harmonizer';
 import { defaultSettings, SETTINGS_DOCUMENT, serializeSettings } from '../settings';
 import { BrowserStorage, type Storage } from '../storage';
@@ -95,6 +102,28 @@ describe('export sheet', () => {
     const labels = [...sheetItems()[0].querySelectorAll('g.dot text')].map((t) => t.textContent);
     expect(labels).toContain('A');
     expect(labels).not.toContain('1');
+  });
+
+  it('keeps the look an item was added with; an older item is drawn as it was (ADR-61)', async () => {
+    await startApp(storage);
+    await click('Add scale to sheet');
+    await openSheet();
+    const rings = () => sheetItems()[0].querySelectorAll('g.dot.dim.rings').length;
+    expect(rings()).toBeGreaterThan(0);
+    await fireEvent.click(settingsDialog().getByRole('radio', { name: 'Grey' }));
+    expect(rings()).toBeGreaterThan(0);
+
+    // A sheet written before looks has no [item.neck].
+    const text = (await storage.read(SHEET_DOCUMENT))!;
+    const older = text.replace(/\[item\.neck\]\n(\w+ = .*\n)+/, '');
+    expect(older).not.toBe(text);
+    await storage.write(SHEET_DOCUMENT, older);
+    await fireEvent.click(settingsDialog().getByRole('radio', { name: 'Labels' }));
+    await restart(storage);
+    await openSheet();
+    expect(sheetItems()[0].querySelectorAll('g.dot.dim.grey').length).toBeGreaterThan(0);
+    expect(sheetItems()[0].querySelectorAll('g.dot:is(.rings, .labels), .edge')).toHaveLength(0);
+    expect(sheetItems()[0].querySelector('svg.fretboard')).not.toHaveClass('degrees');
   });
 
   it('adds a chosen voicing as a chord diagram', async () => {

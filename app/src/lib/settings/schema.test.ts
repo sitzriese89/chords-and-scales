@@ -29,6 +29,7 @@ const custom: Settings = {
   },
   audio: { volume: 35, muted: true },
   voicings: { maxSpan: 6, openStrings: false, mutedStrings: false, inversions: true, startFret: 9 },
+  neck: { noteColors: 'plain', notes: 'tiles', outside: 'labels' },
 };
 
 function parsed(text: string) {
@@ -88,6 +89,7 @@ describe('serializeSettings', () => {
         inversions: true,
         start_fret: 9,
       },
+      neck: { note_colors: 'plain', notes: 'tiles', outside: 'labels' },
     });
   });
 
@@ -103,6 +105,27 @@ describe('parseSettings', () => {
     const result = parsed('version = 1\n[display]\ntheme = "dark"\n');
     expect(result.problems).toEqual([]);
     expect(result.settings).toEqual({ ...defaultSettings(), theme: 'dark' });
+  });
+
+  it("reads the neck's look, the new one when it is missing (ADR-61)", () => {
+    const look = { noteColors: 'degree', notes: 'dots', outside: 'rings' };
+    expect(parsed('version = 1\n').settings.neck).toEqual(look);
+    const result = parsed('version = 1\n[neck]\nnotes = "tiles"\n');
+    expect(result.problems).toEqual([]);
+    expect(result.settings.neck).toEqual({ ...look, notes: 'tiles' });
+    const invalid = parsed(`version = 1
+[neck]
+note_colors = "rainbow"
+notes = 3
+outside = "labels"
+bord = "clean"
+`);
+    expect(invalid.settings.neck).toEqual({ ...look, outside: 'labels' });
+    expect(invalid.problems).toEqual([
+      'neck.note_colors should be "degree" or "plain", not "rainbow"',
+      'neck.notes should be "dots" or "tiles", not 3',
+      'neck.bord is not a known setting',
+    ]);
   });
 
   it('reads the theme id, the Default theme when it is missing (ADR-40)', () => {

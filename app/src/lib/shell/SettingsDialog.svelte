@@ -1,19 +1,25 @@
 <!--
   @component
   The toolbar's ⚙ Settings button and the modal `<dialog>` it opens (ADR-51, ADR-53), with
-  **Sound** (`AudioControls`) and **Appearance** (`ThemePicker`). Every change in it is a
+  **Sound** (`AudioControls`), **Fretboard** (`NeckLookSettings`, ADR-61) and **Appearance**
+  (`ThemePicker`). Every change in it is a
   setting and is saved at once, so it has no OK or Cancel: it closes with ✕, Escape, or a click
   on the backdrop, and focus goes back to the button.
 -->
 <script lang="ts">
   import { AudioControls } from '../audio';
   import { ThemePicker } from '../themes';
+  import NeckLookSettings from './NeckLookSettings.svelte';
 
   let dialog = $state<HTMLDialogElement>();
   let opener = $state<HTMLButtonElement>();
+  /** The neck preview is drawn only while the dialog is open. */
+  let shown = $state(false);
 
   function show() {
-    if (dialog && !dialog.open) dialog.showModal();
+    if (!dialog || dialog.open) return;
+    shown = true;
+    dialog.showModal();
   }
 
   function close() {
@@ -22,6 +28,7 @@
 
   /** Whatever closed it (✕, Escape, the backdrop, the browser), focus returns to ⚙. */
   function onclose() {
+    shown = false;
     opener?.focus();
   }
 
@@ -61,6 +68,10 @@
       <h3 id="settings-sound">Sound</h3>
       <AudioControls />
     </section>
+    <section aria-labelledby="settings-fretboard">
+      <h3 id="settings-fretboard">Fretboard</h3>
+      <NeckLookSettings preview={shown} />
+    </section>
     <section aria-labelledby="settings-appearance">
       <h3 id="settings-appearance">Appearance</h3>
       <ThemePicker />
@@ -70,7 +81,7 @@
 
 <style>
   .settings-dialog {
-    width: min(28rem, calc(100vw - 2rem));
+    width: min(34rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     padding: 0;
     color: var(--text);

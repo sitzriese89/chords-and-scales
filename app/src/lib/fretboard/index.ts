@@ -1,3 +1,11 @@
 export { default as Fretboard } from './Fretboard.svelte';
 export type { DotRole, FretboardDot, FretPosition } from './types';
 export { MIN_NECK_WIDTH } from './geometry';
+export {
+  CLASSIC_LOOK,
+  DEFAULT_LOOK,
+  NOTE_COLORS,
+  NOTE_SHAPES,
+  OUTSIDE_STYLES,
+  type NeckLook,
+} from './look';

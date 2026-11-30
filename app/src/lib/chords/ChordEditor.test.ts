@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Neck } from '../editor';
+import { CLASSIC_LOOK } from '../fretboard';
 import { getTuning } from '../theory';
 import ChordEditor from './ChordEditor.svelte';
 import { newDraft, type ChordDraft } from './user-chords';
@@ -12,6 +13,7 @@ const neck = (): Neck => ({
   frets: 12,
   capo: 0,
   leftHanded: false,
+  look: CLASSIC_LOOK,
 });
 
 function renderEditor(

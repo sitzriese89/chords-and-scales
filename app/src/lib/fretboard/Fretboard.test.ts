@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import Fretboard from './Fretboard.svelte';
+import { CLASSIC_LOOK, DEFAULT_LOOK, OUTSIDE_STYLES, OUTSIDE_TINT, type NeckLook } from './look';
 import type { FretboardDot } from './types';
 
 const dots: FretboardDot[] = [
@@ -136,11 +137,16 @@ describe('Fretboard', () => {
     );
     plain.unmount();
 
-    const { container } = render(Fretboard, { strings: 6, frets: 24, dots, colorByDegree: true });
+    const { container } = render(Fretboard, {
+      strings: 6,
+      frets: 24,
+      dots,
+      look: { ...CLASSIC_LOOK, noteColors: 'degree' },
+    });
     const fill = (el: Element) => (el as SVGElement).style.getPropertyValue('--dot-fill');
     expect(fill(dotEl(container, 6, 8))).toMatch(/^var\(--degree-3,/);
     expect(fill(dotEl(container, 6, 5))).toMatch(/^var\(--degree-0,/);
-    // Dimmed notes keep the dim colour.
+    // Grey outside notes keep the dim colour.
     expect(fill(dotEl(container, 4, 5))).toBe('');
   });
 
@@ -252,5 +258,148 @@ describe('Fretboard', () => {
     for (const row of screen.getAllByRole('row')) {
       expect(row.querySelectorAll('[role="gridcell"]')).toHaveLength(24 - 3 + 1);
     }
+  });
+});
+
+describe('Fretboard looks (ADR-61)', () => {
+  /** A root and a third outside the position, and one of each in it. */
+  const notes: FretboardDot[] = [
+    ...dots,
+    { string: 2, fret: 10, label: 'A', role: 'dim', degree: 12 },
+  ];
+  const draw = (look?: Partial<NeckLook>, props: Record<string, unknown> = {}) =>
+    render(Fretboard, {
+      strings: 6,
+      frets: 24,
+      dots: notes,
+      ...(look ? { look: { ...CLASSIC_LOOK, ...look } } : {}),
+      ...props,
+    }).container;
+  const shape = (container: Element, string: number, fret: number) =>
+    dotEl(container, string, fret).querySelector('.shape')!;
+  const num = (el: Element, name: string) => Number(el.getAttribute(name));
+  const fill = (el: Element) => (el as SVGElement).style.getPropertyValue('--dot-fill');
+
+  it('draws the classic look without one', () => {
+    const none = render(Fretboard, { strings: 6, frets: 24, dots: notes });
+    const html = none.container.innerHTML;
+    none.unmount();
+    expect(draw({})!.innerHTML).toBe(html);
+    // As before looks: nothing behind the notes, the outside root a grey ring like the others.
+    expect(html).not.toMatch(/class="(edge|inner)/);
+  });
+
+  it('draws outside notes as rings in their colour, the root square', () => {
+    const container = draw({ ...DEFAULT_LOOK });
+    expect(fill(dotEl(container, 4, 5))).toMatch(/^var\(--degree-10,/);
+    expect(fill(dotEl(container, 2, 10))).toMatch(/^var\(--degree-0,/);
+    expect(dotEl(container, 4, 5)).toHaveClass('rings');
+    expect(shape(container, 4, 5).tagName).toBe('circle');
+    expect(shape(container, 2, 10).tagName).toBe('rect');
+    expect(dotEl(container, 4, 5).querySelector('text')).toBeNull();
+    // Hollow notes have no edge, filled ones do.
+    expect(dotEl(container, 4, 5).querySelector('.edge')).toBeNull();
+    expect(dotEl(container, 6, 8).querySelector('.edge')).not.toBeNull();
+  });
+
+  it('draws outside notes as small filled points with an edge', () => {
+    const container = draw({ outside: 'points' });
+    expect(num(shape(container, 4, 5), 'r')).toBe(num(shape(container, 6, 8), 'r') / 2);
+    expect(shape(container, 2, 10).tagName).toBe('rect');
+    const edge = dotEl(container, 4, 5).querySelector('circle.edge')!;
+    expect(num(edge, 'r')).toBeGreaterThan(num(shape(container, 4, 5), 'r'));
+    expect(dotEl(container, 4, 5).querySelector('text')).toBeNull();
+  });
+
+  it('draws outside notes as tints with their label, the root square-cornered', () => {
+    const container = draw({ outside: 'labels', noteColors: 'degree' });
+    const tint = shape(container, 4, 5);
+    expect(tint.getAttribute('fill-opacity')).toBe(String(OUTSIDE_TINT));
+    expect(num(tint, 'rx')).toBeGreaterThan(0);
+    expect(num(shape(container, 2, 10), 'rx')).toBe(0);
+    expect(dotEl(container, 4, 5)).toHaveTextContent('G');
+    // Opaque wood under the tint, so its contrast is the one look.test.ts measures.
+    expect(dotEl(container, 4, 5).querySelector('rect.edge')!.getAttribute('width')).toBe(
+      tint.getAttribute('width'),
+    );
+    // Among dots a tint is as wide as a dot.
+    expect(num(tint, 'width')).toBeCloseTo(2 * num(shape(container, 6, 8), 'r'), 6);
+  });
+
+  it('gives plain outside notes the plain colours, the root its own', () => {
+    for (const outside of ['rings', 'points', 'labels'] as const) {
+      const container = draw({ outside });
+      expect(fill(dotEl(container, 4, 5)), outside).toMatch(/^var\(--fretboard-dot,/);
+      expect(fill(dotEl(container, 2, 10)), outside).toMatch(/^var\(--fretboard-root,/);
+      expect(fill(dotEl(container, 6, 8)), outside).toBe('');
+    }
+  });
+
+  it('draws grey outside notes as before, whatever the rest', () => {
+    const classic = draw();
+    const container = draw({ ...DEFAULT_LOOK, outside: 'grey' });
+    for (const [string, fret] of [
+      [4, 5],
+      [2, 10],
+    ]) {
+      expect(dotEl(container, string, fret).outerHTML).toBe(dotEl(classic, string, fret).outerHTML);
+    }
+  });
+
+  it('draws tiles that fill their fret space, the root with square corners and an outline', () => {
+    const container = draw({ notes: 'tiles' });
+    const cell = container.querySelector('[data-cell="6:8"]')!;
+    const tile = shape(container, 6, 8);
+    expect(num(tile, 'x')).toBeCloseTo(num(cell, 'x') + 2.5, 6);
+    expect(num(tile, 'width')).toBeCloseTo(num(cell, 'width') - 5, 6);
+    expect(num(tile, 'rx')).toBe(6);
+    expect(num(shape(container, 6, 5), 'rx')).toBe(0);
+    expect(dotEl(container, 6, 5).querySelector('rect.inner')).not.toBeNull();
+    expect(dotEl(container, 6, 8).querySelector('.inner')).toBeNull();
+    expect(dotEl(container, 6, 8)).toHaveTextContent('C');
+    // Tints fill it too.
+    const tint = shape(draw({ notes: 'tiles', outside: 'labels' }), 4, 5);
+    expect(num(tint, 'width')).toBeCloseTo(
+      num(container.querySelector('[data-cell="4:5"]')!, 'width') - 5,
+      6,
+    );
+  });
+
+  it('keeps the same names for assistive tech in every look', () => {
+    const names = (container: Element) =>
+      [...container.querySelectorAll('[role="gridcell"]')].map((c) => c.getAttribute('aria-label'));
+    const classic = names(draw());
+    expect(classic).toContain('String 2, fret 10, A, dimmed');
+    for (const outside of OUTSIDE_STYLES) {
+      expect(names(draw({ ...DEFAULT_LOOK, notes: 'tiles', outside }))).toEqual(classic);
+    }
+  });
+
+  it('rings a selected note in its shape', () => {
+    const selected = [
+      { string: 6, fret: 5 },
+      { string: 6, fret: 8 },
+      { string: 2, fret: 10 },
+      { string: 4, fret: 5 },
+      { string: 3, fret: 2 },
+    ];
+    const rings = (look: Partial<NeckLook>) =>
+      [...draw(look, { selected }).querySelectorAll('.selection')].map((r) =>
+        r.tagName === 'rect' ? (num(r, 'rx') > 4 ? 'rounded' : 'square') : 'circle',
+      );
+    expect(rings({})).toEqual(['square', 'circle', 'circle', 'circle', 'circle']);
+    expect(rings(DEFAULT_LOOK)).toEqual(['square', 'circle', 'square', 'circle', 'circle']);
+    expect(rings({ notes: 'tiles', outside: 'labels' })).toEqual([
+      'square',
+      'rounded',
+      'square',
+      'rounded',
+      'circle',
+    ]);
+  });
+
+  it('draws a narrower neck when asked', () => {
+    const container = draw({}, { neckWidth: 700, frets: 12 });
+    expect(viewBoxWidth(container)).toBeLessThan(800);
   });
 });

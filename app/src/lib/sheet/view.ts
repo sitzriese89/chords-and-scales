@@ -9,7 +9,7 @@
  */
 import { chordSymbol } from '../chords/display';
 import { displayRoot, explorerView } from '../explorer/view';
-import type { FretboardDot } from '../fretboard';
+import type { FretboardDot, NeckLook } from '../fretboard';
 import { DEFAULT_SETTINGS } from '../settings';
 import type { TabString } from '../tab/position';
 import { getChord, getScale, getTuning, type ChordVoicing, type VoicedString } from '../theory';
@@ -40,6 +40,8 @@ export type SheetItemView =
       capo: number;
       dots: FretboardDot[];
       leftHanded: boolean;
+      /** Undefined draws the classic look: the item is older than looks (ADR-61). */
+      look: NeckLook | undefined;
     })
   | (Drawn & {
       kind: 'tab';
@@ -153,6 +155,7 @@ export function sheetItemView(item: SheetItem): SheetItemView {
       capo: shown.capo,
       dots: shown.dots,
       leftHanded: view.leftHanded,
+      look: view.neck,
     };
   }
 
@@ -178,5 +181,6 @@ export function sheetItemView(item: SheetItem): SheetItemView {
     capo: shown.capo,
     dots: shown.dots,
     leftHanded: view.leftHanded,
+    look: view.neck,
   };
 }

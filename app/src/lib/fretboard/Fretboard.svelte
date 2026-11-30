@@ -14,8 +14,10 @@
     (left/right follow the drawing, so they are mirrored when left-handed), Home/End jump to
     the first/last fret, Enter or Space activate. Click activates too. Each cell has a name
     such as "String 2, fret 5, C, root".
-  - `dim` dots are small hollow rings without a label; their cell's name still gives the note
-    and "dimmed" (ADR-56).
+  - `look` is how the notes are drawn (ADR-61, `look.ts`): their colours, dots or tiles, and the
+    style of `dim` dots, the notes outside the position. Without one it is the classic look:
+    plain dots, `dim` dots as small grey rings without a label. The names of the cells don't
+    depend on it: a `dim` dot's still gives the note and "dimmed" (ADR-56).
   - `selected` positions get a ring around their dot (around the empty position if there is
     none), the shape of the dot, and "selected" in their name: the notes picked for reverse
     lookup (ADR-38).
@@ -24,6 +26,16 @@
 -->
 <script lang="ts">
   import { INLAY_RADIUS, STRING_GAP, fretboardLayout } from './geometry';
+  import { CLASSIC_LOOK, isClassic, OUTSIDE_TINT, TINT_LABEL_TOKEN, type NeckLook } from './look';
+  import {
+    degreeIndex,
+    edgeShape,
+    innerShape,
+    isRootNote,
+    noteShape,
+    selectionShape,
+    type Shape,
+  } from './shapes';
   import type { FretboardDot, FretPosition } from './types';
 
   interface Props {
@@ -42,8 +54,10 @@
     selected?: FretPosition[];
     /** Mirror the neck: nut on the right. */
     leftHanded?: boolean;
-    /** Colour root and tone dots by `degree` (`--degree-<n>`) instead of the plain dot colours. */
-    colorByDegree?: boolean;
+    /** How the notes are drawn (ADR-61); the classic look without one. */
+    look?: NeckLook;
+    /** Width of the neck in drawing units, for a drawing of a few frets that stays readable. */
+    neckWidth?: number;
     /** Accessible name of the whole fretboard. */
     ariaLabel?: string;
     /** Called when a position is clicked or activated with Enter/Space. */
@@ -57,7 +71,8 @@
     dots = [],
     selected = [],
     leftHanded = false,
-    colorByDegree = false,
+    look = CLASSIC_LOOK,
+    neckWidth,
     ariaLabel = 'Fretboard',
     onactivate,
   }: Props = $props();
@@ -81,7 +96,9 @@
   const stringCount = $derived(Math.max(1, Math.floor(strings)));
   const fretCount = $derived(Math.max(1, Math.floor(frets)));
   const capoFret = $derived(Math.min(Math.max(0, Math.floor(capo)), fretCount - 1));
-  const layout = $derived(fretboardLayout({ strings: stringCount, frets: fretCount, leftHanded }));
+  const layout = $derived(
+    fretboardLayout({ strings: stringCount, frets: fretCount, leftHanded, neckWidth }),
+  );
 
   const fretWires = $derived(Array.from({ length: fretCount }, (_, i) => i + 1));
   const stringNumbers = $derived(Array.from({ length: stringCount }, (_, i) => i + 1));
@@ -101,8 +118,9 @@
   const selectedAt = $derived(
     new Map(selected.filter(inRange).map((p) => [key(p.string, p.fret), p])),
   );
-  /** Space between a dot's edge and its selection ring, in SVG units. */
-  const RING_GAP = 2;
+  const byDegree = $derived(look.noteColors === 'degree');
+  /** Filled notes get an edge in the wood's colour, except in the classic look. */
+  const edged = $derived(!isClassic(look));
 
   function clamp(p: FretPosition): FretPosition {
     return {
@@ -179,11 +197,24 @@
     event.preventDefault();
   }
 
+  /** The note's colour where the stylesheet doesn't already say it: by degree, or outside. */
   function dotFill(dot: FretboardDot): string | undefined {
-    if (!colorByDegree || dot.role === 'dim') return undefined;
-    const degree = ((Math.round(dot.degree) % 12) + 12) % 12;
-    return `var(--degree-${degree}, ${DEGREE_FALLBACKS[degree]})`;
+    const outside = dot.role === 'dim';
+    if (outside && look.outside === 'grey') return undefined;
+    if (byDegree) {
+      const degree = degreeIndex(dot);
+      return `var(--degree-${degree}, ${DEGREE_FALLBACKS[degree]})`;
+    }
+    if (!outside) return undefined;
+    return isRootNote(dot) ? 'var(--fretboard-root, #c0392b)' : 'var(--fretboard-dot, #2f3e57)';
   }
+
+  /** Dimmed notes have a label only in the style that says so. */
+  const labelled = (dot: FretboardDot) =>
+    dot.label !== '' && (dot.role !== 'dim' || look.outside === 'labels');
+  /** Rings and grey rings are hollow: nothing to set off. */
+  const hasEdge = (dot: FretboardDot) =>
+    edged && (dot.role !== 'dim' || look.outside === 'points' || look.outside === 'labels');
 
   const capoShade = $derived(
     capoFret > 0
@@ -208,10 +239,36 @@
   );
 </script>
 
+{#snippet outline(shape: Shape, name: string, opacity?: number, at?: FretPosition)}
+  {#if shape.kind === 'rect'}
+    <rect
+      class={name}
+      data-string={at?.string}
+      data-fret={at?.fret}
+      x={shape.x}
+      y={shape.y}
+      width={shape.width}
+      height={shape.height}
+      rx={shape.rx}
+      fill-opacity={opacity}
+    />
+  {:else}
+    <circle
+      class={name}
+      data-string={at?.string}
+      data-fret={at?.fret}
+      cx={shape.cx}
+      cy={shape.cy}
+      r={shape.r}
+      fill-opacity={opacity}
+    />
+  {/if}
+{/snippet}
+
 <svg
   bind:this={svg}
   class="fretboard"
-  class:degrees={colorByDegree}
+  class:degrees={byDegree}
   viewBox="0 0 {layout.width} {layout.height}"
   width="100%"
   role="grid"
@@ -219,6 +276,9 @@
   aria-rowcount={stringCount}
   aria-colcount={fretCount - capoFret + 1}
   style:--label-size="{(layout.dotRadius * 0.95).toFixed(2)}px"
+  style:--tile-label-size={look.notes === 'tiles'
+    ? `${(layout.dotRadius * 1.1).toFixed(2)}px`
+    : undefined}
 >
   <rect
     class="board"
@@ -290,54 +350,43 @@
   {#each drawnDots as dot (key(dot.string, dot.fret))}
     {@const cx = layout.fretCenterX(dot.fret)}
     {@const cy = layout.stringY(dot.string)}
+    {@const shape = noteShape(dot, look, layout, capoFret)}
+    {@const outside = dot.role === 'dim' ? look.outside : null}
+    {@const tile = !outside && look.notes === 'tiles'}
     <g
-      class="dot {dot.role}"
+      class={['dot', dot.role, outside, tile && 'tile']}
       data-string={dot.string}
       data-fret={dot.fret}
       data-role={dot.role}
       style:--dot-fill={dotFill(dot)}
     >
-      {#if dot.role === 'root'}
-        <rect
-          class="shape"
-          x={cx - layout.dotRadius}
-          y={cy - layout.dotRadius}
-          width={2 * layout.dotRadius}
-          height={2 * layout.dotRadius}
-          rx="2.5"
-        />
-      {:else}
-        <circle
-          class="shape"
-          {cx}
-          {cy}
-          r={dot.role === 'dim' ? layout.dimRadius : layout.dotRadius}
-        />
+      {#if hasEdge(dot)}
+        {@render outline(outside === 'labels' ? shape : edgeShape(shape), 'edge')}
       {/if}
-      {#if dot.label && dot.role !== 'dim'}
-        <text class="label" x={cx} y={cy}>{dot.label}</text>
+      {@render outline(shape, 'shape', outside === 'labels' ? OUTSIDE_TINT : undefined)}
+      {#if tile && dot.role === 'root'}
+        {@render outline(innerShape(shape), 'inner')}
+      {/if}
+      {#if labelled(dot)}
+        <text
+          class="label"
+          x={cx}
+          y={cy}
+          style:--dot-label={outside ? `var(${TINT_LABEL_TOKEN}, #3b3326)` : undefined}
+          >{dot.label}</text
+        >
       {/if}
     </g>
   {/each}
 
   {#each [...selectedAt.values()] as mark (key(mark.string, mark.fret))}
-    {@const cx = layout.fretCenterX(mark.fret)}
-    {@const cy = layout.stringY(mark.string)}
-    {@const r = layout.dotRadius + RING_GAP}
-    {#if dotAt.get(key(mark.string, mark.fret))?.role === 'root'}
-      <rect
-        class="selection"
-        data-string={mark.string}
-        data-fret={mark.fret}
-        x={cx - r}
-        y={cy - r}
-        width={2 * r}
-        height={2 * r}
-        rx="4"
-      />
-    {:else}
-      <circle class="selection" data-string={mark.string} data-fret={mark.fret} {cx} {cy} {r} />
-    {/if}
+    {@const dot = dotAt.get(key(mark.string, mark.fret))}
+    {@render outline(
+      selectionShape(mark, dot, look, layout, capoFret),
+      'selection',
+      undefined,
+      mark,
+    )}
   {/each}
 
   {#each stringNumbers as s (s)}
@@ -419,11 +468,39 @@
     fill: var(--dot-fill, var(--fretboard-root, #c0392b));
   }
 
-  /* A hollow ring: the notes in position stand out, the rest of the scale stays in view. */
-  .dot.dim .shape {
+  /* A thin gap between a filled note and what is behind it. */
+  .edge {
+    fill: var(--fretboard-wood, #ead7b7);
+  }
+
+  /* The notes outside the position (ADR-61), each style in view but behind the notes in it. */
+  .dot.rings .shape {
+    fill: var(--fretboard-wood, #ead7b7);
+    stroke: var(--dot-fill);
+    stroke-width: 2.25;
+  }
+
+  .dot.labels .shape {
+    stroke: var(--dot-fill);
+    stroke-opacity: 0.8;
+    stroke-width: 1.5;
+  }
+
+  .dot.grey .shape {
     fill: transparent;
     stroke: var(--fretboard-dim, #bdb6aa);
     stroke-width: 2;
+  }
+
+  /* The root's tile: square, with an outline inside it. */
+  .inner {
+    fill: none;
+    stroke: var(--fretboard-root-text, #ffffff);
+    stroke-width: 1.5;
+  }
+
+  .degrees .inner {
+    stroke: var(--fretboard-dot-text, #ffffff);
   }
 
   .label {
@@ -442,6 +519,16 @@
   /* --fretboard-dot-text is the label colour on every --degree-* colour, the root's included. */
   .degrees .dot:not(.dim) .label {
     fill: var(--fretboard-dot-text, #ffffff);
+  }
+
+  .dot.tile .label {
+    font-size: var(--tile-label-size);
+    font-weight: 700;
+  }
+
+  .dot.labels .label {
+    fill: var(--dot-label);
+    font-weight: 500;
   }
 
   .selection {

@@ -6,7 +6,7 @@
 
 /** Distance between neighbouring strings. */
 export const STRING_GAP = 36;
-/** Distance from the nut to the last fret wire. */
+/** Distance from the nut to the last fret wire, unless the caller asks for another. */
 export const NECK_WIDTH = 1300;
 /** Largest dot radius; the root square has the same half width. */
 export const MAX_DOT_RADIUS = 13;
@@ -60,6 +60,8 @@ export interface FretboardLayout {
   dotRadius: number;
   /** Radius of a dimmed dot. */
   dimRadius: number;
+  /** Radius of a dimmed dot drawn as a point (ADR-61). */
+  pointRadius: number;
   /** x of fret wire n, for n = 1..frets. */
   fretWireX: (fret: number) => number;
   /** x of the centre of a dot on this fret (0 = open string, left of the nut). */
@@ -97,14 +99,16 @@ export function fretboardLayout(opts: {
   strings: number;
   frets: number;
   leftHanded?: boolean;
+  /** Distance from the nut to the last fret wire. */
+  neckWidth?: number;
 }): FretboardLayout {
   const strings = Math.max(1, Math.floor(opts.strings));
   const frets = Math.max(1, Math.floor(opts.frets));
   const leftHanded = opts.leftHanded ?? false;
 
-  // Scale length chosen so the last fret wire lands at NECK_WIDTH; dots shrink if the last
+  // Scale length chosen so the last fret wire lands at the neck width; dots shrink if the last
   // (narrowest) fret space can't hold a full-size one.
-  const scaleLength = NECK_WIDTH / wireFraction(frets);
+  const scaleLength = (opts.neckWidth ?? NECK_WIDTH) / wireFraction(frets);
   const lastSpace = scaleLength * (wireFraction(frets) - wireFraction(frets - 1));
   const dotRadius = Math.min(MAX_DOT_RADIUS, (lastSpace - DOT_CLEARANCE) / 2);
 
@@ -146,6 +150,7 @@ export function fretboardLayout(opts: {
     nut: mspan(nutLeft, nutRight),
     dotRadius,
     dimRadius: dotRadius * 0.7,
+    pointRadius: dotRadius * 0.5,
     fretWireX: (fret) => mx(wire(fret)),
     fretCenterX: (fret) => mx(center(fret)),
     fretSpan: (fret) => (fret === 0 ? mspan(openLeft, nutLeft) : mspan(wire(fret - 1), wire(fret))),

@@ -311,6 +311,7 @@
                 capo={view.capo}
                 dots={view.dots}
                 leftHanded={view.leftHanded}
+                look={view.look}
                 ariaLabel="Sheet fretboard: {view.title}"
               />
             {:else if view.kind === 'tab'}

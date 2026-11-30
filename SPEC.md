@@ -89,7 +89,8 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   light/dark, left-handed), the last instrument (kind, string count, tuning, fret count, capo) and the
   last view (root, scale) and the tab view's position (system, 3NPS pattern, fret window,
   direction, highlight; ADR-25), the sound (volume 0–100, mute; ADR-28), the voicing
-  browser's constraints (`[voicings]`; ADR-37) and the page shown (`page = "scales" |
+  browser's constraints (`[voicings]`; ADR-37), the neck's look (`[neck]`, §5.1; ADR-61) and the
+  page shown (`page = "scales" |
   "chords" | "sheet"` at the top; ADR-51). It is created with
   the defaults on first start, read once at start and saved on every change. A file without
   `page` opens on Scales. The `[scale_picker]` and `[settings_panel]` tables (ADR-50) and the
@@ -304,15 +305,33 @@ intervals = ["1", "b3", "b5", "b7"]
 - **No** multiscale/fanned-fret visualization.
 - **Orientation:** horizontal; **left-handed mirror toggle**.
 - **Visual encoding:**
-  - Root note visually emphasized: drawn as a square, other notes as circles
-  - Optional per-interval/degree coloring
+  - Root note visually emphasized: drawn as a square, other notes as circles (or tiles)
+  - Drawn in the chosen **look** (below)
   - Dimmed notes (the scale's notes outside the tab position, the scale behind a chord on
-    the export sheet) drawn as smaller hollow rings without a label; their spoken name still
-    gives the note and "dimmed" (ADR-56, ADR-58)
+    the export sheet) step back, in the look's style; their spoken name still gives the note
+    and "dimmed" (ADR-56, ADR-58)
   - Inlay markers at frets 3, 5, 7, 9, 12 (and octave repeats; double at 12 and 24)
   - Realistic fret spacing; the neck scales to the window width, down to a minimum width
     below which it scrolls sideways (ADR-55)
   - Accessible palette; never rely on color alone (shape/label redundancy)
+- **Look** (ADR-61): independent choices, in the **Fretboard** section of ⚙ Settings, with a
+  live preview of the neck's first 12 frets (more with a high capo). They apply to every neck:
+  Scales, the editors, and what is added to the sheet from then on (§5.10). Saved as the keys
+  of `[neck]` in `settings.toml`; a missing key is its default (first in each list):
+  - **Note colours** (`note_colors`): *By degree* (`degree`, the theme's twelve degree colours,
+    by the note's distance from the root) or *Plain* (`plain`, one colour, the root its own).
+  - **Notes** (`notes`): *Dots* (`dots`) or *Tiles* (`tiles`), which fill their fret space with
+    rounded corners, the root's square with an outline inside it. A tile on the capo's fret is
+    only as wide as a dot.
+  - **Outside the position** (`outside`), the dimmed notes: *Rings* (`rings`, small and hollow,
+    in the note's colour), *Points* (`points`, smaller and filled), *Labels* (`labels`, a tint
+    of the note's colour with an outline and its label) or *Grey* (`grey`, small grey rings).
+    The root is square in every style but Grey, whose rings are all alike. Only Labels has
+    labels.
+  - Filled notes have a thin edge in the colour of the wood. *Plain*, *Dots* and *Grey*
+    together are the **classic look**, without that edge, as necks were drawn before looks.
+  - The spoken names and the keyboard don't depend on the look; the ring around a selected note
+    takes its shape.
 - **Interaction:** click a position, or use the keyboard: Tab reaches the
   fretboard, arrow keys move between positions, Enter/Space activate. Every
   position has a spoken name (string, fret, note). (ADR-18) Activating a position plays its
@@ -365,8 +384,8 @@ intervals = ["1", "b3", "b5", "b7"]
     capo 2" (no capo part without a capo), named "Instrument: …". It opens the instrument
     panel in a popover under it, which closes like the drawer. One instrument for the whole
     app.
-  - **⚙ Settings** opens a modal dialog with **Sound** (volume, mute; §5.9) and
-    **Appearance** (theme, light/dark; §5.11). It closes with ✕, Escape or a click on its
+  - **⚙ Settings** opens a modal dialog with **Sound** (volume, mute; §5.9), **Fretboard** (the
+    neck's look, with a preview; above) and **Appearance** (theme, light/dark; §5.11). It closes with ✕, Escape or a click on its
     backdrop, and focus returns to the button. Changes are saved as they are made.
 - **Instrument panel** (in the toolbar's popover, ADR-24, ADR-51): string count 4–9, the
   tuning presets for that count grouped by kind (guitar, bass) with the user's own tunings in
@@ -694,8 +713,11 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
     neck (alone, or over the dimmed scale for a degree), or the shape as a chord diagram.
   - An item keeps what it was made from: root as typed, scale or chord id, the shape's frets,
     and the instrument and display settings at that moment (tuning, capo, frets, left-handed,
-    dot labels, sharps/flats, chord-name style, tab position). Later changes in the app leave
-    it as it was; it is drawn again with the app's own fretboard, tab and diagram.
+    dot labels, sharps/flats, chord-name style, tab position), and the neck's look for a scale
+    or a chord on a neck. Later changes in the app leave it as it was; it is drawn again with
+    the app's own fretboard, tab and diagram. An item stored without a look, or without a part
+    of it, is drawn in the classic look (or that part of it): sheets made before looks don't
+    change (ADR-61).
   - **Sheet (n)** in the header shows the sheet page (**Explorer** goes back): a title, the
     sheet's own theme and light/dark (default *Print*, independent of the app's), the items
     with **Move up**, **Move down** and **Remove**, and the sheet itself.
