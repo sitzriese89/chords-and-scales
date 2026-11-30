@@ -2624,6 +2624,46 @@ positions are generated as before. The rules are in SPEC §5.2; what they rest o
   strings, so finger lanes are per string and fret, not per fret.
 - Other schools (1-3-4 for tone–tone, 1-2-4 for adjacent frets) aren't offered.
 
+## ADR-63: Boards: shading that only moves away from what is drawn on it, wood around every note, gradients in exports by local reference
+
+**Context.** M10.2 adds the polished and clean boards of ADR-61. The mock-up's polished board
+shades the wood with white at the top and black at the bottom; with the built-in themes that
+takes degree colours, wires and strings below 3:1 (light schemes fail on the darkened half, dark
+ones on the lightened half; some start at 3.05:1). Its columns and blocks in the inlay colour,
+which is close to the wood by design but not bound to a contrast, do the same. And a gradient is
+a `url(#id)`, which the exports of ADR-44 were specified not to contain.
+
+**Decision.**
+- **The shading only moves the wood away from the colours drawn on it:** light from above is
+  white fading out downwards in a light scheme, and black growing downwards in a dark one. So
+  every contrast on the wood stays or grows, and the board is still lighter at the top than at
+  the bottom. Which it is comes from two custom properties set on `[data-scheme]`, not theme
+  tokens, so the sheet's own scheme holds inside the app's. Where the wood is already white
+  (*Print*) or nearly black there is nothing to move to, and the board is flat.
+- **Wood around every note.** On a polished or clean board rings, grey rings and tints get the
+  edge that filled notes have, so a note's colour meets `--fretboard-wood`, whatever inlay or
+  shade is behind it.
+- **Wires stay on the wood:** columns end two units before them, blocks stay well inside. Strings
+  cross both, so the inlay opacities are limited by the strings' 3:1 (85% for the polished 12th
+  and 24th fret, where the mock-up had 100%).
+- **Exports keep local references.** A drawing's `url(#id)`, in an attribute or a style, stays if
+  the id is in the same drawing; it is renamed to `ref-<n>`, unique in the file, so several
+  necks never share a gradient. Any other `url()` is dropped, as is an id nothing refers to.
+  `stop-color` and `stop-opacity` are exported as literal values like every other property. This
+  is for any drawing, so later looks can use gradients, patterns or clip paths. On screen,
+  `Fretboard` makes its ids unique with `$props.id()`.
+- A stored look without `board` (a sheet item from M10.1) reads as `classic`.
+- Rejected: the mock-up's shading at a strength that passes everywhere (about 1%, invisible);
+  shading by stacked flat strips to avoid the gradient (banding, many elements, and ribbons need
+  gradients anyway); a token for the shading (ADR-61: a look adds none).
+
+**Consequences.**
+- Amends ADR-44: an export may contain `url(#ref-<n>)`, and nothing else with `url(`.
+- The light half of the mock-up's shading is stronger in light schemes and the dark half gone,
+  the other way round in dark ones.
+- A user theme whose light scheme has a dark wood, or the reverse, loses contrast for wires and
+  strings on the polished board; its notes keep theirs.
+
 ## ADR-64: Coloured scale legend and tab, also on the sheet
 
 **Context.** The neck colours its notes by degree (ADR-61), which says the legend and the tab

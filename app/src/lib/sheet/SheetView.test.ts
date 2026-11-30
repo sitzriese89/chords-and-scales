@@ -112,6 +112,7 @@ describe('export sheet', () => {
     expect(rings()).toBeGreaterThan(0);
     await fireEvent.click(settingsDialog().getByRole('radio', { name: 'Grey' }));
     expect(rings()).toBeGreaterThan(0);
+    expect(sheetItems()[0].querySelector('svg.fretboard')).toHaveClass('polished');
 
     // A sheet written before looks has no [item.neck].
     const text = (await storage.read(SHEET_DOCUMENT))!;
@@ -124,6 +125,7 @@ describe('export sheet', () => {
     expect(sheetItems()[0].querySelectorAll('g.dot.dim.grey').length).toBeGreaterThan(0);
     expect(sheetItems()[0].querySelectorAll('g.dot:is(.rings, .labels), .edge')).toHaveLength(0);
     expect(sheetItems()[0].querySelector('svg.fretboard')).not.toHaveClass('degrees');
+    expect(sheetItems()[0].querySelector('svg.fretboard')).not.toHaveClass('polished');
   });
 
   it('keeps the colours a tab was added with; an older tab stays plain (ADR-64)', async () => {

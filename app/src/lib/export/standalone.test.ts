@@ -89,6 +89,45 @@ describe('standalone exports', () => {
     ]);
   });
 
+  /** Two drawings with gradients of the same id, and paints an export must not carry. */
+  function gradients() {
+    const article = sheet();
+    document.querySelector('style')!.textContent +=
+      ".stop { stop-color: var(--wood); stop-opacity: 0.5; } .band { stroke: url('#fade'); }";
+    const drawing = `<svg viewBox="0 0 10 10"><defs><linearGradient id="fade"><stop class="stop"></stop></linearGradient><clipPath id="unused"></clipPath></defs><rect class="filled" fill="url(#fade)"></rect><path class="band"></path><rect class="away" fill="url(https://example.com/a.svg#x)"></rect><rect class="lost" style="fill: url(#nowhere); stroke: red"></rect></svg>`;
+    for (const figure of article.querySelectorAll('figure')) {
+      figure.insertAdjacentHTML('beforeend', drawing);
+    }
+    return article;
+  }
+
+  it.each([
+    ['SVG', (article: HTMLElement) => parse(sheetSvg(article))],
+    [
+      'HTML',
+      (article: HTMLElement) => new DOMParser().parseFromString(sheetHtml(article), 'text/html'),
+    ],
+  ])('keeps a drawing’s gradients in the %s, with ids of their own (ADR-63)', (_, exported) => {
+    const doc = exported(gradients());
+    const drawings = [...doc.querySelectorAll('figure svg, svg > g svg')].filter((d) =>
+      d.querySelector('linearGradient'),
+    );
+    expect(drawings).toHaveLength(2);
+    const ids = drawings.map((d) => d.querySelector('linearGradient')!.id);
+    expect(new Set(ids).size).toBe(2);
+    drawings.forEach((d, i) => {
+      expect(d.querySelector('.filled')!.getAttribute('fill')).toBe(`url(#${ids[i]})`);
+      expect(d.querySelector('.band')!.getAttribute('style')).toBe(`stroke: url(#${ids[i]})`);
+      expect(d.querySelector('stop')!.getAttribute('style')).toBe(
+        'stop-color: #eeddcc; stop-opacity: 0.5',
+      );
+      expect(d.querySelector('clipPath')!.hasAttribute('id')).toBe(false);
+      // Nothing from outside the drawing.
+      expect(d.querySelector('.away')!.hasAttribute('fill')).toBe(false);
+      expect(d.querySelector('.lost')!.getAttribute('style')).toBe('stroke: red');
+    });
+  });
+
   it('keeps the title as written, with runs of white space as one space', () => {
     const article = sheet();
     article.querySelector('h2')!.textContent = '  Scales   and\n\tchords ';

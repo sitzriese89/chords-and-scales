@@ -2,12 +2,15 @@
 // stays readable in every built-in scheme.
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_THEMES, schemesOf } from '../themes';
-import { contrastRatio, parseHex, TEXT_MINIMUM } from '../themes/contrast';
+import { contrastRatio, GRAPHIC_MINIMUM, TEXT_MINIMUM } from '../themes/contrast';
 import { DEGREE_TOKENS } from '../themes/tokens';
+import { over } from '../../test-color';
 import { fretboardLayout, STRING_GAP } from './geometry';
 import {
+  BOARDS,
   CLASSIC_LOOK,
   DEFAULT_LOOK,
+  INLAY_OPACITY,
   isClassic,
   NOTE_COLORS,
   NOTE_SHAPES,
@@ -16,19 +19,24 @@ import {
   TINT_LABEL_TOKEN,
   type NeckLook,
 } from './look';
-import { edgeShape, innerShape, noteShape, selectionShape, type Shape } from './shapes';
+import {
+  edgeShape,
+  inlayBlock,
+  inlayColumn,
+  innerShape,
+  noteShape,
+  selectionShape,
+  type Shape,
+} from './shapes';
 import type { DotRole, FretboardDot } from './types';
 
 const LOOKS: NeckLook[] = NOTE_COLORS.flatMap((noteColors) =>
-  NOTE_SHAPES.flatMap((notes) => OUTSIDE_STYLES.map((outside) => ({ noteColors, notes, outside }))),
+  NOTE_SHAPES.flatMap((notes) =>
+    OUTSIDE_STYLES.flatMap((outside) =>
+      BOARDS.map((board) => ({ noteColors, notes, outside, board })),
+    ),
+  ),
 );
-
-/** `color` at `alpha` over `under`, as a renderer blends sRGB. */
-function over(color: string, under: string, alpha: number): string {
-  const [a, b] = [parseHex(color), parseHex(under)];
-  const channel = (i: number) => Math.round((a[i] * alpha + b[i] * (1 - alpha)) * 255);
-  return `#${[0, 1, 2].map((i) => channel(i).toString(16).padStart(2, '0')).join('')}`;
-}
 
 function bounds(shape: Shape) {
   return shape.kind === 'circle'
@@ -68,12 +76,87 @@ describe('looks', () => {
           expect(contrastRatio(label, tint), token).toBeGreaterThanOrEqual(TEXT_MINIMUM);
         }
       });
+
+      it(`keep the strings at ${GRAPHIC_MINIMUM}:1 where they cross an inlay in ${theme.name}, ${scheme}`, () => {
+        const tokens = theme.schemes[scheme]!;
+        for (const opacity of Object.values(INLAY_OPACITY).flatMap((o) => Object.values(o))) {
+          const inlay = over(tokens['--fretboard-inlay'], tokens['--fretboard-wood'], opacity);
+          expect(
+            contrastRatio(tokens['--fretboard-string'], inlay),
+            String(opacity),
+          ).toBeGreaterThanOrEqual(GRAPHIC_MINIMUM);
+        }
+      });
     }
   }
+
+  // What isn't the wood (shading, a block, a column) never touches a note's colour, so the
+  // `--degree-*` colours keep their 3:1 on the wood (themes/tokens.test.ts).
+  it('put the wood around every note on a board that is not flat', () => {
+    const layout = fretboardLayout({ strings: 6, frets: 24 });
+    for (const look of LOOKS) {
+      for (const role of ['root', 'tone', 'dim'] as DotRole[]) {
+        const dot: FretboardDot = { string: 3, fret: 12, label: 'A', role, degree: 0 };
+        const note = noteShape(dot, look, layout, 0);
+        const edge = edgeShape(dot, note, look);
+        const where = JSON.stringify({ role, look });
+        if (isClassic(look)) expect(edge, where).toBeNull();
+        else if (look.board === 'classic') {
+          // As before boards: rings of either kind are hollow, with nothing behind them.
+          const hollow = role === 'dim' && ['rings', 'grey'].includes(look.outside);
+          expect(edge === null, where).toBe(hollow);
+        } else {
+          expect(bounds(edge!).left, where).toBeLessThanOrEqual(bounds(note).left - 2);
+          expect(bounds(edge!).top, where).toBeLessThanOrEqual(bounds(note).top - 2);
+        }
+      }
+    }
+  });
+
+  it('keep columns and blocks inside their fret space, clear of the wires', () => {
+    for (const frets of [12, 24, 27]) {
+      for (const strings of [4, 9]) {
+        const right = fretboardLayout({ strings, frets });
+        const left = fretboardLayout({ strings, frets, leftHanded: true });
+        right.inlays.forEach((inlay, i) => {
+          for (const [layout, mark] of [
+            [right, inlay],
+            [left, left.inlays[i]],
+          ] as const) {
+            const span = layout.fretSpan(mark.fret);
+            const column = inlayColumn(mark, layout);
+            expect(column.x).toBeGreaterThanOrEqual(span.x + 2);
+            expect(column.x + column.width).toBeLessThanOrEqual(span.x + span.width - 2 + 1e-9);
+            const points = [...inlayBlock(mark, layout).matchAll(/([\d.]+) ([\d.]+)/g)].map((m) => [
+              Number(m[1]),
+              Number(m[2]),
+            ]);
+            expect(points).toHaveLength(4);
+            for (const [x, y] of points) {
+              expect(x).toBeGreaterThan(span.x + 2);
+              expect(x).toBeLessThan(span.x + span.width - 2);
+              expect(y).toBeGreaterThan(layout.boardTop);
+              expect(y).toBeLessThan(layout.boardBottom);
+            }
+            // The long side is the nut's.
+            const [near, far] = [points[0], points[1]];
+            expect(Math.abs(near[0] - layout.nut.x)).toBeLessThan(Math.abs(far[0] - layout.nut.x));
+            expect(near[1]).toBeLessThan(far[1]);
+          }
+          expect(inlayColumn(left.inlays[i], left).x).toBeCloseTo(
+            right.width - inlayColumn(inlay, right).x - inlayColumn(inlay, right).width,
+            6,
+          );
+        });
+      }
+    }
+  });
 
   it('keep every note, edge and ring on its own string and fret', () => {
     // Half of a stroke, or of the space shared with the neighbour.
     const slack = 0.01;
+    // Collected, because an `expect` for each of so many shapes takes seconds.
+    const misplaced: string[] = [];
     for (const frets of [12, 22, 24, 27]) {
       for (const leftHanded of [false, true]) {
         for (const capo of [0, 2, frets - 1]) {
@@ -87,21 +170,24 @@ describe('looks', () => {
                 for (const look of LOOKS) {
                   const note = noteShape(dot, look, layout, capo);
                   const ring = selectionShape(dot, dot, look, layout, capo);
-                  const where = JSON.stringify({ frets, capo, fret, role, look });
-                  for (const shape of [note, edgeShape(note), ring]) {
+                  const edge = edgeShape(dot, note, look);
+                  const inPlace = (edge ? [note, edge, ring] : [note, ring]).every((shape) => {
                     const b = bounds(shape);
-                    expect(b.left, where).toBeGreaterThan(span.x - slack);
-                    expect(b.right, where).toBeLessThan(span.x + span.width + slack);
-                    expect(b.top, where).toBeGreaterThan(y - STRING_GAP / 2);
-                    expect(b.bottom, where).toBeLessThan(y + STRING_GAP / 2);
-                    expect(b.right - b.left, where).toBeGreaterThan(0);
-                  }
-                  // A ring goes around its note, never inside it.
-                  expect(bounds(ring).left).toBeLessThan(bounds(note).left);
-                  if (role === 'root' && look.notes === 'tiles') {
-                    expect(bounds(innerShape(note)).right).toBeGreaterThan(
-                      bounds(innerShape(note)).left,
+                    return (
+                      b.left > span.x - slack &&
+                      b.right < span.x + span.width + slack &&
+                      b.top > y - STRING_GAP / 2 &&
+                      b.bottom < y + STRING_GAP / 2 &&
+                      b.right > b.left
                     );
+                  });
+                  // A ring goes around its note, never inside it.
+                  const around = bounds(ring).left < bounds(note).left;
+                  const inner = bounds(innerShape(note));
+                  const inside =
+                    role !== 'root' || look.notes !== 'tiles' || inner.right > inner.left;
+                  if (!inPlace || !around || !inside) {
+                    misplaced.push(JSON.stringify({ frets, capo, fret, role, look }));
                   }
                 }
               }
@@ -110,6 +196,7 @@ describe('looks', () => {
         }
       }
     }
+    expect(misplaced).toEqual([]);
   });
 
   it('keep a tile clear of the capo on its fret', () => {

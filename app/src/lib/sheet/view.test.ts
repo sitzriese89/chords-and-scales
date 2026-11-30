@@ -27,7 +27,7 @@ describe('sheet item view', () => {
 
   it('draws scales, tabs and chords in the look they were added with, older items without one', () => {
     const s = settings();
-    s.neck = { noteColors: 'plain', notes: 'tiles', outside: 'points' };
+    s.neck = { noteColors: 'plain', notes: 'tiles', outside: 'points', board: 'clean' };
     const scale = scaleItem(s);
     const chord = chordItem(s, { root: 'C', chordId: 'maj7', fromScale: false });
     const tab = tabItem(s, 1);
@@ -35,7 +35,7 @@ describe('sheet item view', () => {
     s.neck.notes = 'dots';
     for (const item of [scale, tab, chord]) {
       expect(sheetItemView(item)).toMatchObject({
-        look: { noteColors: 'plain', notes: 'tiles', outside: 'points' },
+        look: { noteColors: 'plain', notes: 'tiles', outside: 'points', board: 'clean' },
       });
       const { neck, ...older } = item.view;
       expect(neck).toBeDefined();

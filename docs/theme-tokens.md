@@ -120,6 +120,11 @@ Everything below is listed under the theme picker ("N problems with your theme f
   `--fretboard-wood`) with a `--fretboard-nut` label. The label keeps 4.5:1 on the tints of every
   degree colour, `--fretboard-dot` and `--fretboard-root` in every built-in scheme
   (`app/src/lib/fretboard/look.test.ts`); user themes are not checked for it.
+- **Boards:** the polished board's shading mixes white into `--fretboard-wood` in a light scheme
+  and black in a dark one. In every built-in scheme that keeps every 3:1 above, and the strings
+  keep 3:1 on the inlays they cross (`app/src/lib/sheet/export.styled.test.ts`,
+  `app/src/lib/fretboard/look.test.ts`); user themes are not checked for it. Notes on a polished
+  or clean board have an edge of `--fretboard-wood`.
 - Colour is never the only cue (ADR-11): the root also differs by shape, and dots carry labels.
 
 ## App
@@ -146,11 +151,11 @@ Also used by the tab view and chord diagrams (ADR-3).
 
 | Token | Use |
 |---|---|
-| `--fretboard-wood` | The fingerboard; the thin edge around filled notes and the inside of rings (ADR-61) |
-| `--fretboard-nut` | The nut; labels of notes outside the position, on a 9% tint of their colour (ADR-61) |
+| `--fretboard-wood` | The fingerboard; the thin edge around notes and the inside of rings (ADR-61, ADR-63); the winding of the polished board's lower strings |
+| `--fretboard-nut` | The nut; the polished board's edge line; labels of notes outside the position, on a 9% tint of their colour (ADR-61) |
 | `--fretboard-fret` | Fret wires |
 | `--fretboard-string` | Strings |
-| `--fretboard-inlay` | Inlay markers (decorative, deliberately low contrast) |
+| `--fretboard-inlay` | Inlay markers: dots, blocks (55% and 85%) or columns (35% and 65%) (decorative, deliberately low contrast) |
 | `--fretboard-dot` | Notes when degree colouring is off, rings, points and tints outside the position included; a chord diagram's dots and its barre, a narrow bar joining them (ADR-60) |
 | `--fretboard-dot-text` | Dot labels on `--fretboard-dot` and on every `--degree-*`; note names and fret numbers on them in the spelled scale and the tab |
 | `--fretboard-root` | Root notes when degree colouring is off (same colour as `--degree-0` in the built-in themes) |

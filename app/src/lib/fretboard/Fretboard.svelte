@@ -14,9 +14,10 @@
     (left/right follow the drawing, so they are mirrored when left-handed), Home/End jump to
     the first/last fret, Enter or Space activate. Click activates too. Each cell has a name
     such as "String 2, fret 5, C, root".
-  - `look` is how the notes are drawn (ADR-61, `look.ts`): their colours, dots or tiles, and the
-    style of `dim` dots, the notes outside the position. Without one it is the classic look:
-    plain dots, `dim` dots as small grey rings without a label. The names of the cells don't
+  - `look` is how the neck is drawn (ADR-61, `look.ts`): the notes' colours, dots or tiles, the
+    style of `dim` dots, the notes outside the position, and the board behind them (ADR-63).
+    Without one it is the classic look: plain dots, `dim` dots as small grey rings without a
+    label, a flat board with inlay dots. The names of the cells don't
     depend on it: a `dim` dot's still gives the note and "dimmed" (ADR-56).
   - `selected` positions get a ring around their dot (around the empty position if there is
     none), the shape of the dot, and "selected" in their name: the notes picked for reverse
@@ -26,10 +27,18 @@
 -->
 <script lang="ts">
   import { INLAY_RADIUS, STRING_GAP, fretboardLayout } from './geometry';
-  import { CLASSIC_LOOK, isClassic, OUTSIDE_TINT, TINT_LABEL_TOKEN, type NeckLook } from './look';
+  import {
+    CLASSIC_LOOK,
+    INLAY_OPACITY,
+    OUTSIDE_TINT,
+    TINT_LABEL_TOKEN,
+    type NeckLook,
+  } from './look';
   import {
     degreeIndex,
     edgeShape,
+    inlayBlock,
+    inlayColumn,
     innerShape,
     isRootNote,
     noteShape,
@@ -54,7 +63,7 @@
     selected?: FretPosition[];
     /** Mirror the neck: nut on the right. */
     leftHanded?: boolean;
-    /** How the notes are drawn (ADR-61); the classic look without one. */
+    /** How the neck is drawn (ADR-61); the classic look without one. */
     look?: NeckLook;
     /** Width of the neck in drawing units, for a drawing of a few frets that stays readable. */
     neckWidth?: number;
@@ -76,6 +85,9 @@
     ariaLabel = 'Fretboard',
     onactivate,
   }: Props = $props();
+
+  /** Makes the ids of this drawing unique in the page, which holds several necks. */
+  const uid = $props.id();
 
   // Fallbacks for the degree palette until the theme defines it (ADR-11).
   const DEGREE_FALLBACKS = [
@@ -119,8 +131,28 @@
     new Map(selected.filter(inRange).map((p) => [key(p.string, p.fret), p])),
   );
   const byDegree = $derived(look.noteColors === 'degree');
-  /** Filled notes get an edge in the wood's colour, except in the classic look. */
-  const edged = $derived(!isClassic(look));
+  const polished = $derived(look.board === 'polished');
+  const clean = $derived(look.board === 'clean');
+  const boardHeight = $derived(layout.boardBottom - layout.boardTop);
+  /** The ends of the strings. */
+  const stringEnds = $derived.by(() => {
+    const open = layout.fretSpan(0);
+    return {
+      x1: Math.min(open.x, layout.board.x) + 2,
+      x2: Math.max(open.x + open.width, layout.board.x + layout.board.width) - 2,
+    };
+  });
+
+  /** Thicker towards the lowest string. */
+  function stringWidth(s: number): number {
+    const width = 1 + (stringCount > 1 ? ((s - 1) / (stringCount - 1)) * 1.8 : 0);
+    return clean ? width * 0.8 : width;
+  }
+
+  function inlayOpacity(fret: number): number | undefined {
+    if (look.board === 'classic') return undefined;
+    return INLAY_OPACITY[look.board][fret % 12 === 0 ? 'double' : 'single'];
+  }
 
   function clamp(p: FretPosition): FretPosition {
     return {
@@ -212,9 +244,6 @@
   /** Dimmed notes have a label only in the style that says so. */
   const labelled = (dot: FretboardDot) =>
     dot.label !== '' && (dot.role !== 'dim' || look.outside === 'labels');
-  /** Rings and grey rings are hollow: nothing to set off. */
-  const hasEdge = (dot: FretboardDot) =>
-    edged && (dot.role !== 'dim' || look.outside === 'points' || look.outside === 'labels');
 
   const capoShade = $derived(
     capoFret > 0
@@ -269,6 +298,8 @@
   bind:this={svg}
   class="fretboard"
   class:degrees={byDegree}
+  class:polished
+  class:clean
   viewBox="0 0 {layout.width} {layout.height}"
   width="100%"
   role="grid"
@@ -288,10 +319,49 @@
     height={layout.boardBottom - layout.boardTop}
   />
 
+  {#if polished}
+    <defs>
+      <linearGradient id="{uid}-shading" x1="0" y1="0" x2="0" y2="1">
+        <stop class="shine" offset="0" stop-color="#ffffff" />
+        <stop offset="0.45" stop-color="#ffffff" stop-opacity="0" />
+        <stop offset="0.45" stop-color="#000000" stop-opacity="0" />
+        <stop class="shade" offset="1" stop-color="#000000" />
+      </linearGradient>
+    </defs>
+    <rect
+      class="shading"
+      fill="url(#{uid}-shading)"
+      x={layout.board.x}
+      y={layout.boardTop}
+      width={layout.board.width}
+      height={boardHeight}
+    />
+  {/if}
+
   {#each layout.inlays as inlay (inlay.fret)}
-    {#each inlay.ys as y, i (i)}
-      <circle class="inlay" data-fret={inlay.fret} cx={inlay.x} cy={y} r={INLAY_RADIUS} />
-    {/each}
+    {#if polished}
+      <path
+        class="inlay"
+        data-fret={inlay.fret}
+        d={inlayBlock(inlay, layout)}
+        fill-opacity={inlayOpacity(inlay.fret)}
+      />
+    {:else if clean}
+      {@const column = inlayColumn(inlay, layout)}
+      <rect
+        class="inlay"
+        data-fret={inlay.fret}
+        x={column.x}
+        y={layout.boardTop}
+        width={column.width}
+        height={boardHeight}
+        fill-opacity={inlayOpacity(inlay.fret)}
+      />
+    {:else}
+      {#each inlay.ys as y, i (i)}
+        <circle class="inlay" data-fret={inlay.fret} cx={inlay.x} cy={y} r={INLAY_RADIUS} />
+      {/each}
+    {/if}
     <text class="fret-number" x={inlay.x} y={layout.numbersY}>{inlay.fret}</text>
   {/each}
 
@@ -304,6 +374,15 @@
       y1={layout.boardTop}
       y2={layout.boardBottom}
     />
+    {#if polished}
+      <line
+        class="glint"
+        x1={layout.fretWireX(f) - 0.6}
+        x2={layout.fretWireX(f) - 0.6}
+        y1={layout.boardTop}
+        y2={layout.boardBottom}
+      />
+    {/if}
   {/each}
 
   <rect
@@ -311,22 +390,43 @@
     x={layout.nut.x}
     y={layout.boardTop}
     width={layout.nut.width}
-    height={layout.boardBottom - layout.boardTop}
+    height={boardHeight}
+    rx={polished ? 1.5 : undefined}
   />
+
+  {#if polished}
+    {#each [layout.boardTop - 1, layout.boardBottom + 1] as y (y)}
+      <line
+        class="binding"
+        x1={layout.board.x}
+        x2={layout.board.x + layout.board.width}
+        y1={y}
+        y2={y}
+      />
+    {/each}
+  {/if}
 
   {#each stringNumbers as s (s)}
     <line
       class="string"
       data-string={s}
-      x1={Math.min(layout.fretSpan(0).x, layout.board.x) + 2}
-      x2={Math.max(
-        layout.fretSpan(0).x + layout.fretSpan(0).width,
-        layout.board.x + layout.board.width,
-      ) - 2}
+      x1={stringEnds.x1}
+      x2={stringEnds.x2}
       y1={layout.stringY(s)}
       y2={layout.stringY(s)}
-      stroke-width={1 + (stringCount > 1 ? ((s - 1) / (stringCount - 1)) * 1.8 : 0)}
+      stroke-width={stringWidth(s)}
     />
+    {#if polished && s > stringCount / 2}
+      <line
+        class="winding"
+        data-string={s}
+        x1={stringEnds.x1}
+        x2={stringEnds.x2}
+        y1={layout.stringY(s)}
+        y2={layout.stringY(s)}
+        stroke-width={stringWidth(s) * 0.7}
+      />
+    {/if}
   {/each}
 
   {#if capoShade && capoBar}
@@ -351,6 +451,7 @@
     {@const cx = layout.fretCenterX(dot.fret)}
     {@const cy = layout.stringY(dot.string)}
     {@const shape = noteShape(dot, look, layout, capoFret)}
+    {@const edge = edgeShape(dot, shape, look)}
     {@const outside = dot.role === 'dim' ? look.outside : null}
     {@const tile = !outside && look.notes === 'tiles'}
     <g
@@ -360,8 +461,8 @@
       data-role={dot.role}
       style:--dot-fill={dotFill(dot)}
     >
-      {#if hasEdge(dot)}
-        {@render outline(outside === 'labels' ? shape : edgeShape(shape), 'edge')}
+      {#if edge}
+        {@render outline(edge, 'edge')}
       {/if}
       {@render outline(shape, 'shape', outside === 'labels' ? OUTSIDE_TINT : undefined)}
       {#if tile && dot.role === 'root'}
@@ -425,6 +526,29 @@
     fill: var(--fretboard-wood, #ead7b7);
   }
 
+  /*
+   * The polished board's light, from above. It only lightens the wood in a light scheme and only
+   * darkens it in a dark one, away from everything drawn on it, so no contrast gets smaller
+   * (ADR-63). Set on whatever carries a scheme: the sheet has its own inside the app's.
+   */
+  :global([data-scheme='light']) {
+    --board-shine: 0.5;
+    --board-shade: 0;
+  }
+
+  :global([data-scheme='dark']) {
+    --board-shine: 0;
+    --board-shade: 0.5;
+  }
+
+  .shine {
+    stop-opacity: var(--board-shine, 0);
+  }
+
+  .shade {
+    stop-opacity: var(--board-shade, 0);
+  }
+
   .inlay {
     fill: var(--fretboard-inlay, #c8b088);
   }
@@ -441,6 +565,31 @@
   .fret {
     stroke: var(--fretboard-fret, #9b9182);
     stroke-width: 2;
+  }
+
+  .polished .fret {
+    stroke-width: 3;
+  }
+
+  .clean .fret {
+    stroke-width: 1.25;
+  }
+
+  .glint {
+    stroke: #ffffff;
+    stroke-opacity: 0.4;
+    stroke-width: 1;
+  }
+
+  .binding {
+    stroke: var(--fretboard-nut, #3b3326);
+    stroke-width: 2;
+  }
+
+  .winding {
+    stroke: var(--fretboard-wood, #ead7b7);
+    stroke-opacity: 0.55;
+    stroke-dasharray: 1 2;
   }
 
   .nut {
@@ -468,7 +617,7 @@
     fill: var(--dot-fill, var(--fretboard-root, #c0392b));
   }
 
-  /* A thin gap between a filled note and what is behind it. */
+  /* A thin gap between a note and what is behind it. */
   .edge {
     fill: var(--fretboard-wood, #ead7b7);
   }

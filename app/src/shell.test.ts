@@ -329,7 +329,7 @@ describe('the app shell', () => {
       const neck = () => screen.getByRole('grid', { name: /^Fretboard:/ });
       const preview = () => document.querySelector('.preview svg.fretboard');
       expect(neck().querySelector('g.dot.dim')).toHaveClass('rings');
-      expect(neck()).toHaveClass('degrees');
+      expect(neck()).toHaveClass('degrees', 'polished');
       expect(preview()).toBeNull();
 
       await fireEvent.click(settingsButton());
@@ -353,14 +353,20 @@ describe('the app shell', () => {
       await choose('Note colours', 'Plain');
       await choose('Notes', 'Tiles');
       await choose('Outside the position', 'Labels');
+      expect(group('Board')).toEqual(['Polished', 'Clean', 'Classic']);
+      await choose('Board', 'Clean');
       for (const drawn of [neck(), preview()!]) {
         expect(drawn).not.toHaveClass('degrees');
+        expect(drawn).not.toHaveClass('polished');
+        expect(drawn).toHaveClass('clean');
         expect(drawn.querySelector('g.dot.tone')).toHaveClass('tile');
         expect(drawn.querySelector('g.dot.dim')).toHaveClass('labels');
       }
       await expect
         .poll(() => storage.read(SETTINGS_DOCUMENT))
-        .toMatch(/\[neck\]\nnote_colors = "plain"\nnotes = "tiles"\noutside = "labels"\n/);
+        .toMatch(
+          /\[neck\]\nnote_colors = "plain"\nnotes = "tiles"\noutside = "labels"\nboard = "clean"\n/,
+        );
 
       await fireEvent.keyDown(settingsDialog()!, { key: 'Escape' });
       expect(preview()).toBeNull();

@@ -8,11 +8,13 @@ import App from '../../App.svelte';
 import { chordPicker, goTo } from '../../test-shell';
 import { cMajorHarmonizer } from '../chords/fixture-harmonizer';
 import { PNG_SIGNATURE, type Printer } from '../export';
-import { NOTE_COLORS, NOTE_SHAPES, OUTSIDE_STYLES } from '../fretboard';
+import { BOARDS, NOTE_COLORS, NOTE_SHAPES, OUTSIDE_STYLES } from '../fretboard';
 import { OUTSIDE_TINT } from '../fretboard/look';
 import { defaultSettings, SETTINGS_DOCUMENT, serializeSettings } from '../settings';
 import { BrowserStorage, type SaveRequest, type UserFiles } from '../storage';
+import { over } from '../../test-color';
 import { BUILT_IN_THEMES, schemesOf, THEME_STYLE_ID } from '../themes';
+import { contrastRatio, DIM_MINIMUM, GRAPHIC_MINIMUM, GRAPHIC_PAIRS } from '../themes/contrast';
 import type { Scheme } from '../themes/tokens';
 
 type TextFile = SaveRequest & { content: string };
@@ -56,7 +58,8 @@ function parseSvg(text: string): Document {
 function expectSelfContained(text: string) {
   expect(text).not.toMatch(/var\(/);
   expect(text).not.toMatch(/@import/i);
-  expect(text).not.toMatch(/url\(/i);
+  // Only a gradient of its own (ADR-63).
+  expect(text).not.toMatch(/url\((?!#ref-\d+\))/i);
   expect(text).not.toMatch(/<(link|script|img|iframe|object)\b/i);
   expect(text).not.toMatch(/\s(src|href)=/i);
   expect(text).not.toMatch(/svelte-/);
@@ -206,6 +209,93 @@ describe('sheet export', { timeout: 15_000 }, () => {
     expect(page.querySelector('[tabindex]')).toBeNull();
   });
 
+  it.each(cases)('keeps contrast on the shaded board in $0.name, $1', async (theme, scheme) => {
+    render(App, { storage, harmonizer: cMajorHarmonizer, files });
+    await screen.findByRole('grid', { name: /^Fretboard/ });
+    await click('Add scale to sheet');
+    await click(/^Sheet \(\d+\)$/);
+    await useTheme(theme.id, scheme);
+    // The app's own scheme must not reach into the sheet's (ADR-43).
+    document.documentElement.dataset.scheme = scheme === 'dark' ? 'light' : 'dark';
+    await click('Export sheet as SVG');
+    const svg = parseSvg(files.saved[0].content);
+    const gradient = svg.querySelector('linearGradient')!;
+    expect(svg.querySelector('.shading')!.getAttribute('fill')).toBe(`url(#${gradient.id})`);
+    const stops = [...gradient.querySelectorAll('stop')].map((stop) => ({
+      color: stop.getAttribute('stop-color')!,
+      opacity: Number(
+        /stop-opacity: ([\d.]+)/.exec(stop.getAttribute('style') ?? '')?.[1] ??
+          stop.getAttribute('stop-opacity'),
+      ),
+    }));
+    expect(stops.map((stop) => stop.color)).toEqual(['#ffffff', '#ffffff', '#000000', '#000000']);
+    expect(stops.some((stop) => stop.opacity > 0)).toBe(true);
+    // What is drawn behind the notes, wires and strings, at the gradient's ends and between.
+    const tokens = theme.schemes[scheme]!;
+    const wood = tokens['--fretboard-wood'];
+    const onWood = GRAPHIC_PAIRS.filter(([, under]) => under === '--fretboard-wood');
+    expect(onWood.length).toBeGreaterThan(12);
+    for (const stop of stops) {
+      const board = over(stop.color, wood, stop.opacity);
+      for (const [token] of onWood) {
+        expect(contrastRatio(tokens[token], board), token).toBeGreaterThanOrEqual(GRAPHIC_MINIMUM);
+      }
+      expect(contrastRatio(tokens['--fretboard-dim'], board)).toBeGreaterThanOrEqual(DIM_MINIMUM);
+      for (const inlay of svg.querySelectorAll('path.inlay')) {
+        const opacity = Number(inlay.getAttribute('fill-opacity'));
+        const block = over(tokens['--fretboard-inlay'], board, opacity);
+        expect(contrastRatio(tokens['--fretboard-string'], block)).toBeGreaterThanOrEqual(
+          GRAPHIC_MINIMUM,
+        );
+      }
+    }
+  });
+
+  it.each(BOARDS)('exports the %s board as on screen, two necks in one file', async (board) => {
+    const settings = defaultSettings();
+    settings.lastView = { root: 'A', scale: 'dorian' };
+    settings.neck.board = board;
+    await storage.write(SETTINGS_DOCUMENT, serializeSettings(settings));
+    render(App, { storage, harmonizer: cMajorHarmonizer, files });
+    await screen.findByRole('grid', { name: /^Fretboard/ });
+    await click('Add scale to sheet');
+    await click('Add scale to sheet');
+    await click(/^Sheet \(\d+\)$/);
+    await useTheme('default', 'light');
+    await click('Export sheet as SVG');
+    await click('Export sheet as HTML');
+    const tokens = BUILT_IN_THEMES[0].schemes.light!;
+    const [svgFile, htmlFile] = files.saved;
+    for (const file of [svgFile, htmlFile]) expectSelfContained(file.content);
+    for (const doc of [
+      parseSvg(svgFile.content),
+      new DOMParser().parseFromString(htmlFile.content, 'text/html'),
+    ]) {
+      const necks = [...doc.querySelectorAll('svg.fretboard')];
+      expect(necks).toHaveLength(2);
+      const ids = necks.flatMap((neck) =>
+        [...neck.querySelectorAll('linearGradient')].map((g) => g.id),
+      );
+      expect(new Set(ids).size).toBe(board === 'polished' ? 2 : 0);
+      for (const neck of necks) {
+        const style = (selector: string) =>
+          neck.querySelector(selector)?.getAttribute('style') ?? '';
+        const width = { polished: '3', clean: '1.25', classic: '2' }[board];
+        expect(style('.fret')).toContain(`stroke-width: ${width}`);
+        expect(style('.inlay')).toContain(`fill: ${tokens['--fretboard-inlay']}`);
+        if (board !== 'polished') continue;
+        expect(neck.querySelector('.shading')!.getAttribute('fill')).toBe(
+          `url(#${neck.querySelector('linearGradient')!.id})`,
+        );
+        expect(style('.shine')).toBe('stop-opacity: 0.5');
+        expect(style('.shade')).toBe('stop-opacity: 0');
+        expect(style('.glint')).toMatch(/stroke: (#fff|rgb\(255, 255, 255\))/);
+        expect(style('.binding')).toContain(`stroke: ${tokens['--fretboard-nut']}`);
+        expect(style('.winding')).toContain('stroke-dasharray: 1 2');
+      }
+    }
+  });
+
   const looks = NOTE_COLORS.flatMap((noteColors) =>
     NOTE_SHAPES.flatMap((notes) =>
       OUTSIDE_STYLES.map((outside) => ({ noteColors, notes, outside })),
@@ -217,7 +307,7 @@ describe('sheet export', { timeout: 15_000 }, () => {
     async ({ noteColors, notes, outside }) => {
       const settings = defaultSettings();
       settings.lastView = { root: 'A', scale: 'dorian' };
-      settings.neck = { noteColors, notes, outside };
+      settings.neck = { noteColors, notes, outside, board: 'classic' };
       await storage.write(SETTINGS_DOCUMENT, serializeSettings(settings));
       render(App, { storage, harmonizer: cMajorHarmonizer, files });
       await screen.findByRole('grid', { name: /^Fretboard/ });

@@ -1,6 +1,7 @@
 <!-- Dev-only page for looking at the fretboard with sample data (app/dev/fretboard.html). -->
 <script lang="ts">
   import {
+    BOARDS,
     CLASSIC_LOOK,
     Fretboard,
     NOTE_COLORS,
@@ -26,6 +27,7 @@
     noteColors: choice('colors', NOTE_COLORS, CLASSIC_LOOK.noteColors),
     notes: choice('notes', NOTE_SHAPES, CLASSIC_LOOK.notes),
     outside: choice('outside', OUTSIDE_STYLES, CLASSIC_LOOK.outside),
+    board: choice('board', BOARDS, CLASSIC_LOOK.board),
   });
   let overlay = $state(query.has('overlay'));
   let labels = $state<LabelMode>((query.get('labels') as LabelMode | null) ?? 'names');
@@ -90,6 +92,12 @@
       Outside
       <select bind:value={look.outside}>
         {#each OUTSIDE_STYLES as value (value)}<option {value}>{value}</option>{/each}
+      </select>
+    </label>
+    <label>
+      Board
+      <select bind:value={look.board}>
+        {#each BOARDS as value (value)}<option {value}>{value}</option>{/each}
       </select>
     </label>
     <label><input type="checkbox" bind:checked={overlay} /> Am chord over the scale (dim)</label>

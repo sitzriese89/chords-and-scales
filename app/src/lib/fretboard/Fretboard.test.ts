@@ -1,7 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import Fretboard from './Fretboard.svelte';
-import { CLASSIC_LOOK, DEFAULT_LOOK, OUTSIDE_STYLES, OUTSIDE_TINT, type NeckLook } from './look';
+import {
+  BOARDS,
+  CLASSIC_LOOK,
+  DEFAULT_LOOK,
+  OUTSIDE_STYLES,
+  OUTSIDE_TINT,
+  type NeckLook,
+} from './look';
 import type { FretboardDot } from './types';
 
 const dots: FretboardDot[] = [
@@ -290,14 +297,14 @@ describe('Fretboard looks (ADR-61)', () => {
   });
 
   it('draws outside notes as rings in their colour, the root square', () => {
-    const container = draw({ ...DEFAULT_LOOK });
+    const container = draw({ ...DEFAULT_LOOK, board: 'classic' });
     expect(fill(dotEl(container, 4, 5))).toMatch(/^var\(--degree-10,/);
     expect(fill(dotEl(container, 2, 10))).toMatch(/^var\(--degree-0,/);
     expect(dotEl(container, 4, 5)).toHaveClass('rings');
     expect(shape(container, 4, 5).tagName).toBe('circle');
     expect(shape(container, 2, 10).tagName).toBe('rect');
     expect(dotEl(container, 4, 5).querySelector('text')).toBeNull();
-    // Hollow notes have no edge, filled ones do.
+    // Hollow notes have no edge on the classic board, filled ones do.
     expect(dotEl(container, 4, 5).querySelector('.edge')).toBeNull();
     expect(dotEl(container, 6, 8).querySelector('.edge')).not.toBeNull();
   });
@@ -337,7 +344,7 @@ describe('Fretboard looks (ADR-61)', () => {
 
   it('draws grey outside notes as before, whatever the rest', () => {
     const classic = draw();
-    const container = draw({ ...DEFAULT_LOOK, outside: 'grey' });
+    const container = draw({ ...DEFAULT_LOOK, outside: 'grey', board: 'classic' });
     for (const [string, fret] of [
       [4, 5],
       [2, 10],
@@ -401,5 +408,99 @@ describe('Fretboard looks (ADR-61)', () => {
   it('draws a narrower neck when asked', () => {
     const container = draw({}, { neckWidth: 700, frets: 12 });
     expect(viewBoxWidth(container)).toBeLessThan(800);
+  });
+
+  it('draws the classic board as before: inlay dots, nothing on the wood or the wires', () => {
+    for (const container of [draw(), draw({ ...DEFAULT_LOOK, board: 'classic' })]) {
+      expect(container.querySelectorAll('circle.inlay')).toHaveLength(12);
+      expect(container.querySelector('defs, .shading, .glint, .binding, .winding')).toBeNull();
+      expect(container.querySelector('.polished, .clean')).toBeNull();
+      expect(container.querySelector('.nut')!.hasAttribute('rx')).toBe(false);
+    }
+  });
+
+  it('draws the polished board: shaded, with blocks, glinting wires, edges and wound strings', () => {
+    for (const [strings, frets] of [
+      [4, 12],
+      [6, 24],
+      [9, 27],
+    ]) {
+      const container = draw({ board: 'polished' }, { strings, frets, capo: 2 });
+      const svg = container.querySelector('svg')!;
+      expect(svg).toHaveClass('polished');
+      const board = container.querySelector('.board')!;
+      const shading = container.querySelector('.shading')!;
+      // Over the board only: there is no wood under the open strings.
+      for (const name of ['x', 'y', 'width', 'height']) {
+        expect(num(shading, name)).toBe(num(board, name));
+      }
+      const id = container.querySelector('linearGradient')!.id;
+      expect(shading.getAttribute('fill')).toBe(`url(#${id})`);
+      const marked = frets === 12 ? 5 : frets === 24 ? 10 : 11;
+      expect(container.querySelectorAll('path.inlay')).toHaveLength(marked);
+      expect(container.querySelector('path.inlay[data-fret="12"]')).not.toBeNull();
+      expect(container.querySelectorAll('.glint')).toHaveLength(frets);
+      expect(container.querySelectorAll('.binding')).toHaveLength(2);
+      const wound = [...container.querySelectorAll('.winding')].map((w) => num(w, 'data-string'));
+      expect(Math.max(...wound)).toBe(strings);
+      expect(wound).toHaveLength(Math.ceil(strings / 2));
+      for (const s of wound) {
+        const string = container.querySelector(`.string[data-string="${s}"]`)!;
+        const winding = container.querySelector(`.winding[data-string="${s}"]`)!;
+        expect(num(winding, 'stroke-width')).toBeLessThan(num(string, 'stroke-width'));
+      }
+    }
+  });
+
+  it('gives every polished neck in the page its own gradient', () => {
+    const ids = [draw({ board: 'polished' }), draw({ board: 'polished' })].map(
+      (c) => c.querySelector('linearGradient')!.id,
+    );
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it('mirrors the blocks when left-handed and keeps the light where it is', () => {
+    const right = draw({ board: 'polished' });
+    const left = draw({ board: 'polished' }, { leftHanded: true });
+    const width = viewBoxWidth(right);
+    const block = (c: Element) =>
+      [
+        ...c
+          .querySelector('path.inlay[data-fret="3"]')!
+          .getAttribute('d')!
+          .matchAll(/[ML]([\d.]+)/g),
+      ].map((m) => Number(m[1]));
+    block(left).forEach((x, i) => expect(x).toBeCloseTo(width - block(right)[i], 1));
+    for (const container of [right, left]) {
+      const [wire, glint] = ['.fret', '.glint'].map((s) => num(container.querySelector(s)!, 'x1'));
+      expect(glint).toBeLessThan(wire);
+    }
+  });
+
+  it('draws the clean board: marked frets as columns, thinner strings', () => {
+    const container = draw({ board: 'clean' });
+    expect(container.querySelector('svg')).toHaveClass('clean');
+    expect(container.querySelector('defs, .shading, .glint, .binding, .winding')).toBeNull();
+    const columns = [...container.querySelectorAll('rect.inlay')];
+    expect(columns.map((c) => num(c, 'data-fret'))).toEqual([3, 5, 7, 9, 12, 15, 17, 19, 21, 24]);
+    const board = container.querySelector('.board')!;
+    for (const c of columns) expect(num(c, 'height')).toBe(num(board, 'height'));
+    const opacity = (fret: number) =>
+      num(container.querySelector(`rect.inlay[data-fret="${fret}"]`)!, 'fill-opacity');
+    expect(opacity(12)).toBeGreaterThan(opacity(9));
+    const string = (c: Element) =>
+      num(c.querySelector('.string[data-string="6"]')!, 'stroke-width');
+    expect(string(container)).toBeCloseTo(string(draw()) * 0.8, 6);
+  });
+
+  it('puts the wood behind every note on a polished or clean board', () => {
+    for (const board of BOARDS.filter((b) => b !== 'classic')) {
+      for (const outside of OUTSIDE_STYLES) {
+        const container = draw({ noteColors: 'degree', outside, board });
+        for (const note of container.querySelectorAll('g.dot')) {
+          expect(note.firstElementChild, `${board} ${outside}`).toHaveClass('edge');
+        }
+      }
+    }
   });
 });

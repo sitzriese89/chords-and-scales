@@ -1,7 +1,7 @@
 // The outline of each note on the neck and of the ring around a selected one, by look (ADR-61).
 // Pure geometry in the drawing's units, like `geometry.ts`.
-import { STRING_GAP, type FretboardLayout } from './geometry';
-import type { NeckLook } from './look';
+import { STRING_GAP, type FretboardLayout, type Inlay, type Span } from './geometry';
+import { isClassic, type NeckLook } from './look';
 import type { FretboardDot, FretPosition } from './types';
 
 export type Shape =
@@ -20,6 +20,14 @@ const RING_GAP = 2;
 const TILE_RING_GAP = 1;
 /** Width of the wood-coloured edge around a filled note. */
 const EDGE = 2;
+/** The half of a ring's outline that is outside its shape. */
+const RING_OUTLINE = 1.125;
+/** Space between a clean board's column and the wires beside it, so these stay on the wood. */
+const COLUMN_INSET = 2;
+/** A block inlay: its part of the fret space, of the board's height above it, and its slant. */
+const BLOCK_WIDTH = 0.5;
+const BLOCK_TOP = 0.2;
+const BLOCK_SLANT = 6;
 /** From a root tile's edge to its inner outline. */
 const INNER_INSET = 2.5;
 
@@ -95,9 +103,23 @@ function grow(shape: Shape, by: number): Shape {
   };
 }
 
-/** The thin edge behind a filled note. */
-export function edgeShape(shape: Shape): Shape {
-  return grow(shape, EDGE);
+/**
+ * The wood-coloured edge behind a note, a thin gap between it and what is behind it; `null` if it
+ * has none, as in the classic look. Filled notes have one in every other look. On a board that
+ * isn't flat wood every note has one, so a note's colour always meets the wood's (ADR-63).
+ */
+export function edgeShape(dot: FretboardDot, shape: Shape, look: NeckLook): Shape | null {
+  if (isClassic(look)) return null;
+  const flat = look.board === 'classic';
+  switch (dot.role === 'dim' ? look.outside : null) {
+    case 'rings':
+    case 'grey':
+      return flat ? null : grow(shape, RING_OUTLINE + EDGE);
+    case 'labels':
+      return flat ? shape : grow(shape, EDGE);
+    default:
+      return grow(shape, EDGE);
+  }
 }
 
 /** The outline inside a root tile. */
@@ -124,4 +146,27 @@ export function selectionShape(
     dot !== undefined && isSquare(dot, look),
     4,
   );
+}
+
+/** A marked fret's column on the clean board: its fret space between the wires. */
+export function inlayColumn(inlay: Inlay, layout: FretboardLayout): Span {
+  const { x, width } = layout.fretSpan(inlay.fret);
+  return { x: x + COLUMN_INSET, width: width - 2 * COLUMN_INSET };
+}
+
+/** A marked fret's block on the polished board, as a path; its long side is towards the nut. */
+export function inlayBlock(inlay: Inlay, layout: FretboardLayout): string {
+  const { width } = layout.fretSpan(inlay.fret);
+  const height = layout.boardBottom - layout.boardTop;
+  const half = (Math.sign(layout.nut.x - inlay.x) * width * BLOCK_WIDTH) / 2;
+  const [near, far] = [inlay.x + half, inlay.x - half];
+  const top = layout.boardTop + height * BLOCK_TOP;
+  const bottom = layout.boardBottom - height * BLOCK_TOP;
+  const corners = [
+    [near, top],
+    [far, top + BLOCK_SLANT],
+    [far, bottom - BLOCK_SLANT],
+    [near, bottom],
+  ];
+  return `M${corners.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L')}Z`;
 }
