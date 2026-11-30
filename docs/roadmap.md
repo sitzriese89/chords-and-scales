@@ -199,7 +199,7 @@ colours (ADR-61, chosen from mock-ups).
 | M10.2 Polished, clean and classic boards | [#122][122] | M10.1 | Done (#131) |
 | M10.3 Coloured scale legend and tab | [#123][123] | M10.1 | Done (#130) |
 | M10.4 Fingers for scale positions in the core | [#124][124] |  | Done (#128) |
-| M10.5 Marking the position: shape, ribbons, bracket, spotlight | [#125][125] | M10.1, M10.2 | Open |
+| M10.5 Marking the position: shape, ribbons, bracket, spotlight | [#125][125] | M10.1, M10.2 | Done (#134) |
 | M10.6 Finger lanes | [#126][126] | M10.4, M10.5 | Open |
 | M10.7 SVG and PNG exports hold a tab wider than the sheet (fix) | [#132][132] |  | Done (#133) |
 
