@@ -20,6 +20,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const ITEM_MARGIN = 16;
 /** Gap between stacked parts when the sheet has no layout. */
 const STACK_GAP = 8;
+/** How far a drawing may stick out of its box before the box grows: rounding in the layout. */
+const LAYOUT_SLACK = 1;
 /** Width of the sheet when it has no layout. */
 const STACK_WIDTH = 800;
 
@@ -265,6 +267,10 @@ class SvgWriter {
   private readonly origin: DOMRect | null;
   /** The right edge of everything drawn inside the root, for cropping an item. */
   right = 0;
+  /** The right edge of the drawings so far and the boxes grown for them (ADR-66). */
+  private drawn = 0;
+  /** The root's width with all of them in it. */
+  private rootWidth = 0;
   private readonly unique = { next: 0 };
 
   constructor(
@@ -284,13 +290,23 @@ class SvgWriter {
     return element;
   }
 
-  /** Where the browser put `element`, relative to the root; `null` without a layout. */
+  /**
+   * Where the browser put `element`, relative to the root, with everything around it scrolled
+   * back to its start; `null` without a layout.
+   */
   private measured(element: Element): Box | null {
     if (!this.origin) return null;
     const rect = element.getBoundingClientRect();
+    let scrolledX = 0;
+    let scrolledY = 0;
+    for (let e = element; e !== this.root && e.parentElement;) {
+      e = e.parentElement;
+      scrolledX += e.scrollLeft;
+      scrolledY += e.scrollTop;
+    }
     return {
-      x: rect.left - this.origin.left,
-      y: rect.top - this.origin.top,
+      x: rect.left - this.origin.left + scrolledX,
+      y: rect.top - this.origin.top + scrolledY,
       width: rect.width,
       height: rect.height,
     };
@@ -324,24 +340,28 @@ class SvgWriter {
     copy.setAttribute('height', round(box.height));
     into.append(copy);
     this.right = Math.max(this.right, box.x + box.width);
+    this.drawn = Math.max(this.drawn, box.x + box.width);
     return box.height;
   }
 
-  /** An HTML element: its background and border, its text, its children. Returns its height. */
+  /**
+   * An HTML element: its background and border, its text, its children. A box that scrolls on
+   * screen grows to hold its drawing (ADR-66). Returns its height.
+   */
   html(original: Element, parent: ResolvedStyle, at: Box, into: Element): number {
     const style = this.resolver.resolve(original, parent);
     if (hidden(style)) return 0;
     const own = style.own;
     const group = this.element('g');
     into.append(group);
-    const [padTop, , padBottom, padLeft] = sides(own, 'padding');
+    const [padTop, padRight, padBottom, padLeft] = sides(own, 'padding');
     const line = border(own);
     const measured = this.measured(original);
     const box: Box = measured ?? { ...at, height: 0 };
     const inner: Box = {
       x: box.x + padLeft + line.width,
       y: box.y + padTop + line.width,
-      width: box.width - padLeft - sides(own, 'padding')[1] - 2 * line.width,
+      width: box.width - padLeft - padRight - 2 * line.width,
       height: 0,
     };
 
@@ -350,6 +370,8 @@ class SvgWriter {
       (child) => child.localName !== 'style' && child.localName !== 'script',
     );
     let cursor = inner.y;
+    const drawnBefore = this.drawn;
+    this.drawn = 0;
     if (children.length > 0) {
       for (const child of children) {
         const at: Box = { x: inner.x, y: cursor, width: inner.width, height: 0 };
@@ -386,6 +408,12 @@ class SvgWriter {
       }
     }
     if (!measured) box.height = cursor - box.y + padBottom + line.width;
+    if (this.drawn > inner.x + inner.width + LAYOUT_SLACK) {
+      box.width = this.drawn + padRight + line.width - box.x;
+      this.drawn = box.x + box.width;
+    }
+    this.drawn = Math.max(this.drawn, drawnBefore);
+    if (original === this.root) this.rootWidth = box.width;
 
     // Background and border go under the content, so they are drawn first.
     const fill = background(own);
@@ -436,11 +464,11 @@ class SvgWriter {
     return `<?xml version="1.0" encoding="UTF-8"?>\n${xml}\n`;
   }
 
-  /** The root's size: as laid out, or `height` when stacked. */
+  /** The root's size: as laid out, or `height` when stacked; as wide as its drawings need. */
   size(height: number): { width: number; height: number } {
     return this.origin
-      ? { width: this.origin.width, height: this.origin.height }
-      : { width: STACK_WIDTH, height };
+      ? { width: Math.max(this.origin.width, this.rootWidth), height: this.origin.height }
+      : { width: Math.max(STACK_WIDTH, this.rootWidth), height };
   }
 }
 

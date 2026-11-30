@@ -778,7 +778,8 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
     the screen. Every colour and font is written into the file as a literal value on each
     element (no stylesheet, `var()` or class it depends on), so the file keeps its colours in
     a browser, Inkscape or another viewer. A drawing's gradients are in the file too, under
-    ids of their own (ADR-63).
+    ids of their own (ADR-63). A tab wider than the sheet, which scrolls on screen, is whole in
+    an SVG or PNG: its box and the paper grow to hold it (ADR-66).
   - The SVG is one valid SVG document: the sheet's title, then each item's caption and drawing
     where they are on screen; an item's SVG is its caption and drawing on the sheet's paper
     colour. The HTML is one page with the sheet, its drawings as inline SVG and no scripts,

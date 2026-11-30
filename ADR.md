@@ -2747,3 +2747,25 @@ grey rings at 1.14:1), and how keyboard focus, in the mark's colour, stays visib
 - In the settings' preview the mark ends at the preview's last fret, while its label gives the
   whole range. The dialog is wider (40rem), so the five marks fit in one row.
 - A user theme's contrast on the tint and under the veil isn't checked.
+
+## ADR-66: An SVG or PNG export grows to hold a tab wider than the sheet
+
+**Context.** On screen a tab wider than the sheet scrolls in its box. The SVG export (ADR-44)
+places everything where the browser laid it out, so the box and the paper had the width on
+screen and the tab its full width: it ran out of both, and off to the left when it was scrolled
+before exporting. PNG is drawn from the SVG (ADR-45). The HTML export scrolls and print scales
+drawings to the page, so neither is affected.
+
+**Decision.**
+- **The box grows** to the drawing plus its own padding and border, and so does every box around
+  it, up to the sheet's paper. The drawing keeps its size, and everything else its place.
+- **Positions are those of an unscrolled sheet:** the offsets of scrolled boxes are added back.
+- A drawing within one pixel of fitting changes nothing, so a sheet that fits is exported as
+  before.
+- Rejected: scaling the tab down to its box, as print does (how large it is in the file would
+  depend on the window's width, and a long tab in a narrow window would be unreadable); laying
+  the sheet out again at a fixed width for exports (an export looks like the screen, ADR-44).
+
+**Consequences.**
+- Amends ADR-44: the file can be wider than the sheet on screen. Necks keep the width they have
+  on screen, so they end before a wide tab does.
