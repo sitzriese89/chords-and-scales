@@ -28,6 +28,7 @@
     type Printer,
     type Rasterize,
   } from '../export';
+  import ScaleLegend from '../explorer/ScaleLegend.svelte';
   import { Fretboard } from '../fretboard';
   import { EmptyState } from '../panels';
   import { getSettings } from '../settings';
@@ -303,6 +304,11 @@
               {#if view.kind !== 'missing'}
                 <span class="caption">{view.caption}</span>
               {/if}
+              {#if (view.kind === 'fretboard' || view.kind === 'tab') && view.legend}
+                <div class="scale-notes">
+                  <ScaleLegend {...view.legend} />
+                </div>
+              {/if}
             </figcaption>
             {#if view.kind === 'fretboard'}
               <Fretboard
@@ -319,6 +325,7 @@
                 strings={view.strings}
                 notes={view.notes}
                 capo={view.capo}
+                colors={view.look?.noteColors}
                 ariaLabel="Sheet tab: {view.title}"
               />
             {:else if view.kind === 'diagram'}
@@ -484,6 +491,11 @@
   figcaption .caption {
     color: var(--text-muted);
     font-size: 0.875rem;
+  }
+
+  /* On a line of its own, under the title. */
+  .scale-notes {
+    flex-basis: 100%;
   }
 
   .missing {

@@ -369,6 +369,45 @@ notes = ["E1", "A1", "D2"]
     expect(dots().some((d) => d.role === 'dim')).toBe(false);
   });
 
+  it('colours the legend and the tab like the neck, or not at all (ADR-61)', async () => {
+    const start = async (noteColors: Settings['neck']['noteColors']) => {
+      await storage.write(
+        SETTINGS_DOCUMENT,
+        settingsWith((s) => {
+          s.lastView = { root: 'G', scale: 'major' };
+          s.neck.noteColors = noteColors;
+        }),
+      );
+      await startApp(storage);
+      return screen.getByRole('list', { name: 'Notes of G Major' });
+    };
+    const tab = () => document.querySelector('svg.tab-drawing')!;
+
+    const legend = await start('degree');
+    expect(legend).toHaveClass('chips');
+    // Each note has one colour: on the neck, in the legend and in the tab.
+    const fills = new Map(
+      [...legend.querySelectorAll<HTMLElement>('.name')].map((name) => [
+        name.textContent,
+        name.style.background,
+      ]),
+    );
+    expect(fills.get('G')).toBe('var(--degree-0)');
+    expect(fills.get('F♯')).toBe('var(--degree-11)');
+    const label = new Map(dots().map((d) => [`${d.string}:${d.fret}`, d.label]));
+    const marks = [...tab().querySelectorAll<SVGGElement>('g.note')];
+    expect(marks).toHaveLength(18);
+    for (const g of marks) {
+      const name = label.get(`${g.dataset.string}:${g.dataset.fret}`)!;
+      expect(g.querySelector<SVGElement>('.mark')!.style.fill).toBe(fills.get(name));
+    }
+    cleanup();
+
+    expect(await start('plain')).not.toHaveClass('chips');
+    expect(tab().querySelector('.mark')).toBeNull();
+    expect(tab().querySelectorAll('.knockout')).toHaveLength(18);
+  });
+
   it('switches pattern, system and direction, and keeps them after a restart', async () => {
     await storage.write(
       SETTINGS_DOCUMENT,

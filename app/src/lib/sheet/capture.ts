@@ -20,7 +20,7 @@ function viewOf(settings: SheetSettings): SheetSettings {
   return view;
 }
 
-/** The same, with the look the neck is drawn in (ADR-61). */
+/** The same, with the look the neck and the tab are drawn in (ADR-61, ADR-64). */
 function neckViewOf(settings: SheetSettings): SheetSettings {
   const view = viewOf(settings);
   return settings.neck ? { ...view, neck: { ...settings.neck } } : view;
@@ -38,7 +38,7 @@ export function scaleItem(settings: SheetSettings): ItemOf<'scale'> {
  * the stored one when that doesn't fit (ADR-25); the item keeps the one that was on screen.
  */
 export function tabItem(settings: SheetSettings, pattern: number | null): ItemOf<'tab'> {
-  const view = viewOf(settings);
+  const view = neckViewOf(settings);
   if (pattern !== null) view.tab.pattern = pattern;
   return { kind: 'tab', view };
 }

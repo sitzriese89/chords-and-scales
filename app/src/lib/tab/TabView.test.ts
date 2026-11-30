@@ -39,6 +39,7 @@ function gMajorPattern1(direction: 'ascending' | 'descending' | 'both') {
       string: p.string,
       fret: p.fret,
       root: p.degree === 0,
+      degree: p.degree,
     })),
   };
 }
@@ -151,6 +152,53 @@ describe('TabView', () => {
       'String 5, open',
       'String 6, fret 3, root',
     ]);
+  });
+
+  it("puts the numbers on their note's degree colour, the root's mark square", () => {
+    const { container } = render(TabView, { ...gMajorPattern1('ascending'), colors: 'degree' });
+    const notes = [...container.querySelectorAll<SVGGElement>('g.note')];
+    expect(notes).toHaveLength(18);
+    expect(container.querySelectorAll('.knockout')).toHaveLength(0);
+    const marks = notes.map((g) => g.querySelector<SVGRectElement>('rect.mark')!);
+    // G A B, C D E, F♯ G A, …: semitones above G.
+    const degrees = [0, 2, 4, 5, 7, 9, 11];
+    marks.forEach((mark, i) => {
+      expect(mark.style.fill).toBe(`var(--degree-${degrees[i % 7]})`);
+      const round = Number(mark.getAttribute('rx')) === Number(mark.getAttribute('height')) / 2;
+      expect(round).toBe(!notes[i].classList.contains('root'));
+    });
+    // The same numbers and the same list for screen readers as in plain colours.
+    const numbers = drawn(container);
+    const spoken = container.querySelector('ol')!.textContent;
+    const plain = render(TabView, gMajorPattern1('ascending'));
+    expect(drawn(plain.container)).toEqual(numbers);
+    expect(plain.container.querySelector('ol')!.textContent).toBe(spoken);
+    expect(plain.container.querySelectorAll('.mark')).toHaveLength(0);
+    expect(plain.container.querySelectorAll('.knockout')).toHaveLength(18);
+  });
+
+  it('keeps every mark apart from its neighbours and inside the drawing', () => {
+    const { container } = render(TabView, {
+      strings: tabStrings(getTuning('guitar-9-standard')!, 'sharps'),
+      notes: Array.from({ length: 9 }, (_, i) => ({ string: i + 1, fret: 24, degree: i })),
+      colors: 'degree',
+    });
+    const [, , width, height] = container
+      .querySelector('svg')!
+      .getAttribute('viewBox')!
+      .split(' ')
+      .map(Number);
+    const n = (mark: Element, name: string) => Number(mark.getAttribute(name));
+    const marks = [...container.querySelectorAll('.mark')];
+    expect(marks).toHaveLength(9);
+    marks.forEach((mark, i) => {
+      expect(n(mark, 'y')).toBeGreaterThanOrEqual(0);
+      expect(n(mark, 'y') + n(mark, 'height')).toBeLessThanOrEqual(height);
+      expect(n(mark, 'x') + n(mark, 'width')).toBeLessThanOrEqual(width);
+      if (i === 0) return;
+      expect(n(mark, 'x')).toBeGreaterThan(n(marks[i - 1], 'x') + n(mark, 'width'));
+      expect(n(mark, 'y')).toBeGreaterThan(n(marks[i - 1], 'y') + n(mark, 'height'));
+    });
   });
 
   it('draws its own frame unless a card already frames it', () => {

@@ -9,9 +9,14 @@
   - Tab is read left to right for every player, so it is not mirrored when left-handed.
   - The root's numbers are bold and in the root colour (`--fretboard-root`); weight, not only
     colour, sets them apart. Lines and numbers use the theme tokens (ADR-11).
-  - Screen readers get the notes as a list ("String 6, fret 3, root") under the drawing.
+  - With `colors="degree"` the numbers sit on their note's degree colour instead (`--degree-<n>`,
+    ADR-61), the root's mark square and the others round, with labels in
+    `--fretboard-dot-text`, so a note is recognised from the neck.
+  - Screen readers get the notes as a list ("String 6, fret 3, root") under the drawing,
+    whatever the colours.
 -->
 <script lang="ts">
+  import type { NeckLook } from '../fretboard/look';
   import type { TabString } from './position';
 
   interface TabNote {
@@ -19,6 +24,8 @@
     fret: number;
     /** Draw as the root. */
     root?: boolean;
+    /** Semitones above the root (0–11), from the core: its colour when coloured by degree. */
+    degree?: number;
   }
 
   interface Props {
@@ -28,18 +35,29 @@
     notes: TabNote[];
     /** Capo fret; 0 = no capo. */
     capo?: number;
+    /** Numbers on their degree's colour, or plain numbers (ADR-61). */
+    colors?: NeckLook['noteColors'];
     /** Accessible name of the tab. */
     ariaLabel?: string;
     /** Draw a frame around the tab; off where a card already frames it (ADR-56). */
     framed?: boolean;
   }
 
-  let { strings, notes, capo = 0, ariaLabel = 'Tab', framed = true }: Props = $props();
+  let {
+    strings,
+    notes,
+    capo = 0,
+    colors = 'plain',
+    ariaLabel = 'Tab',
+    framed = true,
+  }: Props = $props();
 
   const LINE_GAP = 22;
   const COLUMN = 30;
   const LABEL_WIDTH = 34;
   const PAD = 14;
+  const MARK_WIDTH = 23;
+  const MARK_HEIGHT = 18;
   const TOP = 14;
 
   const rowY = (index: number) => TOP + index * LINE_GAP;
@@ -92,13 +110,25 @@
         data-fret={note.fret}
         data-column={note.index}
       >
-        <rect
-          class="knockout"
-          x={columnX(note.index) - COLUMN / 2 + 3}
-          y={rowY(note.row) - 8}
-          width={COLUMN - 6}
-          height="16"
-        />
+        {#if colors === 'degree' && note.degree !== undefined}
+          <rect
+            class="mark"
+            x={columnX(note.index) - MARK_WIDTH / 2}
+            y={rowY(note.row) - MARK_HEIGHT / 2}
+            width={MARK_WIDTH}
+            height={MARK_HEIGHT}
+            rx={note.root ? 3 : MARK_HEIGHT / 2}
+            style:fill="var(--degree-{note.degree})"
+          />
+        {:else}
+          <rect
+            class="knockout"
+            x={columnX(note.index) - COLUMN / 2 + 3}
+            y={rowY(note.row) - 8}
+            width={COLUMN - 6}
+            height="16"
+          />
+        {/if}
         <text class="fret" x={columnX(note.index)} y={rowY(note.row)}>{note.fret}</text>
       </g>
     {/each}
@@ -165,6 +195,13 @@
 
   .root .fret {
     fill: var(--fretboard-root);
+    font-weight: 700;
+  }
+
+  /* --fretboard-dot-text is readable on every --degree-* colour, the root's included. */
+  .mark + .fret {
+    fill: var(--fretboard-dot-text);
+    font-size: 12px;
     font-weight: 700;
   }
 
