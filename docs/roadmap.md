@@ -31,8 +31,8 @@ each PR names its issue with `Fixes #n`.
 8. **M7**, the Scales page layout (M7.1).
 9. **M8**, the UI style pass (M8.1 and M8.2, then M8.3 and M8.4).
 10. **M9**, Chords page polish (M9.1 and M9.2, then M9.3).
-11. **M10**, fretboard looks (M10.1 and M10.4, then M10.2 and M10.3, then M10.5, then M10.6). **Now**
-12. Next scope: not planned yet. New items get a row and an issue before work starts.
+11. **M10**, fretboard looks (M10.1 and M10.4, then M10.2 and M10.3, then M10.5, then M10.6).
+12. Next scope: not planned yet. New items get a row and an issue before work starts. **Now**
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
 of issues that don't touch the same files (`implement` skill). Suggested waves from the
@@ -205,7 +205,8 @@ colours (ADR-61, chosen from mock-ups).
 
 Suggested waves: (1) M10.1, M10.4 → (2) M10.2, M10.3 → (3) M10.5 → (4) M10.6. M10.1, M10.2,
 M10.5 and M10.6 all change `Fretboard.svelte` and the settings schema, so they run one after
-another; M10.4 is core only and M10.3 stays in the legend and the tab.
+another; M10.4 is core only and M10.3 stays in the legend and the tab. M10.7, an export fix, is
+independent.
 
 ## Release gates
 
