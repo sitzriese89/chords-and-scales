@@ -26,10 +26,13 @@
     if (dialog?.open) dialog.close();
   }
 
-  /** Whatever closed it (✕, Escape, the backdrop, the browser), focus returns to ⚙. */
+  /**
+   * Whatever closed it (✕, Escape, the backdrop, the browser), focus returns to ⚙. The event is
+   * queued, so the dialog can be open again by the time it arrives.
+   */
   function onclose() {
-    shown = false;
-    opener?.focus();
+    shown = dialog?.open ?? false;
+    if (!shown) opener?.focus();
   }
 
   // Handled here as well as by the browser, so Escape closes it the same way everywhere.
@@ -81,7 +84,7 @@
 
 <style>
   .settings-dialog {
-    width: min(34rem, calc(100vw - 2rem));
+    width: min(40rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     padding: 0;
     color: var(--text);

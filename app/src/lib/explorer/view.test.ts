@@ -74,6 +74,26 @@ describe('explorer view model', () => {
     expect(explorerView(settings).dots.some((d) => d.role === 'dim')).toBe(false);
   });
 
+  it('marks the tab position unless nothing is highlighted around it (ADR-65)', () => {
+    const settings = defaultSettings();
+    settings.lastView = { root: 'G', scale: 'major' };
+    settings.tab = { ...settings.tab, system: 'window', windowStart: 2, windowSpan: 4 };
+    const view = explorerView(settings);
+    expect(view.mark).toMatchObject({ label: 'Frets 2–5' });
+    // Its notes are the ones that aren't dimmed.
+    const notes = view.mark!.strings.flatMap((run) => run.notes.map((f) => `${run.string}:${f}`));
+    const lit = view.dots.filter((d) => d.role !== 'dim').map(positionKey);
+    expect(notes.sort()).toEqual(lit.sort());
+
+    const chord = { root: 'G', chordId: 'major', bass: undefined };
+    expect(explorerView(settings, { ...chord, fromScale: true }).mark).toBeNull();
+    expect(explorerView(settings, { ...chord, fromScale: false }).mark).toBeNull();
+    settings.tab.highlight = false;
+    expect(explorerView(settings).mark).toBeNull();
+    settings.tab = { ...settings.tab, highlight: true, windowStart: 26 };
+    expect(explorerView(settings).mark).toBeNull();
+  });
+
   it('dims nothing when the position is empty', () => {
     const settings = defaultSettings();
     settings.tab = { ...settings.tab, system: 'window', windowStart: 26, windowSpan: 2 };

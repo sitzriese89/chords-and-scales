@@ -4,7 +4,7 @@
   the neck's look, each a setting saved at once, and a small live preview, because the dialog
   covers the page. The preview is the first frets of the current neck with the current scale. It
   always marks the position (even with "Highlight on the neck" off), so every choice shows; if
-  the position is further up the neck, nothing is dimmed.
+  the position is further up the neck, nothing is dimmed or marked.
 -->
 <script lang="ts">
   import { explorerView } from '../explorer/view';
@@ -66,6 +66,17 @@
         { value: 'classic', text: 'Classic' },
       ],
     },
+    {
+      key: 'position',
+      legend: 'Position',
+      options: [
+        { value: 'shape', text: 'Shape' },
+        { value: 'ribbons', text: 'Ribbons' },
+        { value: 'bracket', text: 'Bracket' },
+        { value: 'spotlight', text: 'Spotlight' },
+        { value: 'none', text: 'None' },
+      ],
+    },
   ];
 
   /** Frets of the preview, and more if the capo would leave few of them. */
@@ -103,6 +114,7 @@
           dots={shown.dots}
           leftHanded={settings.current.leftHanded}
           look={settings.current.neck}
+          mark={shown.mark}
           neckWidth={PREVIEW_NECK_WIDTH}
           ariaLabel="Preview"
         />
@@ -151,7 +163,7 @@
     margin-right: 0;
   }
 
-  @media (max-width: 30rem) {
+  @media (max-width: 40rem) {
     fieldset.segmented > legend {
       float: none;
       width: auto;

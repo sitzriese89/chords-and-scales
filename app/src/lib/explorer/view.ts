@@ -5,10 +5,11 @@
  */
 import { chordSymbol } from '../chords/display';
 import { chordOverlay, type ChordOnNeck } from '../chords/overlay';
-import type { FretboardDot } from '../fretboard';
+import type { FretboardDot, MarkedPosition } from '../fretboard';
 import { instrumentTuning } from '../instrument/tuning';
 import { DEFAULT_SETTINGS, type Settings } from '../settings';
 import {
+  markedPosition,
   playingOrder,
   tabPosition,
   tabStrings,
@@ -42,6 +43,11 @@ export interface ExplorerView {
    * position are dimmed (ADR-25).
    */
   dots: FretboardDot[];
+  /**
+   * The tab's position as the neck marks it (ADR-65); `null` when nothing is dimmed around it:
+   * highlighting off, an empty position, or a chord on the neck.
+   */
+  mark: MarkedPosition | null;
   /**
    * The chord shown on the neck, if one was passed (a sheet's chord item, ADR-43): its name,
    * and whether the scale is drawn dimmed behind it.
@@ -177,6 +183,7 @@ export function explorerView(settings: ViewSettings, chord?: ChordOnNeck | null)
     role: dim && !inPosition.has(key(p)) ? 'dim' : p.degree === 0 ? 'root' : 'tone',
     degree: p.degree,
   }));
+  let mark = dim ? markedPosition(position, { tuning, frets, capo, tab: settings.tab }) : null;
   let pitched = positions;
   let chordInfo: ExplorerView['chord'] = null;
   const definition = chord ? getChord(chord.chordId) : undefined;
@@ -190,6 +197,7 @@ export function explorerView(settings: ViewSettings, chord?: ChordOnNeck | null)
       scale: chord.fromScale ? notes : null,
     });
     dots = overlay.dots;
+    mark = null;
     pitched = overlay.positions;
     chordInfo = {
       name: chordSymbol(chord.root, definition, settings.chordSymbols, chord.bass),
@@ -214,6 +222,7 @@ export function explorerView(settings: ViewSettings, chord?: ChordOnNeck | null)
     frets,
     capo,
     dots,
+    mark,
     chord: chordInfo,
     position,
     tabStrings: tabStrings(tuning, settings.accidentals),

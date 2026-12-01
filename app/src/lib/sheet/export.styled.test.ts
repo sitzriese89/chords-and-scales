@@ -8,8 +8,8 @@ import App from '../../App.svelte';
 import { chordPicker, goTo } from '../../test-shell';
 import { cMajorHarmonizer } from '../chords/fixture-harmonizer';
 import { PNG_SIGNATURE, type Printer } from '../export';
-import { BOARDS, NOTE_COLORS, NOTE_SHAPES, OUTSIDE_STYLES } from '../fretboard';
-import { OUTSIDE_TINT } from '../fretboard/look';
+import { BOARDS, NOTE_COLORS, NOTE_SHAPES, OUTSIDE_STYLES, POSITION_MARKS } from '../fretboard';
+import { MARK_TINT, OUTSIDE_TINT, RIBBON_OPACITY, VEIL_OPACITY } from '../fretboard/look';
 import { defaultSettings, SETTINGS_DOCUMENT, serializeSettings } from '../settings';
 import { BrowserStorage, type SaveRequest, type UserFiles } from '../storage';
 import { over } from '../../test-color';
@@ -296,6 +296,102 @@ describe('sheet export', { timeout: 15_000 }, () => {
     }
   });
 
+  const marked = [BUILT_IN_THEMES[0], BUILT_IN_THEMES.find((t) => t.id === 'print')!].flatMap(
+    (theme) =>
+      schemesOf(theme).flatMap((scheme) =>
+        POSITION_MARKS.map((position) => [theme, scheme, position] as const),
+      ),
+  );
+
+  it.each(marked)(
+    'exports the marked position as on screen: $0.name theme, $1, $2',
+    async (theme, scheme, position) => {
+      const settings = defaultSettings();
+      settings.lastView = { root: 'A', scale: 'dorian' };
+      settings.neck.position = position;
+      await storage.write(SETTINGS_DOCUMENT, serializeSettings(settings));
+      render(App, { storage, harmonizer: cMajorHarmonizer, files });
+      await screen.findByRole('grid', { name: /^Fretboard/ });
+      await click('Add scale to sheet');
+      await click('Add scale to sheet');
+      await click(/^Sheet \(\d+\)$/);
+      await useTheme(theme.id, scheme);
+      await click('Export sheet as SVG');
+      await click('Export sheet as HTML');
+      const tokens = theme.schemes[scheme]!;
+
+      const [svgFile, htmlFile] = files.saved;
+      for (const file of [svgFile, htmlFile]) expectSelfContained(file.content);
+      for (const doc of [
+        parseSvg(svgFile.content),
+        new DOMParser().parseFromString(htmlFile.content, 'text/html'),
+      ]) {
+        const necks = [...doc.querySelectorAll('svg.fretboard')];
+        expect(necks).toHaveLength(2);
+        const ids = necks.flatMap((neck) =>
+          [...neck.querySelectorAll('linearGradient')].map((g) => g.id),
+        );
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const neck of necks) {
+          const style = (selector: string) =>
+            neck.querySelector(selector)?.getAttribute('style') ?? '';
+          // Only for the keyboard.
+          expect(neck.querySelector('.focus-ring')).toBeNull();
+          if (position === 'none') {
+            expect(
+              neck.querySelector('.bracket, .mark-tint, .mark-outline, .veil, .ribbons, .in-range'),
+            ).toBeNull();
+            continue;
+          }
+          expect(style('.bracket path')).toContain(`stroke: ${tokens['--fretboard-focus']}`);
+          expect(style('.bracket path')).toContain('fill: none');
+          expect(style('.bracket rect')).toContain(`fill: ${tokens['--accent']}`);
+          expect(style('.bracket text')).toContain(`fill: ${tokens['--accent-text']}`);
+          expect(style('.bracket text')).toContain('text-anchor: middle');
+          expect(neck.querySelector('.bracket text')!.textContent).toMatch(/^Pattern 1, frets 5–/);
+          expect(style('.in-range')).toContain('font-weight: 800');
+          if (position === 'shape') {
+            expect(style('.mark-tint')).toContain(`fill: ${tokens['--fretboard-focus']}`);
+            expect(neck.querySelector('.mark-tint')!.getAttribute('fill-opacity')).toBe(
+              String(MARK_TINT),
+            );
+          }
+          if (position === 'shape' || position === 'spotlight') {
+            expect(style('.mark-outline')).toContain(`stroke: ${tokens['--fretboard-focus']}`);
+            expect(style('.mark-outline')).toContain('fill: none');
+          }
+          if (position === 'spotlight') {
+            // The sheet's paper is behind the neck, not a card.
+            const veil = neck.querySelector('.veil')!;
+            expect(style('.veil')).toContain(`fill: ${tokens['--surface']}`);
+            expect(veil.getAttribute('fill-opacity')).toBe(String(VEIL_OPACITY));
+            expect(veil.getAttribute('fill-rule')).toBe('evenodd');
+          }
+          if (position === 'ribbons') {
+            const ribbons = [...neck.querySelectorAll('.ribbon')];
+            expect(ribbons).toHaveLength(6);
+            for (const ribbon of ribbons) {
+              const id = /^url\(#(ref-\d+)\)$/.exec(ribbon.getAttribute('stroke')!)![1];
+              const stops = [...neck.querySelectorAll(`[id="${id}"] stop`)];
+              expect(stops).toHaveLength(3);
+              for (const stop of stops) {
+                expect(stop.getAttribute('style')).toMatch(/^stop-color: #[0-9a-f]{6}$/);
+              }
+              expect(ribbon.getAttribute('stroke-opacity')).toBe(String(RIBBON_OPACITY));
+              expect(ribbon.getAttribute('style')).toContain('stroke-linecap: round');
+            }
+            // The lowest string's pattern starts on the root.
+            const id = ribbons[5].getAttribute('stroke')!.slice(5, -1);
+            expect(neck.querySelector(`[id="${id}"] stop`)!.getAttribute('style')).toBe(
+              `stop-color: ${tokens['--degree-0']}`,
+            );
+            expect(style('.ribbon-wood')).toContain(`stroke: ${tokens['--fretboard-wood']}`);
+          }
+        }
+      }
+    },
+  );
+
   const looks = NOTE_COLORS.flatMap((noteColors) =>
     NOTE_SHAPES.flatMap((notes) =>
       OUTSIDE_STYLES.map((outside) => ({ noteColors, notes, outside })),
@@ -307,7 +403,7 @@ describe('sheet export', { timeout: 15_000 }, () => {
     async ({ noteColors, notes, outside }) => {
       const settings = defaultSettings();
       settings.lastView = { root: 'A', scale: 'dorian' };
-      settings.neck = { noteColors, notes, outside, board: 'classic' };
+      settings.neck = { noteColors, notes, outside, board: 'classic', position: 'none' };
       await storage.write(SETTINGS_DOCUMENT, serializeSettings(settings));
       render(App, { storage, harmonizer: cMajorHarmonizer, files });
       await screen.findByRole('grid', { name: /^Fretboard/ });

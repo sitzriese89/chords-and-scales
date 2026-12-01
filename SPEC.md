@@ -336,9 +336,20 @@ intervals = ["1", "b3", "b5", "b7"]
     columns) or *Classic* (`classic`, flat, with inlay dots). The shading lightens the wood in a
     light scheme and darkens it in a dark one, so it lowers no contrast; a white or black wood
     stays as it is.
-  - Filled notes have a thin edge in the colour of the wood; on a polished or clean board every
-    note does. *Plain*, *Dots*, *Grey* and *Classic* together are the **classic look**, without
-    that edge, as necks were drawn before looks.
+  - **Position** (`position`, ADR-65), how the tab position (§5.2) is marked: *Shape* (`shape`, a
+    stepped, rounded outline around it with a light tint), *Ribbons* (`ribbons`, on each string a
+    band from the first note to the last that blends between their colours), *Bracket*
+    (`bracket`), *Spotlight* (`spotlight`, the outline, and a veil over the rest of the neck) or
+    *None* (`none`). All but None have a bracket above the neck with a label ("Pattern 1, frets
+    5–10", "Frets 5–8"), and the fret numbers in its range are bold, also on frets without an
+    inlay. A pattern is marked from each string's first to its last note; a fret window on every
+    string, between the capo and the last fret. Strings without notes, and neighbours that share
+    no fret, split the outline. Nothing is marked when the position is empty, when "Highlight on
+    the neck" is off, or on a neck without a tab position (a chord on the sheet, the editors); the
+    neck then has no room for a bracket either.
+  - Filled notes have a thin edge in the colour of the wood; on a polished or clean board, and
+    when a position is marked, every note does. *Plain*, *Dots*, *Grey*, *Classic* and *None*
+    together are the **classic look**, without that edge, as necks were drawn before looks.
   - The spoken names and the keyboard don't depend on the look; the ring around a selected note
     takes its shape.
 - **Interaction:** click a position, or use the keyboard: Tab reaches the
@@ -474,8 +485,8 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
   back down (the top note once). Patterns that don't fit are named in a note; a stored pattern
   that doesn't fit shows the first one that does.
 - The position's notes are highlighted on the fretboard: the scale's other notes are dimmed.
-  "Highlight on the neck" turns that off. An empty position (no pattern fits, empty window)
-  dims nothing.
+  The position is marked as the look says (§5.1). "Highlight on the neck" turns both off. An
+  empty position (no pattern fits, empty window) dims and marks nothing.
 - Fret numbers are absolute, also with a capo; the tab then says "Capo 3 (fret numbers are
   absolute)". Tab is notation and is never mirrored; the left-handed setting mirrors only the
   neck.

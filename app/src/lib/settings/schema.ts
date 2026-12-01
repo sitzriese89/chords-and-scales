@@ -27,6 +27,7 @@ import {
   NOTE_COLORS,
   NOTE_SHAPES,
   OUTSIDE_STYLES,
+  POSITION_MARKS,
   type NeckLook,
 } from '../fretboard/look';
 
@@ -342,6 +343,7 @@ export function readNeckLook(table: TableReader, fallback: NeckLook): NeckLook {
     notes: table.oneOf('notes', NOTE_SHAPES, fallback.notes),
     outside: table.oneOf('outside', OUTSIDE_STYLES, fallback.outside),
     board: table.oneOf('board', BOARDS, fallback.board),
+    position: table.oneOf('position', POSITION_MARKS, fallback.position),
   };
 }
 
@@ -352,6 +354,7 @@ export function neckLookDoc(look: NeckLook): Doc {
     notes: look.notes,
     outside: look.outside,
     board: look.board,
+    position: look.position,
   };
 }
 

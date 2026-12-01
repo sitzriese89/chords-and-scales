@@ -29,7 +29,13 @@ const custom: Settings = {
   },
   audio: { volume: 35, muted: true },
   voicings: { maxSpan: 6, openStrings: false, mutedStrings: false, inversions: true, startFret: 9 },
-  neck: { noteColors: 'plain', notes: 'tiles', outside: 'labels', board: 'clean' },
+  neck: {
+    noteColors: 'plain',
+    notes: 'tiles',
+    outside: 'labels',
+    board: 'clean',
+    position: 'ribbons',
+  },
 };
 
 function parsed(text: string) {
@@ -89,7 +95,13 @@ describe('serializeSettings', () => {
         inversions: true,
         start_fret: 9,
       },
-      neck: { note_colors: 'plain', notes: 'tiles', outside: 'labels', board: 'clean' },
+      neck: {
+        note_colors: 'plain',
+        notes: 'tiles',
+        outside: 'labels',
+        board: 'clean',
+        position: 'ribbons',
+      },
     });
   });
 
@@ -108,7 +120,13 @@ describe('parseSettings', () => {
   });
 
   it("reads the neck's look, the new one when it is missing (ADR-61)", () => {
-    const look = { noteColors: 'degree', notes: 'dots', outside: 'rings', board: 'polished' };
+    const look = {
+      noteColors: 'degree',
+      notes: 'dots',
+      outside: 'rings',
+      board: 'polished',
+      position: 'shape',
+    };
     expect(parsed('version = 1\n').settings.neck).toEqual(look);
     const result = parsed('version = 1\n[neck]\nnotes = "tiles"\n');
     expect(result.problems).toEqual([]);
@@ -119,6 +137,7 @@ note_colors = "rainbow"
 notes = 3
 outside = "labels"
 board = "marble"
+position = "arrow"
 bord = "clean"
 `);
     expect(invalid.settings.neck).toEqual({ ...look, outside: 'labels' });
@@ -126,6 +145,7 @@ bord = "clean"
       'neck.note_colors should be "degree" or "plain", not "rainbow"',
       'neck.notes should be "dots" or "tiles", not 3',
       'neck.board should be "polished" or "clean" or "classic", not "marble"',
+      'neck.position should be "shape" or "ribbons" or "bracket" or "spotlight" or "none", not "arrow"',
       'neck.bord is not a known setting',
     ]);
   });

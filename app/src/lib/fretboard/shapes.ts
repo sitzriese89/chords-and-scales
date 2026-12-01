@@ -106,11 +106,12 @@ function grow(shape: Shape, by: number): Shape {
 /**
  * The wood-coloured edge behind a note, a thin gap between it and what is behind it; `null` if it
  * has none, as in the classic look. Filled notes have one in every other look. On a board that
- * isn't flat wood every note has one, so a note's colour always meets the wood's (ADR-63).
+ * isn't flat wood, or with a marked position on it (ADR-65), every note has one, so a note's colour
+ * always meets the wood's (ADR-63).
  */
 export function edgeShape(dot: FretboardDot, shape: Shape, look: NeckLook): Shape | null {
   if (isClassic(look)) return null;
-  const flat = look.board === 'classic';
+  const flat = look.board === 'classic' && look.position === 'none';
   switch (dot.role === 'dim' ? look.outside : null) {
     case 'rings':
     case 'grey':

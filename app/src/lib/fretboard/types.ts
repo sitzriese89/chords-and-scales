@@ -32,3 +32,19 @@ export interface FretboardDot extends FretPosition {
    */
   degree: number;
 }
+
+/** The frets to mark on one string, absolute like a `FretPosition`'s. */
+export interface MarkedString {
+  string: number;
+  first: number;
+  last: number;
+  /** The frets with a note of the position, all within `first` to `last`. */
+  notes: number[];
+}
+
+/** The position to mark on the neck, computed by the caller. Strings without a run have none. */
+export interface MarkedPosition {
+  strings: MarkedString[];
+  /** The text on the bracket: `Pattern 1, frets 5–10`. */
+  label: string;
+}

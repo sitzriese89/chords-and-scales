@@ -9,7 +9,7 @@
  */
 import { chordSymbol } from '../chords/display';
 import { displayRoot, explorerView } from '../explorer/view';
-import type { FretboardDot, NeckLook } from '../fretboard';
+import type { FretboardDot, MarkedPosition, NeckLook } from '../fretboard';
 import { DEFAULT_SETTINGS } from '../settings';
 import type { TabString } from '../tab/position';
 import {
@@ -57,6 +57,8 @@ export type SheetItemView =
       leftHanded: boolean;
       /** Undefined draws the classic look: the item is older than looks (ADR-61). */
       look: NeckLook | undefined;
+      /** The scale's position; a chord has none. */
+      mark: MarkedPosition | null;
       /** A scale's; a chord has none. */
       legend: Legend | undefined;
     })
@@ -176,6 +178,7 @@ export function sheetItemView(item: SheetItem): SheetItemView {
       dots: shown.dots,
       leftHanded: view.leftHanded,
       look: view.neck,
+      mark: shown.mark,
       legend: undefined,
     };
   }
@@ -215,6 +218,7 @@ export function sheetItemView(item: SheetItem): SheetItemView {
     dots: shown.dots,
     leftHanded: view.leftHanded,
     look,
+    mark: shown.mark,
     legend,
   };
 }

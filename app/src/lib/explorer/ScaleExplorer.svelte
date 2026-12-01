@@ -102,6 +102,7 @@
           selected={selecting ? selection.notes : []}
           leftHanded={settings.current.leftHanded}
           look={settings.current.neck}
+          mark={view.mark}
           ariaLabel="Fretboard: {title}, {view.tuning.name} tuning{selecting
             ? ', selecting notes'
             : ''}"

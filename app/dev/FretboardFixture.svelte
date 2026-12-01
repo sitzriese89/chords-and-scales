@@ -7,10 +7,17 @@
     NOTE_COLORS,
     NOTE_SHAPES,
     OUTSIDE_STYLES,
+    POSITION_MARKS,
     type FretPosition,
     type NeckLook,
   } from '../src/lib/fretboard';
-  import { fixtureDots, type LabelMode } from './fixture-data';
+  import {
+    fixtureDots,
+    fixtureMark,
+    MARK_NAMES,
+    type LabelMode,
+    type MarkName,
+  } from './fixture-data';
 
   // Initial values can come from the URL, e.g. ?strings=9&frets=27&left&colors=degree&overlay
   const query = new URLSearchParams(location.search);
@@ -28,13 +35,16 @@
     notes: choice('notes', NOTE_SHAPES, CLASSIC_LOOK.notes),
     outside: choice('outside', OUTSIDE_STYLES, CLASSIC_LOOK.outside),
     board: choice('board', BOARDS, CLASSIC_LOOK.board),
+    position: choice('position', POSITION_MARKS, CLASSIC_LOOK.position),
   });
   let overlay = $state(query.has('overlay'));
+  let mark = $state<MarkName>(choice('mark', MARK_NAMES, 'pattern'));
   let labels = $state<LabelMode>((query.get('labels') as LabelMode | null) ?? 'names');
   let width = $state(query.get('width') ?? '100%');
   let last = $state<FretPosition | null>(null);
 
-  const dots = $derived(fixtureDots(strings, labels, overlay));
+  const marked = $derived(look.position === 'none' ? null : fixtureMark(strings, mark));
+  const dots = $derived(fixtureDots(strings, labels, overlay, marked));
 </script>
 
 <main>
@@ -100,11 +110,32 @@
         {#each BOARDS as value (value)}<option {value}>{value}</option>{/each}
       </select>
     </label>
+    <label>
+      Position
+      <select bind:value={look.position}>
+        {#each POSITION_MARKS as value (value)}<option {value}>{value}</option>{/each}
+      </select>
+    </label>
+    <label>
+      Marked
+      <select bind:value={mark}>
+        {#each MARK_NAMES as value (value)}<option {value}>{value}</option>{/each}
+      </select>
+    </label>
     <label><input type="checkbox" bind:checked={overlay} /> Am chord over the scale (dim)</label>
   </form>
 
   <div class="frame" style:width>
-    <Fretboard {strings} {frets} {capo} {dots} {leftHanded} {look} onactivate={(p) => (last = p)} />
+    <Fretboard
+      {strings}
+      {frets}
+      {capo}
+      {dots}
+      {leftHanded}
+      {look}
+      mark={marked}
+      onactivate={(p) => (last = p)}
+    />
   </div>
 
   <p aria-live="polite">

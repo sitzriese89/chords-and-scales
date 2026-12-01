@@ -27,7 +27,13 @@ describe('sheet item view', () => {
 
   it('draws scales, tabs and chords in the look they were added with, older items without one', () => {
     const s = settings();
-    s.neck = { noteColors: 'plain', notes: 'tiles', outside: 'points', board: 'clean' };
+    s.neck = {
+      noteColors: 'plain',
+      notes: 'tiles',
+      outside: 'points',
+      board: 'clean',
+      position: 'ribbons',
+    };
     const scale = scaleItem(s);
     const chord = chordItem(s, { root: 'C', chordId: 'maj7', fromScale: false });
     const tab = tabItem(s, 1);
@@ -35,7 +41,13 @@ describe('sheet item view', () => {
     s.neck.notes = 'dots';
     for (const item of [scale, tab, chord]) {
       expect(sheetItemView(item)).toMatchObject({
-        look: { noteColors: 'plain', notes: 'tiles', outside: 'points', board: 'clean' },
+        look: {
+          noteColors: 'plain',
+          notes: 'tiles',
+          outside: 'points',
+          board: 'clean',
+          position: 'ribbons',
+        },
       });
       const { neck, ...older } = item.view;
       expect(neck).toBeDefined();
@@ -43,6 +55,20 @@ describe('sheet item view', () => {
     }
     const shape = voicingItem(s, { root: 'C', chordId: 'major' }, 'x,3,2,0,1,0');
     expect(shape.view).not.toHaveProperty('neck');
+  });
+
+  it("marks a scale's position as the explorer does, and no chord's (ADR-65)", () => {
+    const s = settings();
+    const mark = (item: SheetItem) => {
+      const view = sheetItemView(item);
+      if (view.kind !== 'fretboard') throw new Error(view.kind);
+      return view.mark;
+    };
+    expect(mark(scaleItem(s))).toEqual(explorerView(s).mark);
+    expect(mark(scaleItem(s))).not.toBeNull();
+    expect(mark(chordItem(s, { root: 'C', chordId: 'maj7', fromScale: true }))).toBeNull();
+    s.tab.highlight = false;
+    expect(mark(scaleItem(s))).toBeNull();
   });
 
   it('spells out the scale of a scale or a tab coloured by degree (ADR-64)', () => {

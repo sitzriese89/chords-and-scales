@@ -4,6 +4,7 @@
  * (`fretWindow`, `threeNotesPerString`, ADR-22) in tab order; this module only picks one and
  * orders its list, so it does no music theory (AGENTS.md).
  */
+import type { MarkedPosition, MarkedString } from '../fretboard';
 import type { Direction, Settings } from '../settings';
 import {
   fretWindow,
@@ -131,6 +132,43 @@ export function tabPosition({ tuning, frets, capo, notes, tab }: PositionInput):
     description: patterns.find((p) => p.degree === shown.degree)!.label,
     notes: result,
   };
+}
+
+/**
+ * The frets to mark on the neck for `position` (ADR-65), or `null` if it has no notes. A
+ * pattern's are each string's first to last note; a fret window's are the window on every string,
+ * as far as it can be played, with or without a note: the place of the hand.
+ */
+export function markedPosition(
+  position: TabPosition,
+  { tuning, frets, capo, tab }: Omit<PositionInput, 'notes'>,
+): MarkedPosition | null {
+  if (position.positions.length === 0) return null;
+  const notes = new Map<number, number[]>();
+  for (const { string, fret } of position.positions) {
+    notes.set(string, [...(notes.get(string) ?? []), fret]);
+  }
+  const window = position.system === 'window';
+  const strings = Array.from({ length: tuning.notes.length }, (_, i) => i + 1).flatMap(
+    (string): MarkedString[] => {
+      const played = notes.get(string) ?? [];
+      if (window) {
+        const first = Math.max(tab.windowStart, capo);
+        const last = Math.min(tab.windowStart + tab.windowSpan - 1, frets);
+        return [{ string, first, last, notes: played }];
+      }
+      if (played.length === 0) return [];
+      return [{ string, first: Math.min(...played), last: Math.max(...played), notes: played }];
+    },
+  );
+  const first = Math.min(...strings.map((run) => run.first));
+  const last = Math.max(...strings.map((run) => run.last));
+  const where = first === last ? `ret ${first}` : `rets ${first}–${last}`;
+  const label =
+    position.pattern === null
+      ? `F${where}`
+      : `Pattern ${patternNumber(position.pattern)}, f${where}`;
+  return { strings, label };
 }
 
 /**
