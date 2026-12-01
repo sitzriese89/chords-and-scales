@@ -2769,3 +2769,41 @@ drawings to the page, so neither is affected.
 **Consequences.**
 - Amends ADR-44: the file can be wider than the sheet on screen. Necks keep the width they have
   on screen, so they end before a wide tab does.
+
+## ADR-67: Finger lanes: a tint with gaps for wires and strings, a badge in the note's corner, nothing where the core names no finger
+
+**Context.** M10.6 shows the core's fingers (ADR-62) on the neck. The mock-up tints fret spaces with
+12, 24, 36 and 48% of `--fretboard-focus`. On such a tint strings fall below 3:1 from 15.5% on and
+wires below 2.5:1 from 10.5% (the weakest built-in schemes), and four steps under 10% can't be told
+apart. Also open were what cells without a finger get, where the badge fits on a 27-fret neck, and
+what the spoken name says.
+
+**Decision.**
+- **The tint leaves out the wires and the string.** Each tinted fret space is two halves, above and
+  below its string, that end beside the wires with board between. Nothing drawn in a theme colour
+  touches a tint: strings and wires are on the board, notes have their edge of wood (ADR-65), and a
+  selected note's ring gets wood under it. So every contrast is what it was, in user themes too, and
+  the mock-up's four strengths stay. They are at least 1.1:1 apart in every built-in scheme.
+- **Per note, as the core says:** tint and badge belong to a string and fret, never to a fret column.
+  A note without a finger has neither. Nor has a fret of a window without a note: the core names no
+  finger for it, and a tint there would. Finger 0 has its badge but no tint, as nothing is pressed.
+- **The mark carries the fingers as data** (`MarkedPosition.fingers`, from the core through
+  `markedPosition`). `Fretboard` shows those of the drawn notes of the position.
+- **The badge** is `--fretboard-wood` on `--fretboard-nut`, the same size on every neck, at the note's
+  upper corner away from the nut (mirrored when left-handed). It stays in its fret space, clear of
+  the wire and the capo's bar and above the label; where the space is narrow it moves over its own
+  note. It is drawn last, so the rings of selected and focused notes don't cross the number.
+- **The spoken name** ends in "finger 2", only with this mark. A finger 0 at the nut adds nothing, as
+  the name starts with "open"; on the capo's fret it adds "open".
+- **In Settings** it is *Fingers*, before *None*. The dialog is 42rem wide, and in a narrow window
+  segments that may not fit in one row are separate buttons.
+- Rejected: tints capped at 10% (four steps nobody can tell apart); wood painted behind the strings
+  (it would hide inlays and the polished board's shading); tinting a window's columns whole, as the
+  mock-up does (wrong in windows over four frets, and for notes the core moves a finger for); a 0%
+  to 6% tint for open strings (it lies off the board).
+
+**Consequences.**
+- Amends ADR-61 and ADR-65: with this mark the spoken names depend on the look.
+- Tiles fill their fret spaces, so with them the number is all that shows of a finger.
+- The fret spaces of a position are no closed area; the bracket and the bold fret numbers say its
+  extent.

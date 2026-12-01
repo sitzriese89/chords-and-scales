@@ -5,13 +5,14 @@ import {
   BOARDS,
   CLASSIC_LOOK,
   DEFAULT_LOOK,
+  FINGER_TINTS,
   OUTSIDE_STYLES,
   OUTSIDE_TINT,
   POSITION_MARKS,
   VEIL_OPACITY,
   type NeckLook,
 } from './look';
-import type { FretboardDot, MarkedPosition } from './types';
+import type { FretboardDot, FretPosition, MarkedPosition } from './types';
 
 const dots: FretboardDot[] = [
   { string: 6, fret: 5, label: 'A', role: 'root', degree: 0 },
@@ -530,7 +531,8 @@ describe('Fretboard marks (ADR-65)', () => {
   const before = (a: Element | null, b: Element | null) =>
     Boolean(a!.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING);
   const MARKS = POSITION_MARKS.filter((position) => position !== 'none');
-  const PARTS = '.mark-tint, .mark-outline, .veil, .ribbons, .bracket, .focus-ring, .in-range';
+  const PARTS =
+    '.mark-tint, .mark-outline, .veil, .ribbons, .bracket, .focus-ring, .in-range, .finger-tints, .fingers';
 
   it('draws the same neck as ever without a mark, whatever the look says', () => {
     for (const look of [CLASSIC_LOOK, { ...DEFAULT_LOOK, board: 'classic' } as NeckLook]) {
@@ -561,6 +563,8 @@ describe('Fretboard marks (ADR-65)', () => {
       ribbons: ['.ribbons'],
       bracket: [],
       spotlight: ['.veil', '.mark-outline'],
+      // Without fingers; below with.
+      fingers: [],
     };
     for (const position of MARKS) {
       const container = draw({ position });
@@ -719,5 +723,127 @@ describe('Fretboard marks (ADR-65)', () => {
     expect(next).toHaveFocus();
     expect(ringed()).toHaveLength(1);
     expect(next.nextElementSibling).toHaveClass('focus-ring');
+  });
+});
+
+describe('Fretboard finger lanes (ADR-67)', () => {
+  const notes: FretboardDot[] = [
+    ...dots,
+    { string: 2, fret: 2, label: 'C♯', role: 'tone', degree: 4 },
+  ];
+  const mark: MarkedPosition = {
+    label: 'Frets 0–8',
+    strings: [1, 2, 4, 5, 6].map((string) => ({ string, first: 0, last: 8, notes: [] })),
+    fingers: [
+      { string: 6, fret: 5, finger: 1 },
+      { string: 6, fret: 8, finger: 4 },
+      { string: 5, fret: 7, finger: null },
+      { string: 2, fret: 2, finger: 2 },
+      { string: 1, fret: 0, finger: 0 },
+      // A dimmed note, no note, and off the neck.
+      { string: 4, fret: 5, finger: 1 },
+      { string: 3, fret: 5, finger: 1 },
+      { string: 9, fret: 5, finger: 1 },
+    ],
+  };
+  const draw = (props: Record<string, unknown> = {}) =>
+    render(Fretboard, {
+      strings: 6,
+      frets: 24,
+      dots: notes,
+      mark,
+      look: { ...DEFAULT_LOOK, position: 'fingers' },
+      ...props,
+    }).container;
+  const at = (element: Element) =>
+    `${element.getAttribute('data-string')}:${element.getAttribute('data-fret')}`;
+  const badges = (container: Element) =>
+    Object.fromEntries(
+      [...container.querySelectorAll('.finger')].map((badge) => [at(badge), badge.textContent]),
+    );
+  const tints = (container: Element) =>
+    [...container.querySelectorAll('.finger-tint')].map((tint) => [
+      at(tint),
+      Number(tint.getAttribute('fill-opacity')),
+    ]);
+  const names = (container: Element) =>
+    [...container.querySelectorAll('[role="gridcell"]')].map((c) => c.getAttribute('aria-label')!);
+  const before = (a: Element, b: Element) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('gives each note with a finger its number, and the pressed ones a tint', () => {
+    const container = draw();
+    expect(badges(container)).toEqual({ '6:5': '1', '6:8': '4', '2:2': '2', '1:0': '0' });
+    expect(tints(container)).toEqual([
+      ['6:5', FINGER_TINTS[0]],
+      ['6:8', FINGER_TINTS[3]],
+      ['2:2', FINGER_TINTS[1]],
+    ]);
+    expect(container.querySelector('.mark-outline, .mark-tint, .veil')).toBeNull();
+    expect(container.querySelector('.bracket')).not.toBeNull();
+  });
+
+  it('draws nothing of it with another mark, or without one', () => {
+    for (const position of POSITION_MARKS.filter((p) => p !== 'fingers')) {
+      const container = draw({ look: { ...DEFAULT_LOOK, position } });
+      expect(container.querySelector('.finger, .finger-tint'), position).toBeNull();
+    }
+    expect(draw({ mark: null }).querySelector('.finger, .finger-tint')).toBeNull();
+    expect(draw({ mark: { ...mark, fingers: undefined } }).querySelector('.finger')).toBeNull();
+  });
+
+  it('draws tints under wires and strings, badges over everything', () => {
+    const container = draw({ selected: [{ string: 6, fret: 5 }] });
+    const group = container.querySelector('.finger-tints')!;
+    for (const over of ['.fret', '.string', '.dot']) {
+      for (const element of container.querySelectorAll(over)) {
+        expect(before(group, element)).toBe(true);
+      }
+    }
+    const numbers = container.querySelector('.fingers')!;
+    for (const under of ['.dot', '.selection', '.cell']) {
+      for (const element of container.querySelectorAll(under)) {
+        expect(before(element, numbers)).toBe(true);
+      }
+    }
+    for (const part of [group, numbers]) expect(part.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('puts wood under the ring of a selected note on a tint', () => {
+    const edges = (selected: FretPosition[]) =>
+      draw({ selected }).querySelectorAll('.finger-tints .edge').length;
+    expect(edges([])).toBe(0);
+    expect(
+      edges([
+        { string: 6, fret: 5 },
+        { string: 1, fret: 0 },
+        { string: 3, fret: 5 },
+      ]),
+    ).toBe(1);
+  });
+
+  it('says the finger in the name of the cell, only with this mark', () => {
+    const spoken = names(draw({ selected: [{ string: 6, fret: 8 }] }));
+    expect(spoken).toContain('String 6, fret 5, A, root, finger 1');
+    expect(spoken).toContain('String 6, fret 8, C, finger 4, selected');
+    expect(spoken).toContain('String 5, fret 7, E');
+    expect(spoken).toContain('String 4, fret 5, G, dimmed');
+    // "open" is in the name already.
+    expect(spoken).toContain('String 1, open, E');
+    expect(spoken.filter((name) => name.includes('finger'))).toHaveLength(3);
+    const plain = names(draw({ look: CLASSIC_LOOK }));
+    for (const position of POSITION_MARKS.filter((p) => p !== 'fingers')) {
+      expect(names(draw({ look: { ...DEFAULT_LOOK, position } })), position).toEqual(plain);
+    }
+  });
+
+  it('calls an open string on the capo fret open', () => {
+    const container = draw({
+      capo: 2,
+      mark: { ...mark, fingers: [{ string: 2, fret: 2, finger: 0 }] },
+    });
+    expect(badges(container)).toEqual({ '2:2': '0' });
+    expect(tints(container)).toEqual([]);
+    expect(names(container)).toContain('String 2, fret 2, C♯, open');
   });
 });

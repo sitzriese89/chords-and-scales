@@ -339,18 +339,25 @@ intervals = ["1", "b3", "b5", "b7"]
   - **Position** (`position`, ADR-65), how the tab position (§5.2) is marked: *Shape* (`shape`, a
     stepped, rounded outline around it with a light tint), *Ribbons* (`ribbons`, on each string a
     band from the first note to the last that blends between their colours), *Bracket*
-    (`bracket`), *Spotlight* (`spotlight`, the outline, and a veil over the rest of the neck) or
-    *None* (`none`). All but None have a bracket above the neck with a label ("Pattern 1, frets
+    (`bracket`), *Spotlight* (`spotlight`, the outline, and a veil over the rest of the neck),
+    *Fingers* (`fingers`, below) or *None* (`none`). All but None have a bracket above the neck with a label ("Pattern 1, frets
     5–10", "Frets 5–8"), and the fret numbers in its range are bold, also on frets without an
     inlay. A pattern is marked from each string's first to its last note; a fret window on every
     string, between the capo and the last fret. Strings without notes, and neighbours that share
     no fret, split the outline. Nothing is marked when the position is empty, when "Highlight on
     the neck" is off, or on a neck without a tab position (a chord on the sheet, the editors); the
     neck then has no room for a bracket either.
+  - **Finger lanes** (*Fingers*, ADR-67): each note of the position has a badge with the number of
+    the finger that plays it (§5.2), at its upper corner away from the nut, and its fret space is
+    tinted more strongly from finger 1 to 4. Wires and strings stay on the plain board. An open
+    string's badge is 0, without a tint; a note without a finger has neither, as have fret spaces
+    without a note. On tiles, which fill their fret spaces, the number is all that shows. The
+    position's notes say their finger in their spoken name ("finger 2"); an open string on the
+    capo's fret says "open" (at the nut the name has it already).
   - Filled notes have a thin edge in the colour of the wood; on a polished or clean board, and
     when a position is marked, every note does. *Plain*, *Dots*, *Grey*, *Classic* and *None*
     together are the **classic look**, without that edge, as necks were drawn before looks.
-  - The spoken names and the keyboard don't depend on the look; the ring around a selected note
+  - The spoken names, fingers apart, and the keyboard don't depend on the look; the ring around a selected note
     takes its shape.
 - **Interaction:** click a position, or use the keyboard: Tab reaches the
   fretboard, arrow keys move between positions, Enter/Space activate. Every

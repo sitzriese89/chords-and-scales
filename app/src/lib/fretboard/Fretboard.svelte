@@ -18,11 +18,11 @@
     style of `dim` dots, the notes outside the position, and the board behind them (ADR-63).
     Without one it is the classic look: plain dots, `dim` dots as small grey rings without a
     label, a flat board with inlay dots. The names of the cells don't
-    depend on it: a `dim` dot's still gives the note and "dimmed" (ADR-56).
+    depend on these: a `dim` dot's still gives the note and "dimmed" (ADR-56).
   - `mark` is the position to play (ADR-65): the frets of each string and a label, from the
     caller. How it is marked is the look's `position`; without a mark, or with `none`, the
     drawing has no room for one and is the same as ever. Decoration only: the names of the cells
-    don't change.
+    don't change, except that `fingers` adds the mark's fingers to them ("finger 2", ADR-67).
   - `selected` positions get a ring around their dot (around the empty position if there is
     none), the shape of the dot, and "selected" in their name: the notes picked for reverse
     lookup (ADR-38).
@@ -30,9 +30,11 @@
     (ADR-11), with light-theme fallbacks.
 -->
 <script lang="ts">
-  import { INLAY_RADIUS, STRING_GAP, fretboardLayout } from './geometry';
+  import { BADGE_OUTLINE, BADGE_RADIUS, badgeCenter, fingerTint } from './fingers';
+  import { CAPO_GAP, INLAY_RADIUS, STRING_GAP, capoWidth, fretboardLayout } from './geometry';
   import {
     CLASSIC_LOOK,
+    FINGER_TINTS,
     INLAY_OPACITY,
     MARK_TINT,
     OUTSIDE_TINT,
@@ -51,6 +53,7 @@
     isRootNote,
     noteShape,
     selectionShape,
+    selectionWood,
     type Shape,
   } from './shapes';
   import type { FretboardDot, FretPosition, MarkedPosition } from './types';
@@ -174,6 +177,29 @@
   const selectedAt = $derived(
     new Map(selected.filter(inRange).map((p) => [key(p.string, p.fret), p])),
   );
+  /** The fingers shown, by position: those of the drawn notes in the marked position. */
+  const fingerAt = $derived(
+    new Map(
+      (look.position === 'fingers' ? (mark?.fingers ?? []) : []).flatMap(
+        ({ string, fret, finger }): [string, { dot: FretboardDot; finger: number }][] => {
+          const dot = dotAt.get(key(string, fret));
+          if (finger === null || !dot || dot.role === 'dim') return [];
+          return [[key(string, fret), { dot, finger }]];
+        },
+      ),
+    ),
+  );
+  const fingers = $derived([...fingerAt.values()]);
+  /** An open string is played by no finger, so it has no tint. */
+  const fingerTints = $derived(
+    fingers.flatMap(({ dot, finger }) => {
+      if (finger === 0) return [];
+      const ring = selectedAt.has(key(dot.string, dot.fret))
+        ? selectionShape(dot, dot, look, layout, capoFret)
+        : null;
+      return [{ dot, finger, ring }];
+    }),
+  );
   const byDegree = $derived(look.noteColors === 'degree');
   const polished = $derived(look.board === 'polished');
   const clean = $derived(look.board === 'clean');
@@ -227,6 +253,10 @@
       else if (dot.role === 'dim') parts.push('dimmed');
       else if (!dot.label) parts.push('note');
     }
+    const finger = fingerAt.get(key(string, fret))?.finger;
+    if (finger) parts.push(`finger ${finger}`);
+    // On the capo's fret; at the nut the name says it already.
+    else if (finger === 0 && fret > 0) parts.push('open');
     if (selectedAt.has(key(string, fret))) parts.push('selected');
     return parts.join(', ');
   }
@@ -313,9 +343,12 @@
     capoFret > 0
       ? (() => {
           const span = layout.fretSpan(capoFret);
-          const w = Math.min(8, span.width / 3);
+          const w = capoWidth(span.width);
           // Just behind the fret wire, like a real capo.
-          return { x: leftHanded ? span.x + 2 : span.x + span.width - w - 2, width: w };
+          return {
+            x: leftHanded ? span.x + CAPO_GAP : span.x + span.width - w - CAPO_GAP,
+            width: w,
+          };
         })()
       : null,
   );
@@ -461,6 +494,25 @@
 
   {#if look.position === 'shape'}
     <path class="mark-tint" aria-hidden="true" d={markOutline} fill-opacity={MARK_TINT} />
+  {/if}
+  {#if fingerTints.length > 0}
+    <g class="finger-tints" aria-hidden="true">
+      {#each fingerTints as { dot, finger } (key(dot.string, dot.fret))}
+        <path
+          class="finger-tint"
+          data-string={dot.string}
+          data-fret={dot.fret}
+          data-finger={finger}
+          d={fingerTint(dot, layout, stringWidth(dot.string))}
+          fill-opacity={FINGER_TINTS[finger - 1]}
+        />
+      {/each}
+      {#each fingerTints as { dot, ring } (key(dot.string, dot.fret))}
+        {#if ring}
+          {@render outline(selectionWood(ring), 'edge')}
+        {/if}
+      {/each}
+    </g>
   {/if}
 
   {#each fretWires as f (f)}
@@ -673,6 +725,20 @@
       {/each}
     </g>
   {/each}
+
+  {#if fingers.length > 0}
+    <!-- Over the rings of selected and focused notes, which would cross the numbers. -->
+    <g class="fingers" aria-hidden="true">
+      {#each fingers as { dot, finger } (key(dot.string, dot.fret))}
+        {@const shape = noteShape(dot, look, layout, capoFret)}
+        {@const center = badgeCenter(dot, shape, layout, capoFret)}
+        <g class="finger" data-string={dot.string} data-fret={dot.fret}>
+          <circle cx={center.x} cy={center.y} r={BADGE_RADIUS} stroke-width={BADGE_OUTLINE} />
+          <text x={center.x} y={center.y}>{finger}</text>
+        </g>
+      {/each}
+    </g>
+  {/if}
 </svg>
 
 <style>
@@ -730,6 +796,27 @@
 
   .mark-tint {
     fill: var(--fretboard-focus, #1a73e8);
+  }
+
+  .finger-tint {
+    fill: var(--fretboard-focus, #1a73e8);
+  }
+
+  .fingers {
+    pointer-events: none;
+  }
+
+  .finger circle {
+    fill: var(--fretboard-nut, #3b3326);
+    stroke: var(--fretboard-wood, #ead7b7);
+  }
+
+  .finger text {
+    fill: var(--fretboard-wood, #ead7b7);
+    font-size: 9.5px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
   }
 
   .mark-outline {

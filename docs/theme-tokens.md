@@ -131,6 +131,13 @@ Everything below is listed under the theme picker ("N problems with your theme f
   tint). The spotlight's veil is 55% of the surface behind the neck, `--surface-raised` or on the
   sheet `--surface`: coloured notes under it keep 1.5:1; grey rings are drawn over it. Measured for
   every built-in scheme (`app/src/lib/fretboard/mark.test.ts`); user themes are not checked for it.
+- **Finger lanes** (ADR-67): fret spaces are tinted with 12, 24, 36 and 48% `--fretboard-focus` for
+  fingers 1 to 4. Wires and strings (with at least 1 unit of board on each side), notes and the ring
+  around a selected note don't touch a tint, so they keep their contrast in every theme, user
+  themes included. In every built-in scheme each tint has at least 1.1:1 to the one before it (the
+  first to the wood), and the number in the badge, `--fretboard-wood` on `--fretboard-nut`, 4.5:1
+  (`app/src/lib/fretboard/fingers.test.ts`); user themes are not checked for these two. The number
+  is the cue, the tint supports it.
 - Colour is never the only cue (ADR-11): the root also differs by shape, and dots carry labels.
 
 ## App
@@ -157,8 +164,8 @@ Also used by the tab view and chord diagrams (ADR-3).
 
 | Token | Use |
 |---|---|
-| `--fretboard-wood` | The fingerboard; the thin edge around notes and the inside of rings (ADR-61, ADR-63); the winding of the polished board's lower strings |
-| `--fretboard-nut` | The nut; the polished board's edge line; labels of notes outside the position, on a 9% tint of their colour (ADR-61) |
+| `--fretboard-wood` | The fingerboard; the thin edge around notes and the inside of rings (ADR-61, ADR-63); the winding of the polished board's lower strings; the number and outline of a finger's badge (ADR-67) |
+| `--fretboard-nut` | The nut; the polished board's edge line; labels of notes outside the position, on a 9% tint of their colour (ADR-61); a finger's badge (ADR-67) |
 | `--fretboard-fret` | Fret wires |
 | `--fretboard-string` | Strings |
 | `--fretboard-inlay` | Inlay markers: dots, blocks (55% and 85%) or columns (35% and 65%) (decorative, deliberately low contrast) |
@@ -168,7 +175,7 @@ Also used by the tab view and chord diagrams (ADR-3).
 | `--fretboard-root-text` | Labels on `--fretboard-root` |
 | `--fretboard-dim` | The ring of a de-emphasised note, such as a scale note outside the tab position or outside an overlaid chord, when outside notes are drawn grey (ADR-61; deliberately low contrast to the wood, at least 1.5:1) |
 | `--fretboard-dim-text` | Labels on `--fretboard-dim` (dimmed notes are drawn without a label since ADR-56; kept so theme files stay valid) |
-| `--fretboard-focus` | Keyboard focus ring around a fretboard position (on a casing of `--fretboard-wood` when a position is marked); the outline, tint and bracket of a marked position (ADR-65) |
+| `--fretboard-focus` | Keyboard focus ring around a fretboard position (on a casing of `--fretboard-wood` when a position is marked); the outline, tint and bracket of a marked position (ADR-65); the tints of finger lanes, up to 48% (ADR-67) |
 | `--fretboard-capo` | The capo bar; also the shade over the frets behind the capo, drawn at 25% opacity |
 | `--fretboard-selected` | The ring around a position selected for reverse lookup |
 

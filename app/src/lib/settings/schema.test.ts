@@ -145,7 +145,7 @@ bord = "clean"
       'neck.note_colors should be "degree" or "plain", not "rainbow"',
       'neck.notes should be "dots" or "tiles", not 3',
       'neck.board should be "polished" or "clean" or "classic", not "marble"',
-      'neck.position should be "shape" or "ribbons" or "bracket" or "spotlight" or "none", not "arrow"',
+      'neck.position should be "shape" or "ribbons" or "bracket" or "spotlight" or "fingers" or "none", not "arrow"',
       'neck.bord is not a known setting',
     ]);
   });

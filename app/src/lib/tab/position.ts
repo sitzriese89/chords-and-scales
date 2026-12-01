@@ -8,9 +8,11 @@ import type { MarkedPosition, MarkedString } from '../fretboard';
 import type { Direction, Settings } from '../settings';
 import {
   fretWindow,
+  fretWindowFingers,
   noteParts,
   spellPitchClass,
   threeNotesPerString,
+  threeNotesPerStringFingers,
   type Accidentals,
   type NotePosition,
   type ScaleNote,
@@ -137,7 +139,8 @@ export function tabPosition({ tuning, frets, capo, notes, tab }: PositionInput):
 /**
  * The frets to mark on the neck for `position` (ADR-65), or `null` if it has no notes. A
  * pattern's are each string's first to last note; a fret window's are the window on every string,
- * as far as it can be played, with or without a note: the place of the hand.
+ * as far as it can be played, with or without a note: the place of the hand. The fingers are the
+ * core's, one per note (ADR-62).
  */
 export function markedPosition(
   position: TabPosition,
@@ -168,7 +171,10 @@ export function markedPosition(
     position.pattern === null
       ? `F${where}`
       : `Pattern ${patternNumber(position.pattern)}, f${where}`;
-  return { strings, label };
+  const fingers = window
+    ? fretWindowFingers(position.positions, capo, tab.windowStart)
+    : threeNotesPerStringFingers(position.positions, capo);
+  return { strings, fingers, label };
 }
 
 /**

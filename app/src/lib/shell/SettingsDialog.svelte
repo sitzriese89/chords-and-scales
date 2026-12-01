@@ -84,7 +84,7 @@
 
 <style>
   .settings-dialog {
-    width: min(40rem, calc(100vw - 2rem));
+    width: min(42rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     padding: 0;
     color: var(--text);

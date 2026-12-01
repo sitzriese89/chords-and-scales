@@ -18,6 +18,8 @@ const DOT_RX = 2.5;
 const RING_GAP = 2;
 /** The same for a tile, whose ring must stay within its fret space. */
 const TILE_RING_GAP = 1;
+/** From the middle of a selection ring, 3 wide, to the end of the wood under it. */
+const RING_CASING = 3;
 /** Width of the wood-coloured edge around a filled note. */
 const EDGE = 2;
 /** The half of a ring's outline that is outside its shape. */
@@ -147,6 +149,11 @@ export function selectionShape(
     dot !== undefined && isSquare(dot, look),
     4,
   );
+}
+
+/** The wood under a selection ring on a finger's tint (ADR-67), so the ring doesn't touch it. */
+export function selectionWood(ring: Shape): Shape {
+  return grow(ring, RING_CASING);
 }
 
 /** A marked fret's column on the clean board: its fret space between the wires. */

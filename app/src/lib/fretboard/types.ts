@@ -42,9 +42,16 @@ export interface MarkedString {
   notes: number[];
 }
 
+/** The finger that plays a note: 1–4, 0 for an open string, `null` for none. */
+export interface FingeredPosition extends FretPosition {
+  finger: number | null;
+}
+
 /** The position to mark on the neck, computed by the caller. Strings without a run have none. */
 export interface MarkedPosition {
   strings: MarkedString[];
+  /** Which finger plays which note, for a look that shows it. */
+  fingers?: FingeredPosition[];
   /** The text on the bracket: `Pattern 1, frets 5–10`. */
   label: string;
 }
