@@ -8,6 +8,50 @@ into its GitHub Release, and refuses to build a tag without one
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
+Fretboard looks: every note in its own colour, and the neck's style is yours to choose. The
+Chords page is easier to read.
+
+### Added
+
+- **Fretboard looks.** ⚙ Settings has a **Fretboard** section with a live preview. Its choices
+  combine freely and apply to every neck:
+  - **Note colours:** by degree, so a ♭3 or a 5 has its own colour from the theme, or plain.
+  - **Notes:** dots, or tiles that fill their fret space.
+  - **Outside the position:** rings or points in the note's colour, tinted notes with their
+    labels, or grey rings.
+  - **Board:** polished (shading, block inlays, wound strings), clean (marked frets as columns)
+    or classic.
+  - **Position:** how the tab position is marked on the neck: an outlined shape, ribbons along
+    the strings, a bracket, a spotlight, fingers, or not at all. All but *None* put a bracket
+    above the neck that names the frets.
+- **Finger numbers.** The *Fingers* mark shows which finger plays each note of a position, and
+  screen readers say it. A note the hand doesn't reach has no number, so most strings of a
+  pentatonic three-notes-per-string pattern have none.
+- **A coloured legend and tab.** With notes coloured by degree, the spelled scale becomes chips
+  and the tab's fret numbers sit on the same colours. On the export sheet, scales and tabs
+  added from now on show the chips too.
+
+### Changed
+
+- **The neck has a new default look:** notes coloured by degree, rings in their colours, the
+  polished board and the outlined position. For the neck as it was, choose *Plain*, *Dots*,
+  *Grey*, *Classic* and *None* in ⚙ Settings → Fretboard.
+- **The export sheet** keeps the look an item was added with. Items already on a sheet are
+  drawn as before.
+- **The Chords page** has a clearer heading: a larger chord symbol with its name under it, mood
+  tags as chips, and Clear chord as a small ✕. The shape constraints are one toolbar.
+- **Chord shapes fill their cards,** with the shape (`x32010`) and "bass 3" or "no 5" under the
+  diagram. The chosen shape has a tinted card and a ✓.
+- **Clearer chord diagrams.** The barre is a narrow bar, the fret number reads `3fr`, and × and
+  ○ sit close to the nut. The export sheet uses the new diagrams.
+
+### Fixed
+
+- SVG and PNG exports cut off a tab wider than the sheet, and shifted it if it was scrolled.
+  The exported sheet now grows to hold the whole tab.
+
 ## [0.7.0] - 2026-11-24
 
 A style pass: the neck comes first on the Scales page and is roomier, controls look the same
@@ -250,7 +294,8 @@ folder.
   `.deb`). They are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper will warn
   on first start.
 
-[Unreleased]: https://github.com/sitzriese89/chords-and-scales/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/sitzriese89/chords-and-scales/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/sitzriese89/chords-and-scales/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/sitzriese89/chords-and-scales/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/sitzriese89/chords-and-scales/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/sitzriese89/chords-and-scales/compare/v0.4.1...v0.5.0
