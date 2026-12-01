@@ -178,16 +178,17 @@
     new Map(selected.filter(inRange).map((p) => [key(p.string, p.fret), p])),
   );
   /** The fingers shown, by position: those of the drawn notes in the marked position. */
-  const fingerAt = $derived.by(() => {
-    const shown = new Map<string, { dot: FretboardDot; finger: number }>();
-    if (look.position !== 'fingers') return shown;
-    for (const { string, fret, finger } of mark?.fingers ?? []) {
-      const at = key(string, fret);
-      const dot = dotAt.get(at);
-      if (finger !== null && dot && dot.role !== 'dim') shown.set(at, { dot, finger });
-    }
-    return shown;
-  });
+  const fingerAt = $derived(
+    new Map(
+      (look.position === 'fingers' ? (mark?.fingers ?? []) : []).flatMap(
+        ({ string, fret, finger }): [string, { dot: FretboardDot; finger: number }][] => {
+          const dot = dotAt.get(key(string, fret));
+          if (finger === null || !dot || dot.role === 'dim') return [];
+          return [[key(string, fret), { dot, finger }]];
+        },
+      ),
+    ),
+  );
   const fingers = $derived([...fingerAt.values()]);
   /** An open string is played by no finger, so it has no tint. */
   const fingerTints = $derived(
