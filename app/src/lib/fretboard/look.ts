@@ -27,10 +27,18 @@ export const BOARDS = ['polished', 'clean', 'classic'] as const;
 /**
  * How the position to play is marked: a tinted outline around it; a band along each string that
  * blends between the notes' colours; only the bracket above the neck; the outline with a veil
- * over the rest of the neck; or not at all. All but the last have the bracket. `Fretboard` marks
- * only what its caller passes as `mark`.
+ * over the rest of the neck; each note's finger, as a number and a tint of its fret space; or not
+ * at all. All but the last have the bracket. `Fretboard` marks only what its caller passes as
+ * `mark`.
  */
-export const POSITION_MARKS = ['shape', 'ribbons', 'bracket', 'spotlight', 'none'] as const;
+export const POSITION_MARKS = [
+  'shape',
+  'ribbons',
+  'bracket',
+  'spotlight',
+  'fingers',
+  'none',
+] as const;
 
 export interface NeckLook {
   noteColors: (typeof NOTE_COLORS)[number];
@@ -99,3 +107,9 @@ export const MARK_TINT = 0.1;
 export const VEIL_OPACITY = 0.55;
 /** The opacity of a ribbon's colours over the wood. */
 export const RIBBON_OPACITY = 0.5;
+/**
+ * The opacity of a fret space's tint (`--fretboard-focus`) for fingers 1 to 4. Nothing drawn in a
+ * theme colour touches it (ADR-67), so the steps are as strong as they need to be to be told apart
+ * (`fingers.test.ts`).
+ */
+export const FINGER_TINTS = [0.12, 0.24, 0.36, 0.48] as const;

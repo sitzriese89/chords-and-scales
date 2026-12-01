@@ -355,7 +355,14 @@ describe('the app shell', () => {
       await choose('Outside the position', 'Labels');
       expect(group('Board')).toEqual(['Polished', 'Clean', 'Classic']);
       await choose('Board', 'Clean');
-      expect(group('Position')).toEqual(['Shape', 'Ribbons', 'Bracket', 'Spotlight', 'None']);
+      expect(group('Position')).toEqual([
+        'Shape',
+        'Ribbons',
+        'Bracket',
+        'Spotlight',
+        'Fingers',
+        'None',
+      ]);
       expect(neck().querySelector('.mark-outline')).not.toBeNull();
       expect(preview()!.querySelector('.mark-outline')).not.toBeNull();
       const names = () =>
@@ -363,6 +370,13 @@ describe('the app shell', () => {
       const spoken = names();
       await choose('Position', 'None');
       for (const drawn of [neck(), preview()!]) expect(drawn).not.toHaveClass('marked');
+      await choose('Position', 'Fingers');
+      for (const drawn of [neck(), preview()!]) {
+        expect(drawn.querySelector('.finger')).not.toBeNull();
+        expect(drawn.querySelector('.finger-tint')).not.toBeNull();
+      }
+      expect(names()).not.toEqual(spoken);
+      expect(names().map((name) => name!.replace(/, finger \d/, ''))).toEqual(spoken);
       await choose('Position', 'Ribbons');
       for (const drawn of [neck(), preview()!]) {
         expect(drawn.querySelector('.mark-outline')).toBeNull();

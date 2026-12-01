@@ -53,18 +53,25 @@ const MARKS: Record<MarkName, { label: string; frets: (string: number) => Frets 
   'last frets': { label: 'A long label at the edge, frets 20–27', frets: () => [26, 27] },
 };
 
+/** Sample fingers, one per fret from the string's first; none past the fourth. */
+function finger(first: number, fret: number): number | null {
+  const n = first === 0 ? fret : fret - first + 1;
+  return n > 4 ? null : n;
+}
+
 /** The marked position, with the notes of `ROWS` in it. */
 export function fixtureMark(strings: number, name: MarkName): MarkedPosition {
   const { label, frets } = MARKS[name];
-  return {
-    label,
-    strings: (TUNINGS[strings] ?? TUNINGS[6]).flatMap((open, i) => {
-      const range = frets(strings - 1 - i);
-      if (!range) return [];
-      const notes = ROWS[open].map(([fret]) => fret).filter((f) => f >= range[0] && f <= range[1]);
-      return [{ string: i + 1, first: range[0], last: range[1], notes }];
-    }),
-  };
+  const runs = (TUNINGS[strings] ?? TUNINGS[6]).flatMap((open, i) => {
+    const range = frets(strings - 1 - i);
+    if (!range) return [];
+    const notes = ROWS[open].map(([fret]) => fret).filter((f) => f >= range[0] && f <= range[1]);
+    return [{ string: i + 1, first: range[0], last: range[1], notes }];
+  });
+  const fingers = runs.flatMap(({ string, first, notes }) =>
+    notes.map((fret) => ({ string, fret, finger: finger(first, fret) })),
+  );
+  return { label, strings: runs, fingers };
 }
 
 export function fixtureDots(

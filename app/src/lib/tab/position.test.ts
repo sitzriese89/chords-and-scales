@@ -225,6 +225,38 @@ describe('markedPosition (ADR-65)', () => {
     }
   });
 
+  it("has the core's finger for every note", () => {
+    const fingers = (mark: ReturnType<typeof marked>, string: number) =>
+      mark!.fingers!.filter((f) => f.string === string).map((f) => [f.fret, f.finger]);
+    const pattern = marked({ system: '3nps', pattern: 0 })!;
+    expect(pattern.fingers).toHaveLength(18);
+    expect(fingers(pattern, 6)).toEqual([
+      [3, 1],
+      [5, 2],
+      [7, 4],
+    ]);
+    expect(fingers(pattern, 1)).toEqual([
+      [5, 1],
+      [7, 3],
+      [8, 4],
+    ]);
+    const window = marked({ system: 'window', windowStart: 5, windowSpan: 4 })!;
+    expect(fingers(window, 2)).toEqual([
+      [5, 1],
+      [7, 3],
+      [8, 4],
+    ]);
+    // The capo's fret is open, and a pentatonic string too wide for the hand has none.
+    const capo = marked({ system: 'window', windowStart: 2, windowSpan: 4 }, { capo: 2 })!;
+    expect(fingers(capo, 6)).toEqual([
+      [2, 0],
+      [3, 1],
+      [5, 3],
+    ]);
+    const wide = marked({}, { scale: 'minor-pentatonic' })!;
+    expect(fingers(wide, 5).map(([, finger]) => finger)).toEqual([null, null, null]);
+  });
+
   it('marks nothing for an empty position', () => {
     expect(marked({}, { frets: 12, capo: 11 })).toBeNull();
     expect(marked({ system: 'window', windowStart: 20, windowSpan: 1 }, { frets: 12 })).toBeNull();

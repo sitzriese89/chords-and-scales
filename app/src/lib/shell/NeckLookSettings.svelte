@@ -74,6 +74,7 @@
         { value: 'ribbons', text: 'Ribbons' },
         { value: 'bracket', text: 'Bracket' },
         { value: 'spotlight', text: 'Spotlight' },
+        { value: 'fingers', text: 'Fingers' },
         { value: 'none', text: 'None' },
       ],
     },
@@ -163,7 +164,19 @@
     margin-right: 0;
   }
 
-  @media (max-width: 40rem) {
+  /* Where the marks don't fit in one row, they wrap as separate buttons. */
+  @media (max-width: 32rem) {
+    .look fieldset.segmented {
+      gap: 0.25rem;
+    }
+
+    .look fieldset.segmented > label > span {
+      margin-left: 0;
+      border-radius: var(--radius);
+    }
+  }
+
+  @media (max-width: 44rem) {
     fieldset.segmented > legend {
       float: none;
       width: auto;

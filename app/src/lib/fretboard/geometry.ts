@@ -77,6 +77,14 @@ export interface FretboardLayout {
   inlays: Inlay[];
 }
 
+/** Between a capo and the wire in front of it. */
+export const CAPO_GAP = 2;
+
+/** Width of a capo's bar, in a fret space this wide. */
+export function capoWidth(space: number): number {
+  return Math.min(8, space / 3);
+}
+
 /** Frets that carry an inlay: 3, 5, 7, 9 and their octave repeats single, 12 and 24 double. */
 export function inlayFrets(frets: number): { fret: number; double: boolean }[] {
   const out: { fret: number; double: boolean }[] = [];

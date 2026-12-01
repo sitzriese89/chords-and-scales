@@ -9,7 +9,13 @@ import { chordPicker, goTo } from '../../test-shell';
 import { cMajorHarmonizer } from '../chords/fixture-harmonizer';
 import { PNG_SIGNATURE, type Printer } from '../export';
 import { BOARDS, NOTE_COLORS, NOTE_SHAPES, OUTSIDE_STYLES, POSITION_MARKS } from '../fretboard';
-import { MARK_TINT, OUTSIDE_TINT, RIBBON_OPACITY, VEIL_OPACITY } from '../fretboard/look';
+import {
+  FINGER_TINTS,
+  MARK_TINT,
+  OUTSIDE_TINT,
+  RIBBON_OPACITY,
+  VEIL_OPACITY,
+} from '../fretboard/look';
 import { defaultSettings, SETTINGS_DOCUMENT, serializeSettings } from '../settings';
 import { BrowserStorage, type SaveRequest, type UserFiles } from '../storage';
 import { over } from '../../test-color';
@@ -339,7 +345,9 @@ describe('sheet export', { timeout: 15_000 }, () => {
           expect(neck.querySelector('.focus-ring')).toBeNull();
           if (position === 'none') {
             expect(
-              neck.querySelector('.bracket, .mark-tint, .mark-outline, .veil, .ribbons, .in-range'),
+              neck.querySelector(
+                '.bracket, .mark-tint, .mark-outline, .veil, .ribbons, .in-range, .finger, .finger-tint',
+              ),
             ).toBeNull();
             continue;
           }
@@ -366,6 +374,25 @@ describe('sheet export', { timeout: 15_000 }, () => {
             expect(style('.veil')).toContain(`fill: ${tokens['--surface']}`);
             expect(veil.getAttribute('fill-opacity')).toBe(String(VEIL_OPACITY));
             expect(veil.getAttribute('fill-rule')).toBe('evenodd');
+          }
+          if (position === 'fingers') {
+            // A Dorian's first pattern, from the lowest string: 1-3-4 on it.
+            const tints = [...neck.querySelectorAll('.finger-tint')];
+            expect(tints).toHaveLength(18);
+            for (const tint of tints) {
+              expect(tint.getAttribute('style')).toContain(`fill: ${tokens['--fretboard-focus']}`);
+            }
+            expect(tints.slice(0, 3).map((t) => t.getAttribute('fill-opacity'))).toEqual(
+              [1, 3, 4].map((finger) => String(FINGER_TINTS[finger - 1])),
+            );
+            const badges = [...neck.querySelectorAll('.finger')];
+            expect(badges).toHaveLength(18);
+            expect(badges.slice(0, 3).map((b) => b.textContent)).toEqual(['1', '3', '4']);
+            expect(style('.finger circle')).toContain(`fill: ${tokens['--fretboard-nut']}`);
+            expect(style('.finger circle')).toContain(`stroke: ${tokens['--fretboard-wood']}`);
+            expect(style('.finger text')).toContain(`fill: ${tokens['--fretboard-wood']}`);
+            expect(style('.finger text')).toContain('text-anchor: middle');
+            expect(style('.finger text')).toContain('font-size: 9.5px');
           }
           if (position === 'ribbons') {
             const ribbons = [...neck.querySelectorAll('.ribbon')];
