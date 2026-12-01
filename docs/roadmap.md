@@ -32,7 +32,8 @@ each PR names its issue with `Fixes #n`.
 9. **M8**, the UI style pass (M8.1 and M8.2, then M8.3 and M8.4).
 10. **M9**, Chords page polish (M9.1 and M9.2, then M9.3).
 11. **M10**, fretboard looks (M10.1 and M10.4, then M10.2 and M10.3, then M10.5, then M10.6).
-12. Next scope: not planned yet. New items get a row and an issue before work starts. **Now**
+12. **M11**, Chords page looks (M11.1 and M11.2, then M11.3 and M11.4, then M11.5, then M11.6). **Now**
+13. Next scope: not planned yet. New items get a row and an issue before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
 of issues that don't touch the same files (`implement` skill). Suggested waves from the
@@ -208,6 +209,25 @@ M10.5 and M10.6 all change `Fretboard.svelte` and the settings schema, so they r
 another; M10.4 is core only and M10.3 stays in the legend and the tab. M10.7, an export fix, is
 independent.
 
+## M11 · Chords page looks
+
+The Chords page in the fretboard's look: the chord's notes as coloured chips, diagrams that follow
+the look and name their open strings, a neck with the chosen shape marked, the chosen shape in a
+panel beside the grid, and finger numbers from the core (ADR-68, layout B of the mock-ups).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M11.1 Degree and finger for every note of a voicing in the core | [#138][138] |  | Open |
+| M11.2 Heading card, coloured chord notes, view controls, constraints strip | [#139][139] |  | Open |
+| M11.3 Chord diagrams follow the fretboard look | [#140][140] | M11.1 | Open |
+| M11.4 A neck with the chosen shape marked | [#141][141] | M11.2 | Open |
+| M11.5 The chosen shape in a panel beside the grid | [#142][142] | M11.3, M11.4 | Open |
+| M11.6 Finger numbers on chord shapes | [#143][143] | M11.1, M11.3, M11.4, M11.5 | Open |
+
+Suggested waves: (1) M11.1, M11.2 → (2) M11.3, M11.4 → (3) M11.5 → (4) M11.6. M11.3 owns the diagram
+and the sheet's voicing items, M11.4 the page's card and neck; M11.5 and M11.6 change what both
+leave.
+
 ## Release gates
 
 A milestone is released when all its items are Done, main is green, and the release workflow
@@ -277,3 +297,9 @@ A milestone is released when all its items are Done, main is green, and the rele
 [125]: https://github.com/sitzriese89/chords-and-scales/issues/125
 [126]: https://github.com/sitzriese89/chords-and-scales/issues/126
 [132]: https://github.com/sitzriese89/chords-and-scales/issues/132
+[138]: https://github.com/sitzriese89/chords-and-scales/issues/138
+[139]: https://github.com/sitzriese89/chords-and-scales/issues/139
+[140]: https://github.com/sitzriese89/chords-and-scales/issues/140
+[141]: https://github.com/sitzriese89/chords-and-scales/issues/141
+[142]: https://github.com/sitzriese89/chords-and-scales/issues/142
+[143]: https://github.com/sitzriese89/chords-and-scales/issues/143
