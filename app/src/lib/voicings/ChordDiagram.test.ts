@@ -36,6 +36,8 @@ function voicing(shape: string, intervals: string[], barre: VoicingBarre | null 
           midi: 40 + index * 5 + Number(fret),
           pitchClass: 0,
           interval: labels.shift()!,
+          degree: 0,
+          finger: null,
         },
   );
   return {
