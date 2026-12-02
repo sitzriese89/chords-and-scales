@@ -370,7 +370,8 @@ intervals = ["1", "b3", "b5", "b7"]
   (ADR-46), and pick a scale from a list grouped by family, with a search over names and
   aliases; the neck shows every note of the scale across all frets of the current
   instrument, the root as a square, with the scale spelled out above it. The label and
-  sharp/flat toggles sit in the summary row above the neck (ADR-55); interval
+  sharp/flat toggles sit in the summary row above the neck (ADR-55), and again in the Chords
+  page's heading card (§5.3, ADR-68), both showing the same settings; interval
   labels are the scale's own (`♯4` in Lydian). Root, scale, labels and sharps/flats are saved
   on every change and come back at the next start.
 - **Scales page** (ADR-55), top to bottom:
@@ -392,7 +393,7 @@ intervals = ["1", "b3", "b5", "b7"]
   **☰ Choose scale** on the Scales page or **☰ Choose chord** on the Chords page; a gap; the
   instrument button; **⚙ Settings**. On a narrow window it wraps.
   - **Pages.** Scales: the scale explorer, its neck first (ADR-55); its neck shows the scale
-    only, never a chord. Chords: no fretboard; the chosen chord's heading row and its shapes (§5.3,
+    only, never a chord. Chords: no fretboard; the chosen chord's heading card and its shapes (§5.3,
     §5.6). Sheet: the export sheet (§5.10). The tabs are buttons;
     the current one has `aria-current="page"`. The page shown is saved (`page` in
     `settings.toml`, §3.2) and the app opens on it; a file without it opens on Scales.
@@ -504,11 +505,18 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
 - Shown on the **Chords** page of the main window (§5.1), not a separate OS window, and
   chosen in the **chord picker**, in the drawer behind **☰ Choose chord** (ADR-51, ADR-54).
   The page has no fretboard, and no chord or shape is drawn on the Scales page's neck.
-- **Display:** a heading row with the chord's symbol (large, with **Clear chord** as a ✕
-  beside it) and under it its name and its tags as chips; then its notes, the root filled in
-  the root colour; then **▶ Strum** and "Add chord to sheet". Under a rule, the voicing
-  constraints as one toolbar and the chord's shapes across the full width (§5.6). While no chord is chosen the page says
-  how to choose one (or, for a degree with none, that no chord forms there).
+- **Display** (ADR-68): a **heading card**, raised like the Scales page's neck panel. In it the
+  chord's symbol (large, with **Clear chord** as a ✕ beside it) and under it its name and its
+  tags as chips; at the row's right end **Labels** and **Accidentals**, the same toggles and
+  settings as in the Scales page's summary row (§5.1), which wrap below on a narrow window. Then its notes:
+  with the neck's note colours by degree (§5.1), each note's name as a chip on its degree's
+  colour counted from the chord's root, its interval beside it, the root's chip square, as the
+  Scales page draws a scale's notes (a 9th takes the 2nd's colour, a 13th the 6th's); with
+  plain colours, a box per note with its interval over its name, the root filled in the root
+  colour. Then **▶ Strum** and "Add chord to sheet". Docked at the card's bottom, as a strip
+  like the Scales page's tool row, the voicing constraints (§5.6). Under the card the chord's
+  shapes across the full width (§5.6). While no chord is chosen the page shows no card and
+  says how to choose one (or, for a degree with none, that no chord forms there).
 - **Input modes:**
   1. Root + quality
   2. From scale/mode + degree (e.g. iv of D Dorian)
@@ -658,7 +666,7 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   has the best 50 (ADR-35).
 - **Output:** chord diagrams (SVG).
 - **In the app** (ADR-37, ADR-54, ADR-59): the Chords page (§5.3) lists the voicings of the
-  chosen chord under its heading row, on the current instrument, tuning, fret count and capo,
+  chosen chord under its heading card, on the current instrument, tuning, fret count and capo,
   best first (the best 50), as a grid of cards across the page's width (six to a row on a
   laptop-wide window, two on a phone-wide one). Each card's diagram is drawn to the card's
   width (about 200 px on a laptop-wide window; a wide shape shrinks to the same width), over
@@ -680,8 +688,9 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
     dot colour, under its dots, joining them. Works for 4–9 strings, in every
     built-in theme, light and dark.
   - **Constraints:** max fret span (1–6), start fret (0 to the neck's last fret, typed like the
-    tab view's), open strings, muted strings and inversions, as above; changing one updates the
-    list at once. They are saved in `settings.toml` (`[voicings]`: `max_span`, `start_fret`,
+    tab view's), open strings, muted strings and inversions, as above, as one strip docked at
+    the bottom of the chord's heading card (§5.3, ADR-68); changing one updates the list at
+    once. A start fret off the neck is refused and put back, the reason shown in the strip. They are saved in `settings.toml` (`[voicings]`: `max_span`, `start_fret`,
     `open_strings`, `muted_strings`, `inversions`; missing keys take the defaults above).
   - **Choosing a shape** marks it in the grid (an accent-tinted card with a 2px accent ring
     and a ✓ in its footer), strums it lowest string first and enables

@@ -1,7 +1,7 @@
 // The Chords page and its chord picker in the real app (ADR-54): the real WASM core, settings
 // and storage and a fake AudioContext. Most tests pass a C major fixture for the harmonize
 // seam; one block uses the app's own default, the core's harmonize.
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from '../../App.svelte';
 import { appReady, chordPicker, chordPickerButton, chordsPage, goTo, on } from '../../test-shell';
@@ -73,6 +73,160 @@ const pickMode = (name: string) => fireEvent.click(chordPicker().getByRole('radi
 const pick = (name: string, value: string) =>
   fireEvent.change(chordPicker().getByRole('combobox', { name }), { target: { value } });
 const heading = (name: string) => chordsPage().getByRole('heading', { level: 2, name });
+
+/** The chosen chord's notes as chips (the default look): each "name interval". */
+function noteChips(symbol: string) {
+  const list = chordsPage().getByRole('list', { name: `Notes of ${symbol}` });
+  const items = within(list).getAllByRole('listitem');
+  return {
+    list,
+    items,
+    text: items.map((li) => li.textContent?.replace(/\s+/g, ' ').trim()),
+    colors: items.map((li) => li.querySelector<HTMLElement>('.name')!.style.background),
+  };
+}
+
+const shownNotes = (symbol: string) => noteChips(symbol).text;
+
+/** The heading card: the chosen chord's section on the Chords page. */
+const card = () => chordsPage().getByRole('region', { name: 'Chosen chord' });
+
+describe('Chords page heading card (ADR-68)', () => {
+  beforeEach(() => window.localStorage.clear());
+  afterEach(cleanup);
+
+  it("puts each note on its degree's colour from the root, the root square, up to the 13th", async () => {
+    await startApp({});
+    await pick('Chord quality', 'dom13');
+    const { list, items, text, colors } = noteChips('C13');
+    expect(list).toHaveClass('chips');
+    expect(text).toEqual(['C 1', 'E 3', 'G 5', 'A♯ ♭7', 'D 9', 'A 13']);
+    // The 9th (14 semitones) and the 13th (21) take the 2nd's and the 6th's colours.
+    expect(colors).toEqual([0, 4, 7, 10, 2, 9].map((n) => `var(--degree-${n})`));
+    expect(items.map((li) => li.classList.contains('root'))).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('colours a triad and follows the sharp/flat setting', async () => {
+    await startApp({ change: (s) => (s.accidentals = 'flats') });
+    await pick('Chord root', 'A');
+    await pick('Chord quality', 'minor');
+    expect(noteChips('Am').colors).toEqual([
+      'var(--degree-0)',
+      'var(--degree-3)',
+      'var(--degree-7)',
+    ]);
+    expect(shownNotes('Am')).toEqual(['A 1', 'C ♭3', 'E 5']);
+  });
+
+  it('keeps the plain notes, the root filled, with plain note colours', async () => {
+    await startApp({ change: (s) => (s.neck = { ...s.neck, noteColors: 'plain' }) });
+    await pickMode('Degree of the scale');
+    await fireEvent.click(chordPicker().getByRole('radio', { name: '7th chords' }));
+    await pick('Degree of C Major', '4');
+    const notes = chordsPage().getByLabelText('Notes of G7');
+    expect(notes.tagName).toBe('DL');
+    expect(notes).toHaveTextContent('1 G3 B5 D♭7 F');
+    expect(chordsPage().queryByRole('list', { name: 'Notes of G7' })).toBeNull();
+    const boxes = [...notes.querySelectorAll<HTMLElement>('.note')];
+    expect(boxes.map((box) => box.classList.contains('root'))).toEqual([true, false, false, false]);
+    expect(boxes.every((box) => box.querySelector<HTMLElement>('[style]') === null)).toBe(true);
+  });
+
+  it('colours a slash chord by its own root, and the shapes still say the bass is not voiced', async () => {
+    await startApp({});
+    await pickMode('Typed symbol');
+    await fireEvent.input(chordPicker().getByRole('textbox', { name: 'Chord symbol' }), {
+      target: { value: 'Am7/G' },
+    });
+    const { text, colors } = noteChips('Am7/G');
+    expect(text).toEqual(['A 1', 'C ♭3', 'E 5', 'G ♭7']);
+    expect(colors).toEqual([0, 3, 7, 10].map((n) => `var(--degree-${n})`));
+    expect(within(card()).getByText('Minor seventh, bass G')).toBeInTheDocument();
+    expect(chordsPage().getByText("Shapes of Am7; the G bass isn't voiced.")).toBeInTheDocument();
+  });
+
+  it('has the Labels and Accidentals toggles, the same settings as on the Scales page', async () => {
+    const storage = await startApp({});
+    await pick('Chord quality', 'major');
+    const labels = within(within(card()).getByRole('group', { name: 'Labels' }));
+    const accidentals = within(within(card()).getByRole('group', { name: 'Accidentals' }));
+    expect(labels.getByRole('radio', { name: 'Notes' })).toBeChecked();
+
+    await fireEvent.click(labels.getByRole('radio', { name: 'Intervals' }));
+    const diagram = chordsPage().getByRole('img', { name: 'C: x32010' });
+    expect([...diagram.querySelectorAll('g.dot text')].map((t) => t.textContent)).toEqual([
+      '1',
+      '3',
+      '1',
+    ]);
+    // Each page's toggles are a radio group of their own, and both show the setting.
+    expect(labels.getByRole('radio', { name: 'Intervals' })).toBeChecked();
+    expect(on('Scales').getByRole('radio', { name: 'Intervals' })).toBeChecked();
+    expect(within(card()).getByRole('radio', { name: 'Intervals' })).toBeChecked();
+
+    await fireEvent.click(accidentals.getByRole('radio', { name: /Flats/ }));
+    await pick('Chord root', 'D♭');
+    expect(shownNotes('D♭')).toEqual(['D♭ 1', 'F 3', 'A♭ 5']);
+    await expect.poll(() => storage.read(SETTINGS_DOCUMENT)).toMatch(/accidentals = "flats"/);
+  });
+
+  it('docks the constraints at the bottom of the card, after the chord and its actions', async () => {
+    await startApp({});
+    await pick('Chord quality', 'major');
+    const inCard = within(card());
+    const constraints = inCard.getByRole('group', { name: 'Constraints' });
+    expect(inCard.getByRole('spinbutton', { name: 'Start fret' })).toBeInTheDocument();
+    expect(inCard.getByRole('checkbox', { name: 'Open strings' })).toBeInTheDocument();
+    const strum = inCard.getByRole('button', { name: 'Strum C' });
+    expect(strum.compareDocumentPosition(constraints) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    // The strip closes the card: it is the card's last part, and the shapes follow outside it.
+    const strip = constraints.closest('.strip')!;
+    expect(strip.nextElementSibling).toBeNull();
+    const voicings = chordsPage().getByRole('region', { name: 'Voicings of C' });
+    expect(card().contains(voicings)).toBe(false);
+    expect(within(voicings).queryByRole('group', { name: 'Constraints' })).toBeNull();
+  });
+
+  it('reports a start fret off the neck inside the strip', async () => {
+    await startApp({ change: (s) => (s.instrument.frets = 22) });
+    await pick('Chord quality', 'major');
+    const startFret = within(card()).getByRole('spinbutton', { name: 'Start fret' });
+    await fireEvent.change(startFret, { target: { value: '23' } });
+    expect(within(card()).getByRole('alert')).toHaveTextContent(
+      'The start fret is a fret from 0 to 22.',
+    );
+  });
+
+  it('shows no card, toggles or strip without a chord, nor for a degree with none', async () => {
+    await startApp({ change: (s) => (s.lastView.scale = 'dorian') });
+    expect(chordsPage().getByText('No chord chosen yet')).toBeInTheDocument();
+    expect(chordsPage().queryByRole('group', { name: 'Constraints' })).toBeNull();
+    expect(chordsPage().queryByRole('group', { name: 'Labels' })).toBeNull();
+
+    await pickMode('Degree of the scale');
+    await pick('Degree of C Dorian', '4');
+    expect(within(card()).getByText('No chord forms on degree 5 of C Dorian.')).toBeInTheDocument();
+    expect(chordsPage().queryByRole('group', { name: 'Constraints' })).toBeNull();
+    expect(chordsPage().queryByRole('heading', { level: 2 })).toBeNull();
+
+    await pickMode('Typed symbol');
+    expect(
+      chordsPage().getByText(
+        'Type a chord symbol under ☰ Choose chord to see its notes and shapes.',
+      ),
+    ).toBeInTheDocument();
+    expect(chordsPage().queryByRole('group', { name: 'Constraints' })).toBeNull();
+  });
+});
 
 describe('Chords page', () => {
   beforeEach(() => window.localStorage.clear());
@@ -156,7 +310,7 @@ describe('Chords page', () => {
     expect(
       chordsPage().getByText(/Dominant seventh \(V7\) on degree 5 of C Major/),
     ).toBeInTheDocument();
-    expect(chordsPage().getByLabelText('Notes of G7')).toHaveTextContent('1 G3 B5 D♭7 F');
+    expect(shownNotes('G7')).toEqual(['G 1', 'B 3', 'D 5', 'F ♭7']);
     expect(chordsPage().getByRole('heading', { name: 'Voicings of G7' })).toBeInTheDocument();
 
     expect(neck()).toEqual(C_MAJOR);
@@ -179,7 +333,7 @@ describe('Chords page', () => {
     expect(chordsPage().getByText('No chord chosen yet')).toBeInTheDocument();
     await pick('Chord quality', 'min7');
     expect(heading('E♭m7')).toBeInTheDocument();
-    expect(chordsPage().getByLabelText('Notes of E♭m7')).toHaveTextContent('1 E♭♭3 F♯5 A♯♭7 C♯');
+    expect(shownNotes('E♭m7')).toEqual(['E♭ 1', 'F♯ ♭3', 'A♯ 5', 'C♯ ♭7']);
     expect(neck()).toEqual(C_MAJOR);
     expect(on('Scales').getByRole('grid', { name: /^Fretboard: C Major, / })).toBeInTheDocument();
   });
@@ -188,7 +342,7 @@ describe('Chords page', () => {
     await startApp({ change: (s) => (s.accidentals = 'flats') });
     await pick('Chord root', 'E♭');
     await pick('Chord quality', 'min7');
-    expect(chordsPage().getByLabelText('Notes of E♭m7')).toHaveTextContent('1 E♭♭3 G♭5 B♭♭7 D♭');
+    expect(shownNotes('E♭m7')).toEqual(['E♭ 1', 'G♭ ♭3', 'B♭ 5', 'D♭ ♭7']);
   });
 
   it('clears the chord', async () => {
@@ -339,7 +493,7 @@ describe('Chords page with the real harmonize core', () => {
     await fireEvent.click(chordPicker().getByRole('radio', { name: '7th chords' }));
     await pick('Degree of D♭ Major', '4');
     expect(heading('A♭7')).toBeInTheDocument();
-    expect(chordsPage().getByLabelText('Notes of A♭7')).toHaveTextContent('1 A♭3 C5 E♭♭7 G♭');
+    expect(shownNotes('A♭7')).toEqual(['A♭ 1', 'C 3', 'E♭ 5', 'G♭ ♭7']);
   });
 });
 
@@ -363,7 +517,7 @@ describe('chord picker: typed symbols and the display style', () => {
 
     await type('F#m7b5');
     expect(heading('F♯m7♭5')).toBeInTheDocument();
-    expect(chordsPage().getByLabelText('Notes of F♯m7♭5')).toHaveTextContent('1 F♯♭3 A♭5 C♭7 E');
+    expect(shownNotes('F♯m7♭5')).toEqual(['F♯ 1', 'A ♭3', 'C ♭5', 'E ♭7']);
     expect(chordsPage().getAllByRole('img', { name: /^F♯m7♭5: / }).length).toBeGreaterThan(0);
     expect(symbolInput()).not.toHaveAttribute('aria-invalid');
     expect(neck()).toEqual(C_MAJOR);
