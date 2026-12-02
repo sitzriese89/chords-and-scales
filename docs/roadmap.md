@@ -33,7 +33,10 @@ each PR names its issue with `Fixes #n`.
 10. **M9**, Chords page polish (M9.1 and M9.2, then M9.3).
 11. **M10**, fretboard looks (M10.1 and M10.4, then M10.2 and M10.3, then M10.5, then M10.6).
 12. **M11**, Chords page looks (M11.1 and M11.2, then M11.3 and M11.4, then M11.5, then M11.6). **Now**
-13. Next scope: not planned yet. New items get a row and an issue before work starts.
+13. **M12**, the progressions core (waves below). Nothing to see in the app yet, so it is released with M13.
+14. **M13**, the Progressions page, then release **v0.10.0**.
+15. **M14**, the circle of fifths (M14.1 may start during M13), then release **v0.11.0**.
+16. Next scope: not planned yet. New items get a row and an issue before work starts.
 
 Items whose dependencies are done can run in parallel. The coordinator groups them into waves
 of issues that don't touch the same files (`implement` skill). Suggested waves from the
@@ -228,6 +231,53 @@ Suggested waves: (1) M11.1, M11.2 → (2) M11.3, M11.4 → (3) M11.5 → (4) M11
 and the sheet's voicing items, M11.4 the page's card and neck; M11.5 and M11.6 change what both
 leave.
 
+## M12 · Progressions core
+
+The music behind progressions and the circle, in the core: spelling by key, the progression model with Roman numerals and Nashville numbers, built-in progressions, analysis, voice leading, suggestions, key relationships and the capo helper (ADR-71, ADR-72).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M12.1 Spelling by key in the core | [#147][147] |  | Open |
+| M12.2 Progression model, Roman numerals, Nashville numbers, transpose | [#148][148] | M12.1 | Open |
+| M12.3 Built-in progressions in TOML | [#149][149] | M12.2 | Open |
+| M12.4 Harmonic analysis of a progression | [#150][150] | M12.2 | Open |
+| M12.5 Voice leading across a progression | [#151][151] | M12.2 | Open |
+| M12.6 Substitutions, next chords and chord-scales | [#152][152] | M12.4 | Open |
+| M12.7 Key relationships for the circle of fifths | [#153][153] | M12.1 | Open |
+| M12.8 Capo helper in the core | [#154][154] | M12.5 | Open |
+
+Suggested waves: (1) M12.1 → (2) M12.2, M12.7 → (3) M12.3, M12.4, M12.5 → (4) M12.6, M12.8. M12.3–M12.6 and M12.8 all add to `crates/theory/src/progressions`, in files of their own; the WASM module `progressions.rs` is shared, so merge in order and rebase.
+
+## M13 · Progressions page
+
+The Progressions page in layout A of the mock-ups: heading card with the playback row, bars, palette and suggestions, voice-led shapes, a neck, the capo helper and the sheet (ADR-71).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M13.1 Progressions page: tab, heading card, progressions.toml, Choose progression drawer | [#155][155] | M12.2, M12.3 | Open |
+| M13.2 Bars: chord cards, functions, Show style, cadence brackets, editing | [#156][156] | M13.1, M12.4 | Open |
+| M13.3 Playback row: tempo, loop, play-as, count-in, click | [#157][157] | M13.2 | Open |
+| M13.4 Chord palette and suggestions | [#158][158] | M13.2, M12.6 | Open |
+| M13.5 Shapes strip with voice leading and lock | [#159][159] | M13.2, M12.5 | Open |
+| M13.6 Progression neck: now, next, notes that stay, chord-scale | [#160][160] | M13.5, M12.6 | Open |
+| M13.7 Capo helper and transpose | [#161][161] | M13.1, M12.8 | Open |
+| M13.8 Progression on the sheet | [#162][162] | M13.5 | Open |
+
+Suggested waves: (1) M13.1 → (2) M13.2 → (3) M13.3, M13.4, M13.5, M13.7 → (4) M13.6, M13.8. M13.3–M13.5 and M13.7 each own a component of the page; the page layout file is shared, so keep their edits to it small.
+
+## M14 · Circle of fifths
+
+A Circle page, the circle as a chord picker inside Progressions, and the circle on the sheet (ADR-71, ADR-72).
+
+| Item | Issue | Depends on | Status |
+|---|---|---|---|
+| M14.1 Circle of fifths page | [#163][163] | M12.7, M13.1 | Open |
+| M14.2 A progression's path on the circle | [#164][164] | M14.1, M13.2 | Open |
+| M14.3 Circle as a chord picker on the Progressions page | [#165][165] | M14.1, M13.4 | Open |
+| M14.4 Circle on the sheet | [#166][166] | M14.2, M13.8 | Open |
+
+Suggested waves: (1) M14.1 → (2) M14.2, M14.3 → (3) M14.4. M14.1 can start as soon as M12.7 and M13.1 are merged, in parallel with the rest of M13.
+
 ## Release gates
 
 A milestone is released when all its items are Done, main is green, and the release workflow
@@ -303,3 +353,23 @@ A milestone is released when all its items are Done, main is green, and the rele
 [141]: https://github.com/sitzriese89/chords-and-scales/issues/141
 [142]: https://github.com/sitzriese89/chords-and-scales/issues/142
 [143]: https://github.com/sitzriese89/chords-and-scales/issues/143
+[147]: https://github.com/sitzriese89/chords-and-scales/issues/147
+[148]: https://github.com/sitzriese89/chords-and-scales/issues/148
+[149]: https://github.com/sitzriese89/chords-and-scales/issues/149
+[150]: https://github.com/sitzriese89/chords-and-scales/issues/150
+[151]: https://github.com/sitzriese89/chords-and-scales/issues/151
+[152]: https://github.com/sitzriese89/chords-and-scales/issues/152
+[153]: https://github.com/sitzriese89/chords-and-scales/issues/153
+[154]: https://github.com/sitzriese89/chords-and-scales/issues/154
+[155]: https://github.com/sitzriese89/chords-and-scales/issues/155
+[156]: https://github.com/sitzriese89/chords-and-scales/issues/156
+[157]: https://github.com/sitzriese89/chords-and-scales/issues/157
+[158]: https://github.com/sitzriese89/chords-and-scales/issues/158
+[159]: https://github.com/sitzriese89/chords-and-scales/issues/159
+[160]: https://github.com/sitzriese89/chords-and-scales/issues/160
+[161]: https://github.com/sitzriese89/chords-and-scales/issues/161
+[162]: https://github.com/sitzriese89/chords-and-scales/issues/162
+[163]: https://github.com/sitzriese89/chords-and-scales/issues/163
+[164]: https://github.com/sitzriese89/chords-and-scales/issues/164
+[165]: https://github.com/sitzriese89/chords-and-scales/issues/165
+[166]: https://github.com/sitzriese89/chords-and-scales/issues/166
