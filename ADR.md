@@ -47,7 +47,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 34 | [The harmonize view: a row over the panel's seam, one chord size, clicks choose a degree](#adr-34-the-harmonize-view-a-row-over-the-panels-seam-one-chord-size-clicks-choose-a-degree) | Accepted; the Harmonize button moved to the tool row by ADR-52; a click opens the Chords page (ADR-54) |
 | 35 | [Voicings: a pruned search over one fret per string, a hand model, one score](#adr-35-voicings-a-pruned-search-over-one-fret-per-string-a-hand-model-one-score) | Accepted |
 | 36 | [Custom chords: the scale editor on two octaves, suffixes unique and readable, checks in the core](#adr-36-custom-chords-the-scale-editor-on-two-octaves-suffixes-unique-and-readable-checks-in-the-core) | Accepted |
-| 37 | [The voicing browser: diagrams from the core's result, saved constraints, one chosen shape on the neck](#adr-37-the-voicing-browser-diagrams-from-the-cores-result-saved-constraints-one-chosen-shape-on-the-neck) | Accepted; diagram orientation and the shape text under each diagram superseded by ADR-49; the shape on the neck and Show all positions superseded by ADR-54 |
+| 37 | [The voicing browser: diagrams from the core's result, saved constraints, one chosen shape on the neck](#adr-37-the-voicing-browser-diagrams-from-the-cores-result-saved-constraints-one-chosen-shape-on-the-neck) | Accepted; diagram orientation and the shape text under each diagram superseded by ADR-49; the shape on the neck and Show all positions superseded by ADR-54; Strum for the chosen shape superseded by ADR-68 |
 | 38 | [Reverse lookup on the neck: a select mode, the lowest pitch as the bass, results chosen through the existing inputs](#adr-38-reverse-lookup-on-the-neck-a-select-mode-the-lowest-pitch-as-the-bass-results-chosen-through-the-existing-inputs) | Accepted; the Select notes button moved to the tool row by ADR-52; a chord click opens the Chords page, a scale click keeps the chord (ADR-54) |
 | 39 | [Mood tags: features from semitones, one weight table per tag, a threshold per kind, user rules merged per key](#adr-39-mood-tags-features-from-semitones-one-weight-table-per-tag-a-threshold-per-kind-user-rules-merged-per-key) | Accepted |
 | 40 | [Themes: CSS files with a light and/or dark scheme, applied at runtime, user themes as CSS documents](#adr-40-themes-css-files-with-a-light-andor-dark-scheme-applied-at-runtime-user-themes-as-css-documents) | Accepted |
@@ -64,13 +64,13 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 51 | [Three pages under one toolbar, pickers in a drawer, instrument in the toolbar, Sound and Appearance in a dialog](#adr-51-three-pages-under-one-toolbar-pickers-in-a-drawer-instrument-in-the-toolbar-sound-and-appearance-in-a-dialog) | Accepted; the Chords page detailed by ADR-54; the Scales page's order superseded by ADR-55 |
 | 52 | [The Scales tool row: the toggles in one row, their panels under it, in button order](#adr-52-the-scales-tool-row-the-toggles-in-one-row-their-panels-under-it-in-button-order) | Accepted; the row's place above the neck superseded by ADR-55 |
 | 53 | [The app shell: stateless drawer, light-dismiss overlays, a native Settings dialog, pages kept mounted, `page` at the top of the settings](#adr-53-the-app-shell-stateless-drawer-light-dismiss-overlays-a-native-settings-dialog-pages-kept-mounted-page-at-the-top-of-the-settings) | Accepted |
-| 54 | [The Chords page: the picker in the drawer, a heading row over the shapes, no chord on any neck](#adr-54-the-chords-page-the-picker-in-the-drawer-a-heading-row-over-the-shapes-no-chord-on-any-neck) | Accepted; the grid's fixed diagram scale superseded by ADR-59 |
+| 54 | [The Chords page: the picker in the drawer, a heading row over the shapes, no chord on any neck](#adr-54-the-chords-page-the-picker-in-the-drawer-a-heading-row-over-the-shapes-no-chord-on-any-neck) | Accepted; the grid's fixed diagram scale superseded by ADR-59; no chord on any neck superseded by ADR-68 for the Chords page |
 | 55 | [The Scales page, neck first: summary row, neck, tool row, tab](#adr-55-the-scales-page-neck-first-summary-row-neck-tool-row-tab) | Accepted; the minimum width's figures updated by ADR-58; the inline notes are the plain form since ADR-64 |
 | 56 | [The UI style pass: shared control styles, segmented toggles, quieter neck, cards, empty states](#adr-56-the-ui-style-pass-shared-control-styles-segmented-toggles-quieter-neck-cards-empty-states) | Accepted; control styles detailed by ADR-57; the neck's open questions decided by ADR-58; grey rings one of four styles since ADR-61 |
 | 57 | [Shared control styles in base.css under `:where()`; text fields keep the strong border](#adr-57-shared-control-styles-in-basecss-under-where-text-fields-keep-the-strong-border) | Accepted |
 | 58 | [The roomier neck everywhere, the same minimum width, dimmed rings held to 1.5:1](#adr-58-the-roomier-neck-everywhere-the-same-minimum-width-dimmed-rings-held-to-151) | Accepted; grey rings one of four styles since ADR-61 |
-| 59 | [Voicing cards: the diagram fills its card, a shape footer, an unmistakable chosen card](#adr-59-voicing-cards-the-diagram-fills-its-card-a-shape-footer-an-unmistakable-chosen-card) | Accepted |
-| 60 | [Clearer chord diagrams: a narrow barre in the dot colour, `3fr` in text colour, drawn × and ○ beside the nut](#adr-60-clearer-chord-diagrams-a-narrow-barre-in-the-dot-colour-3fr-in-text-colour-drawn--and--beside-the-nut) | Accepted |
+| 59 | [Voicing cards: the diagram fills its card, a shape footer, an unmistakable chosen card](#adr-59-voicing-cards-the-diagram-fills-its-card-a-shape-footer-an-unmistakable-chosen-card) | Accepted; the grid beside a panel since ADR-68 |
+| 60 | [Clearer chord diagrams: a narrow barre in the dot colour, `3fr` in text colour, drawn × and ○ beside the nut](#adr-60-clearer-chord-diagrams-a-narrow-barre-in-the-dot-colour-3fr-in-text-colour-drawn--and--beside-the-nut) | Accepted; open strings by degree since ADR-68 |
 | 61 | [Fretboard looks: the neck's style is the user's choice, part by part](#adr-61-fretboard-looks-the-necks-style-is-the-users-choice-part-by-part) | Accepted; every note's edge extended by ADR-63 and ADR-65; the spoken names with finger lanes by ADR-67 |
 | 62 | [Fingers for scale positions: one hand of five frets, decided per string, none rather than a guess](#adr-62-fingers-for-scale-positions-one-hand-of-five-frets-decided-per-string-none-rather-than-a-guess) | Accepted |
 | 63 | [Boards: shading that only moves away from what is drawn on it, wood around every note, gradients in exports by local reference](#adr-63-boards-shading-that-only-moves-away-from-what-is-drawn-on-it-wood-around-every-note-gradients-in-exports-by-local-reference) | Accepted; the edges extended to marked boards by ADR-65 |
@@ -78,6 +78,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 65 | [Marking the position: a region from the view model, room only when marked, a tint that notes don't touch](#adr-65-marking-the-position-a-region-from-the-view-model-room-only-when-marked-a-tint-that-notes-dont-touch) | Accepted; the spoken names with finger lanes by ADR-67 |
 | 66 | [An SVG or PNG export grows to hold a tab wider than the sheet](#adr-66-an-svg-or-png-export-grows-to-hold-a-tab-wider-than-the-sheet) | Accepted |
 | 67 | [Finger lanes: a tint with gaps for wires and strings, a badge in the note's corner, nothing where the core names no finger](#adr-67-finger-lanes-a-tint-with-gaps-for-wires-and-strings-a-badge-in-the-notes-corner-nothing-where-the-core-names-no-finger) | Accepted |
+| 68 | [Chords page looks: one look for both pages, a neck, the chosen shape beside the grid](#adr-68-chords-page-looks-one-look-for-both-pages-a-neck-the-chosen-shape-beside-the-grid) | Accepted |
 
 ---
 
@@ -2817,3 +2818,45 @@ what the spoken name says.
 - Tiles fill their fret spaces, so with them the number is all that shows of a finger.
 - The fret spaces of a position are no closed area; the bracket and the bold fret numbers say its
   extent.
+
+## ADR-68: Chords page looks: one look for both pages, a neck, the chosen shape beside the grid
+
+**Context.** M10 gave the Scales page looks (ADR-61). The Chords page still draws every note but
+the root in one colour, names no open string, and shows no neck: ADR-54 took it away so the
+shapes had the full width. Three layouts were mocked up with the app's theme tokens and the
+core's own shapes: the neck first (A), A with the chosen shape in a panel beside the grid (B),
+and A with the shapes grouped by position (C). The user asked for a neck and chose **B**
+(#138–#143, M11).
+
+**Decision.**
+- **One look for both pages.** Diagrams and the Chords neck follow the `[neck]` settings; no
+  settings of their own. *Plain*, *Dots*, *Grey*, *Classic* and *None* give the diagrams of
+  before.
+- **Colours count from the chord's root,** as the sheet's chord items already do: a 3rd has one
+  colour in every chord. In C major a G is the 5 on Scales and the root of G7 here.
+- **The page is a card, then the shapes.** The card holds the heading with the notes as chips, the
+  Labels and Accidentals toggles, the neck, and the constraints docked under it, like the Scales
+  panel.
+- **The neck is back on this page,** with the chord's notes only. A chosen shape stands out and is
+  marked in the look's `position`; the region is its fretted frets over its strings, open strings
+  outside it. Ribbons need two notes a string, so a shape gets their bracket only. The neck
+  collapses, and the choice is kept.
+- **The chosen shape has a panel beside the grid** that stays in view, with Strum shape and Add
+  shape to sheet. The card's Strum always plays the chord.
+- **Open strings are notes:** a ring in the note's colour with its label, where `plain` keeps ○.
+- **Degrees and fingers come from the core** (ADR-2), per note of a voicing. A shape without a
+  sensible fingering has no numbers, as in ADR-62.
+- **Sheet items:** shapes snapshot the look; stored ones without it are drawn as before.
+- The rules of ADR-61 hold: no new theme tokens, colour never the only cue, contrast measured for
+  every built-in scheme at the size it is drawn.
+- Rejected: layout A (the chosen shape scrolls out of sight); layout C (of the best 50 shapes of
+  G7, 35 have open strings and 14 of the rest lie on frets 1–4, so groups say little and the
+  best-first order is lost); a separate look for chords (two sets of the same choices); colours
+  from the scale's root (a chord picked without a scale has none).
+
+**Consequences.**
+- Supersedes ADR-54's "no chord on any neck" for the Chords page, and amends ADR-37: Strum no
+  longer plays the chosen shape, Strum shape does. The Scales neck still shows the scale only.
+- Amends ADR-59 (the grid is narrower beside the panel) and ADR-60 (open strings by degree).
+- The page is taller: with the neck open about one row of shapes fits a laptop window, which is
+  why it collapses and the panel stays in view.
