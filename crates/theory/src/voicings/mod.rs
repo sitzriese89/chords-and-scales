@@ -26,7 +26,9 @@
 //!   from the lowest string. The search skips branches that can't reach the list, so it stays
 //!   fast on nine strings.
 //!
-//! Frets are absolute, as on the fretboard (ADR-18): a capo renumbers nothing.
+//! Every played note carries its degree (semitones above the root) and the finger that plays
+//! it, by the rule in [`fingers`] (ADR-69); finding them changes no shape and no rank. Frets are
+//! absolute, as on the fretboard (ADR-18): a capo renumbers nothing.
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -38,8 +40,11 @@ use crate::lookup::may_omit;
 use crate::notes::{Interval, Note, PitchClass};
 use crate::tuning::Tuning;
 
+mod fingers;
 #[cfg(test)]
 mod tests;
+
+pub use fingers::fingers;
 
 /// The widest shape when the user hasn't chosen: four frets, one finger per fret.
 pub const DEFAULT_MAX_SPAN: u8 = 4;
@@ -109,6 +114,12 @@ pub struct VoicedNote {
     pub note: Note,
     /// The chord tone it plays, labelled as in the chord (`9`, `#11`, not `2`, `#4`).
     pub interval: Interval,
+    /// Semitones above the chord's root, 0 … 11 (a `9` is 2), as a fretboard dot's degree.
+    pub degree: u8,
+    /// The finger that plays it ([`fingers`], ADR-69): 0 for an open string (the capo fret,
+    /// with a capo), 1 (index) … 4 (little finger) otherwise; `None` when the shape has no
+    /// sensible fingering.
+    pub finger: Option<u8>,
 }
 
 /// A barre: one finger across several strings on one fret.
@@ -640,17 +651,26 @@ impl<'a> Search<'a> {
             let index = self.tone[usize::from(pc.value())].expect("a chord tone");
             intervals[index]
         };
-        let strings = frets
+        let played: Vec<Option<u8>> = frets
             .iter()
+            .map(|&fret| (fret != MUTED).then_some(fret))
+            .collect();
+        let fingers = fingers(&played, self.capo, shape.barre.as_ref());
+        let strings = played
+            .iter()
+            .zip(fingers)
             .enumerate()
-            .map(|(index, &fret)| {
-                (fret != MUTED).then(|| {
+            .map(|(index, (&fret, finger))| {
+                fret.map(|fret| {
                     let note = self.note(index, fret);
+                    let interval = interval(note.pitch_class());
                     VoicedNote {
                         string: self.string_number(index),
                         fret,
                         note,
-                        interval: interval(note.pitch_class()),
+                        interval,
+                        degree: interval.semitones() % 12,
+                        finger,
                     }
                 })
             })

@@ -6,6 +6,7 @@ use proptest::prelude::*;
 use super::*;
 use crate::chords::ChordCatalog;
 use crate::notes::{Glyphs, NoteName};
+use crate::position_fingers::REACH;
 use crate::tuning::{InstrumentKind, TuningCatalog};
 
 fn pc(name: &str) -> PitchClass {
@@ -632,11 +633,15 @@ fn judge(
                     return None;
                 }
                 let note = tuning.notes()[index].transpose(i32::from(fret)).unwrap();
+                let interval = label(note)?;
                 Some(VoicedNote {
                     string: (count - index) as u8,
                     fret,
                     note,
-                    interval: label(note)?,
+                    interval,
+                    degree: (note.pitch_class().value() + 12 - root.value()) % 12,
+                    // Filled in below, once the barre is known; the rule has its own tests.
+                    finger: None,
                 })
             }
         });
@@ -693,6 +698,12 @@ fn judge(
             highest_string: highest,
         })
     };
+    let fingered = fingers(frets, capo, barre.as_ref());
+    for (string, finger) in strings.iter_mut().zip(fingered) {
+        if let Some(note) = string {
+            note.finger = finger;
+        }
+    }
     let first = strings.iter().position(Option::is_some).unwrap();
     let last = strings.iter().rposition(Option::is_some).unwrap();
     let inner = strings[first..=last].iter().filter(|s| s.is_none()).count() as i32;
@@ -855,4 +866,218 @@ fn written_shapes_use_ascii_labels() {
             .iter()
             .all(|v| v.notes().any(|n| n.interval.format(Glyphs::Ascii) == "#9"))
     );
+}
+
+/// The fingers of a shape as written, lowest string first: `x` muted, `-` no finger.
+fn fingering(voicing: &Voicing) -> String {
+    voicing
+        .strings
+        .iter()
+        .map(|string| match string {
+            None => 'x',
+            Some(VoicedNote { finger: None, .. }) => '-',
+            Some(VoicedNote {
+                finger: Some(finger),
+                ..
+            }) => char::from(b'0' + finger),
+        })
+        .collect()
+}
+
+/// A shape written as `x32010` (single-digit frets), lowest string first.
+fn parse(shape: &str) -> Vec<Option<u8>> {
+    shape
+        .chars()
+        .map(|c| c.to_digit(10).map(|d| d as u8))
+        .collect()
+}
+
+/// The common shapes as players finger them (ADR-69): the generator's own voicings carry these.
+#[test]
+fn common_shapes_get_the_fingers_players_use() {
+    let shapes = [
+        ("major", "C", "x32010", "x32010"),
+        // 2-1-3 rather than 3-2-4: the hand lies at the lowest fretted fret.
+        ("major", "G", "320003", "210003"),
+        ("major", "D", "xx0232", "xx0132"),
+        ("minor", "A", "x02210", "x02310"),
+        ("major", "E", "022100", "023100"),
+        ("minor", "E", "022000", "012000"),
+        ("major", "A", "x02220", "x01230"),
+        ("minor", "D", "xx0231", "xx0231"),
+        ("dom7", "G", "320001", "320001"),
+        ("dom7", "C", "x32310", "x32410"),
+        ("dom7", "B", "x21202", "x21304"),
+        // Barre shapes: finger 1 on every note under the barre.
+        ("major", "F", "133211", "134211"),
+        ("minor", "B", "x24432", "x13421"),
+        ("major", "B", "x24442", "x12341"),
+        ("minor", "F", "133111", "134111"),
+    ];
+    for (chord_id, root, shape, fingers) in shapes {
+        let found = generate(
+            "guitar-6-standard",
+            chord_id,
+            root,
+            0,
+            VoicingOptions::default(),
+        );
+        let voicing = &found[rank_of(&found, shape).expect(shape)];
+        assert_eq!(fingering(voicing), fingers, "{root} {chord_id} {shape}");
+    }
+}
+
+#[test]
+fn barre_notes_take_finger_one_and_no_other_note_does() {
+    let found = generate(
+        "guitar-6-standard",
+        "major",
+        "F",
+        0,
+        VoicingOptions::default(),
+    );
+    let f = &found[rank_of(&found, "133211").unwrap()];
+    let barre = f.barre.expect("F needs a barre");
+    for note in f.notes() {
+        assert_eq!(note.finger == Some(1), note.fret == barre.fret, "{note:?}");
+    }
+}
+
+#[test]
+fn the_capo_fret_is_finger_zero() {
+    // The open C shape with a capo on 2: D major, x54232.
+    let found = generate(
+        "guitar-6-standard",
+        "major",
+        "D",
+        2,
+        VoicingOptions::default(),
+    );
+    let shape = &found[rank_of(&found, "x54232").unwrap()];
+    assert_eq!(fingering(shape), "x32010");
+}
+
+#[test]
+fn a_shape_wider_than_the_hand_has_no_fingers_on_fretted_notes() {
+    // Frets 1 to 6: one more than the hand reaches (ADR-62).
+    assert_eq!(
+        fingers(&parse("0x16xx"), 0, None),
+        vec![Some(0), None, None, None, None, None]
+    );
+    // Five frets are a stretch from 1 to 4.
+    assert_eq!(
+        fingers(&parse("x15xxx"), 0, None),
+        vec![None, Some(1), Some(4), None, None, None]
+    );
+    // One finger per fret leaves the finger between two frets free.
+    assert_eq!(
+        fingers(&parse("x355xx"), 0, None),
+        vec![None, Some(1), Some(3), Some(4), None, None]
+    );
+    // Generated: a six-fret span is found when allowed, and has no fingers.
+    let wide = VoicingOptions {
+        max_span: 6,
+        limit: 2000,
+        ..VoicingOptions::default()
+    };
+    let found = generate("guitar-6-standard", "major", "C", 0, wide);
+    let six = found
+        .iter()
+        .find(|v| v.span == 6)
+        .expect("a six-fret shape");
+    assert!(
+        six.notes()
+            .all(|n| (n.fret == 0) == (n.finger == Some(0)) && (n.fret == 0 || n.finger.is_none())),
+        "{}: {}",
+        written(six),
+        fingering(six)
+    );
+}
+
+#[test]
+fn degrees_are_semitones_above_the_root() {
+    let found = generate(
+        "guitar-6-standard",
+        "major",
+        "C",
+        0,
+        VoicingOptions::default(),
+    );
+    let open_c = &found[rank_of(&found, "x32010").unwrap()];
+    let degrees: Vec<Option<u8>> = open_c.strings.iter().map(|s| s.map(|n| n.degree)).collect();
+    assert_eq!(
+        degrees,
+        vec![None, Some(0), Some(4), Some(7), Some(0), Some(4)]
+    );
+    // A 9 is 2 semitones above the root, not 14.
+    let ninths = generate(
+        "guitar-6-standard",
+        "dom9",
+        "E",
+        0,
+        VoicingOptions::default(),
+    );
+    let ninth = ninths[0]
+        .notes()
+        .find(|n| n.interval.format(Glyphs::Ascii) == "9")
+        .expect("a dom9 voicing keeps its 9th");
+    assert_eq!(ninth.degree, 2);
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+
+    /// The finger rule's promises (ADR-69), over generated voicings on any tuning.
+    #[test]
+    fn fingers_and_degrees_keep_their_rules(
+        tuning in any_tuning(),
+        capo in 0u8..=5,
+        chord in any_chord(),
+        root in 0u8..12,
+        options in any_options(),
+    ) {
+        let root = PitchClass::new(root).unwrap();
+        let found = voicings(&tuning, 24, capo, chord, root, &options).unwrap();
+        for v in &found {
+            let shape = written(v);
+            for note in v.notes() {
+                let above = (note.note.pitch_class().value() + 12 - root.value()) % 12;
+                prop_assert_eq!(note.degree, above, "{}", &shape);
+                if note.fret == capo {
+                    prop_assert_eq!(note.finger, Some(0), "{}: open", &shape);
+                }
+            }
+            let fretted: Vec<&VoicedNote> = v.notes().filter(|n| n.fret > capo).collect();
+            let fingered = fretted.iter().filter(|n| n.finger.is_some()).count();
+            // Every fretted note has a finger, or none has: only when the hand can't reach.
+            prop_assert!(fingered == 0 || fingered == fretted.len(), "{}", &shape);
+            prop_assert_eq!(fingered == 0 && !fretted.is_empty(), v.span > REACH, "{}", &shape);
+            let under = |n: &VoicedNote| {
+                v.barre.is_some_and(|b| {
+                    n.fret == b.fret && (b.highest_string..=b.lowest_string).contains(&n.string)
+                })
+            };
+            let mut used = HashSet::new();
+            for note in &fretted {
+                let Some(finger) = note.finger else { continue };
+                prop_assert!((1..=4).contains(&finger), "{}: finger {}", &shape, finger);
+                if v.barre.is_some() {
+                    prop_assert_eq!(finger == 1, under(note), "{}: barre", &shape);
+                }
+                if !under(note) {
+                    prop_assert!(used.insert(finger), "{}: finger {} twice", &shape, finger);
+                }
+            }
+            prop_assert!(used.len() + usize::from(v.barre.is_some()) <= 4, "{}", &shape);
+            // Never falling as frets rise; on one fret, rising from the lowest string up.
+            for a in &fretted {
+                for b in &fretted {
+                    let (Some(fa), Some(fb)) = (a.finger, b.finger) else { continue };
+                    if a.fret < b.fret || (a.fret == b.fret && a.string > b.string) {
+                        prop_assert!(fa <= fb, "{}: {:?} before {:?}", &shape, a, b);
+                    }
+                }
+            }
+        }
+    }
 }

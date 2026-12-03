@@ -17,6 +17,8 @@ function fBarre(capo: number): ChordVoicing {
       midi: 40 + i * 5 + fret,
       pitchClass: 0,
       interval: intervals[i],
+      degree: 0,
+      finger: null,
     })),
     bass: '1',
     omitted: [],
