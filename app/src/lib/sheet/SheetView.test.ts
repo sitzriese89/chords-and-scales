@@ -159,7 +159,8 @@ describe('export sheet', () => {
     await startApp(storage);
     goTo('Chords');
     await pickChord('Chord quality', 'major');
-    expect(screen.getByRole('button', { name: 'Add shape to sheet' })).toBeDisabled();
+    // "Add shape to sheet" is in the chosen shape's panel, which is empty until one is chosen.
+    expect(screen.queryByRole('button', { name: 'Add shape to sheet' })).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: /^\d+\. x32010(,|$)/ }));
     await click('Add shape to sheet');
     await openSheet();

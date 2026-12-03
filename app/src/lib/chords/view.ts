@@ -5,9 +5,9 @@
  */
 import { instrumentTuning } from '../instrument/tuning';
 import type { Settings } from '../settings';
-import { chordNotes, fretboardPositions, type ChordNote, type ChordVoicing } from '../theory';
+import { chordNotes, fretboardPositions, type ChordNote } from '../theory';
 import { chordSymbol } from './display';
-import { shapePitches, strumPitches } from './strum';
+import { strumPitches } from './strum';
 import type { ActiveChord } from './state.svelte';
 
 export interface ChordView {
@@ -24,21 +24,17 @@ export interface ChordView {
 type ViewSettings = Pick<Settings, 'accidentals' | 'instrument' | 'chordSymbols'>;
 
 /**
- * The Chords page's view of `active`. With a `voicing` chosen in the voicing browser (ADR-37), the
- * strum plays that shape; without, the chord stacked up from its lowest root (ADR-32).
+ * The Chords page's view of `active`. The strum is always the chord stacked up from its lowest
+ * root (ADR-32): a shape chosen in the voicing browser has its own Strum shape (ADR-68).
  */
-export function chordView(
-  settings: ViewSettings,
-  active: ActiveChord,
-  voicing: ChordVoicing | null = null,
-): ChordView {
+export function chordView(settings: ViewSettings, active: ActiveChord): ChordView {
   const { chord, root } = active;
   const notes = chordNotes(chord.id, root, settings.accidentals);
   return {
     symbol: chordSymbol(root, chord, settings.chordSymbols, active.bass),
     name: chord.name,
     notes,
-    strum: voicing ? shapePitches(voicing) : stackedStrum(settings, notes),
+    strum: stackedStrum(settings, notes),
   };
 }
 

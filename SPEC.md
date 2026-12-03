@@ -520,8 +520,9 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
   colour. Then **▶ Strum** and "Add chord to sheet". Then the **neck** (below). Docked at the
   card's bottom, as a strip
   like the Scales page's tool row, the voicing constraints (§5.6). Under the card the chord's
-  shapes across the full width (§5.6). While no chord is chosen the page shows no card and no
-  neck, and says how to choose one (or, for a degree with none, that no chord forms there).
+  shapes, with the chosen shape's panel beside them (§5.6). While no chord is chosen the page
+  shows no card and no neck, and says how to choose one (or, for a degree with none, that no
+  chord forms there).
 - **The neck** (ADR-68): the same fretboard as on the Scales page (§5.1), on the current
   instrument (strings, tuning, fret count, capo, left-handed), in the look of ⚙ Settings, with
   every note of the chord across the neck and no scale behind it. Colours and interval labels
@@ -565,7 +566,7 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
   - The page lists the chord's notes (spelled by the sharp/flat setting; the root keeps its
     spelling) and has **Strum**, which plays the chord through the audio engine (§5.9) as one
     note per string, lowest string first, stacked upward from the lowest root on the neck;
-    with a shape chosen in the voicing browser (§5.6), it plays that shape instead.
+    whether or not a shape is chosen: a chosen shape has its own **▶ Strum shape** (§5.6).
     **Clear chord** returns to no chord. The chosen chord is not saved.
   - **Typed symbol:** type a chord symbol (`F#m7b5`, `CΔ7`, `Am7/G`); it is read as you type
     by the parser (§4.4), in either style, the root as typed. A symbol that can't be read
@@ -701,8 +702,8 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
 - **Output:** chord diagrams (SVG).
 - **In the app** (ADR-37, ADR-54, ADR-59): the Chords page (§5.3) lists the voicings of the
   chosen chord under its heading card, on the current instrument, tuning, fret count and capo,
-  best first (the best 50), as a grid of cards across the page's width (six to a row on a
-  laptop-wide window, two on a phone-wide one). Each card's diagram is drawn to the card's
+  best first (the best 50), as a grid of cards beside the chosen shape's panel (below; five to
+  a row on a 1400 px window, three on a 1100 px one, two on a phone-wide one). Each card's diagram is drawn to the card's
   width (about 200 px on a laptop-wide window; a wide shape shrinks to the same width), over
   one footer line: the shape as players write it (`x32010`, lowest string first) and, where
   they apply, its bass when it is an inversion and the tones it leaves out (`bass 3 · no 5`).
@@ -747,12 +748,24 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
     once. A start fret off the neck is refused and put back, the reason shown in the strip. They are saved in `settings.toml` (`[voicings]`: `max_span`, `start_fret`,
     `open_strings`, `muted_strings`, `inversions`; missing keys take the defaults above).
   - **Choosing a shape** marks it in the grid (an accent-tinted card with a 2px accent ring
-    and a ✓ in its footer), strums it lowest string first and enables
-    **Add shape to sheet** (disabled while none is chosen); while it is chosen, the page's
-    **Strum** plays it too. The Chords page's neck marks it (§5.3). Choosing it again unchooses it. The choice is
-    not saved, and it is dropped when the chord, the instrument (tuning, fret count, capo) or
-    a constraint changes, and by **Clear chord** (choosing the same chord again brings no
-    shape back).
+    and a ✓ in its footer), strums it lowest string first and shows it in the panel. The
+    Chords page's neck marks it (§5.3). Choosing it again unchooses it. Focus stays on the
+    card; a status line, not shown, says it once ("Chosen: x32010.", "x32010 no longer
+    chosen."). The choice is not saved, and it is dropped when the chord, the instrument
+    (tuning, fret count, capo) or a constraint changes, and by **Clear chord** (choosing the
+    same chord again brings no shape back).
+  - **The chosen shape's panel** (ADR-68, ADR-73), beside the grid at its right, 20rem wide:
+    "Chosen shape", the shape's text (`x32010`), its diagram drawn large (the same diagram as
+    the cards', to the panel's width), its bass ("root", or "3 (an inversion)"), the tones it
+    leaves out ("nothing", "5") and its barre ("none", "fret 3, strings 5–1"), then **▶ Strum
+    shape**, which plays the shape lowest string first, and **Add shape to sheet**. The
+    card's **Strum** always plays the chord (§5.3). With no shape chosen the panel says to
+    choose one, at the same width, so the grid doesn't move. The panel stays in view under
+    the toolbar while the shapes scroll, and scrolls itself when the window is too low for
+    it. In reading and Tab order it comes after the chord's card (heading, neck, constraints)
+    and before the grid.
+  - **On a narrow window** (50rem or less) the page is one column: the panel above the grid,
+    not sticky, and only while a shape is chosen.
 
 ### 5.7 Mood/category tags (Q6, Q14, Q31)
 
@@ -820,8 +833,8 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
 
 - **Sheet builder:** collect multiple scales/chords onto an export sheet (ADR-43).
   - **Add scale to sheet** (by the scale's notes), **Add tab to sheet** (by **Play**), **Add
-    chord to sheet** (on the Chords page, by **Clear chord**) and, while a shape is chosen in
-    the voicing browser, **Add shape to sheet** add: the scale on the neck with
+    chord to sheet** (on the Chords page, by **Clear chord**) and, in the chosen shape's panel
+    beside the voicing browser, **Add shape to sheet** add: the scale on the neck with
     the tab position highlighted as on screen, the tab of the position shown, the chord on a
     neck (alone, or over the dimmed scale for a degree), or the shape as a chord diagram.
   - An item keeps what it was made from: root as typed, scale or chord id, the shape's frets,

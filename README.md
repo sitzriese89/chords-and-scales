@@ -49,12 +49,13 @@ every chord name between Standard (`Cmaj7`, `Cm7♭5`) and Jazz (`CΔ7`, `Cø`).
 page, a card heads the page with the chord's name, its notes (in the neck's degree colours,
 counted from the chord's root), the Labels and Accidentals toggles and **Strum**, which plays
 it; the voicing constraints are docked at its bottom. Under it, **Voicings** lists the best playable shapes of the chord on your instrument, tuning and capo
-across the page as large chord diagrams that lie like the neck (nut on the left, a shape
+as large chord diagrams that lie like the neck (nut on the left, a shape
 higher up numbered under its lowest fret) in the neck's look, open strings named and coloured
 too, best first; set the widest fret span, the start
 fret and whether open strings, muted strings and inversions are allowed. Click a shape to
-hear it and mark it (click it again to unmark it); **Strum** then plays that shape and **Add
-shape to sheet** adds its diagram to the sheet.
+hear it and mark it (click it again to unmark it): a panel beside the shapes draws it large, stays
+in view while you scroll, and has **Strum shape** to hear it again and **Add
+shape to sheet** to add its diagram to the sheet; the card's **Strum** always plays the chord.
 **New chord**, under the chord quality, makes your own chord: pick intervals over two octaves
 (`♭9`, `♯11`, `13` above the octave) or click notes on the neck, give it a name, the symbol
 written after the root (`m7b5`) and, if you like, a Jazz symbol and a family. Your chords are

@@ -78,11 +78,12 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 65 | [Marking the position: a region from the view model, room only when marked, a tint that notes don't touch](#adr-65-marking-the-position-a-region-from-the-view-model-room-only-when-marked-a-tint-that-notes-dont-touch) | Accepted; the spoken names with finger lanes by ADR-67 |
 | 66 | [An SVG or PNG export grows to hold a tab wider than the sheet](#adr-66-an-svg-or-png-export-grows-to-hold-a-tab-wider-than-the-sheet) | Accepted |
 | 67 | [Finger lanes: a tint with gaps for wires and strings, a badge in the note's corner, nothing where the core names no finger](#adr-67-finger-lanes-a-tint-with-gaps-for-wires-and-strings-a-badge-in-the-notes-corner-nothing-where-the-core-names-no-finger) | Accepted |
-| 68 | [Chords page looks: one look for both pages, a neck, the chosen shape beside the grid](#adr-68-chords-page-looks-one-look-for-both-pages-a-neck-the-chosen-shape-beside-the-grid) | Accepted; the diagrams' look detailed by ADR-70 |
+| 68 | [Chords page looks: one look for both pages, a neck, the chosen shape beside the grid](#adr-68-chords-page-looks-one-look-for-both-pages-a-neck-the-chosen-shape-beside-the-grid) | Accepted; the diagrams' look detailed by ADR-70; the chosen shape's panel detailed by ADR-73 |
 | 69 | [Fingers for chord voicings: hand order, one finger per fret from the lowest fretted fret, a barre is 1](#adr-69-fingers-for-chord-voicings-hand-order-one-finger-per-fret-from-the-lowest-fretted-fret-a-barre-is-1) | Accepted |
 | 70 | [Chord diagrams in the look: the board past the outer strings, wood around every note, open strings as rings beside the nut](#adr-70-chord-diagrams-in-the-look-the-board-past-the-outer-strings-wood-around-every-note-open-strings-as-rings-beside-the-nut) | Accepted |
 | 71 | [Progressions and the circle of fifths: two new pages, the timeline layout](#adr-71-progressions-and-the-circle-of-fifths-two-new-pages-the-timeline-layout) | Accepted |
 | 72 | [Spelling by key on the Progressions and Circle pages](#adr-72-spelling-by-key-on-the-progressions-and-circle-pages) | Accepted |
+| 73 | [The chosen shape's panel: at the grid's right, first in Tab order, sticky under the measured toolbar, said once](#adr-73-the-chosen-shapes-panel-at-the-grids-right-first-in-tab-order-sticky-under-the-measured-toolbar-said-once) | Accepted |
 
 ---
 
@@ -3058,3 +3059,43 @@ it in for these two pages.
   per-key enharmonic spelling" is no longer out of scope there.
 - The Sharps/Flats toggle has no effect on these two pages; they say so beside where it would be.
 - Sheet items from these pages keep their key and are spelled by it.
+
+## ADR-73: The chosen shape's panel: at the grid's right, first in Tab order, sticky under the measured toolbar, said once
+
+**Context.** M11.5 (#142) builds ADR-68's panel for the chosen shape. ADR-68 put it beside the
+grid, in view while the shapes scroll, with Strum shape and Add shape to sheet, and made the
+card's Strum play the chord only (amending ADR-37). Left open: which side, how it stays below a
+toolbar that wraps, what it shows with no shape and on a narrow window, and how choosing is
+said to a screen reader when the card, the neck and the panel all change at once.
+
+**Decision.**
+- **At the grid's right, about 20rem wide, first in the page's order.** The panel comes before
+  the grid in the DOM, so reading and Tab go heading, neck, constraints, panel, grid, as the
+  issue asked; CSS grid puts it in the second column. The grid keeps the page's left edge under
+  the card, as before. Rejected: the panel on the left (the shapes, the page's main content,
+  would no longer start under the card).
+- **The same width without a shape,** saying to choose one, so choosing doesn't move the grid.
+  Its actions show only with a shape: an empty panel has no disabled Add shape to sheet.
+- **Sticky under the toolbar:** the app measures the sticky toolbar (it wraps on a narrow
+  window) with a `ResizeObserver` and sets `--toolbar-height`; the panel sticks 0.75rem below
+  it and is at most the rest of the window high, scrolling itself beyond that.
+- **Narrow windows (50rem or less):** one column, the panel above the grid, not sticky, and not
+  shown at all without a shape. Below 50rem the grid beside the panel would hold one shape a
+  row. Choosing keeps the chosen card in view (`scrollIntoView`, nearest), since the panel
+  appearing above it pushes it down.
+- **What the panel shows:** "Chosen shape", the shape (`x32010`), the same `ChordDiagram` as the
+  cards at 2.5× (drawn to the panel's width, at most 45% of the window high so the actions
+  stay in view), and a list of its bass ("root", "3 (an inversion)"), left-out tones ("nothing",
+  "5") and barre ("none", "fret 3, strings 5–1"). The
+  large diagram is named "Chosen shape of C: x32010", apart from the card's. Finger numbers
+  (M11.6) will draw on it like on the cards.
+- **Said once:** focus stays on the card, whose `aria-pressed` changes; one visually hidden
+  status line in the voicing browser says "Chosen: x32010." or "x32010 no longer chosen.". The
+  panel is not live, and the chord's heading card, a live region for the chord, sets its neck
+  apart with `aria-live="off"`, so the neck's new mark isn't read as well. When the shape goes
+  for another reason (a new chord, a constraint) the line empties silently.
+
+**Consequences.**
+- The grid is narrower (ADR-59): five cards a row at 1400 px, three at 1100 px.
+- Tests can't lay out in jsdom: the layout tests read the computed styles, and apply the narrow
+  media rules by hand to check the narrow layout.

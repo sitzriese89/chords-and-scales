@@ -137,6 +137,18 @@
   // The Chords page's empty state opens the same drawer as the toolbar button, and closing it
   // returns focus to that button, as after the button opened it (ADR-53).
   const openChordPicker = () => (openPicker = 'chords');
+  // The sticky toolbar's height, which wraps on a narrow window: what stays in view under it
+  // (the chosen shape's panel, ADR-73) is placed below it.
+  // jsdom has no ResizeObserver: there the height stays 0.
+  let top = $state<HTMLDivElement>();
+  let topHeight = $state(0);
+  $effect(() => {
+    const element = top;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => (topHeight = element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  });
 </script>
 
 <!--
@@ -151,14 +163,15 @@
   - Scales: the view toggles and the scale explorer (ADR-23); its neck shows the scale only.
   - Chords: the chosen chord's heading card (SPEC §5.3) with its neck, the chosen shape marked
     on it (ADR-68), and the constraints docked under it; then the voicing browser (ADR-37): the
-    shapes across the full width.
+    shapes, with the chosen one in a panel beside them that stays in view under the toolbar
+    (ADR-73).
   - Sheet: the export sheet (ADR-43).
   The scale and chord editors are modal and live outside the pages, so they open from
   anywhere: reverse lookup on the Scales page opens both (ADR-38). A degree chord in
   Harmonize or a chord in reverse lookup switches to the Chords page.
 -->
-<div class="app">
-  <div class="top">
+<div class="app" style:--toolbar-height="{topHeight}px">
+  <div class="top" bind:this={top}>
     <header class="toolbar">
       <h1>Chords &amp; Scales</h1>
       {#if ready}
