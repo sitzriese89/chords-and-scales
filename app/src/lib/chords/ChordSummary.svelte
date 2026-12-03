@@ -16,8 +16,10 @@
   4. `dock`, docked as the card's footer strip: the app puts the voicing constraints there,
      as the Scales page's tool row closes its neck panel (ADR-56).
 
-  Strum plays the shape chosen in the voicing browser if there is one, else the chord stacked
-  up from its lowest root (lowest string first, ADR-28, ADR-32, ADR-37). "Add chord to sheet"
+  Strum always plays the chord, stacked up from its lowest root (lowest string first, ADR-28,
+  ADR-32); a shape chosen in the voicing browser has its own Strum shape (ADR-68). The card is
+  a live region for the chord; the neck is left out of it, so choosing a shape, which the voicing
+  browser says once, isn't said again by the neck's mark. "Add chord to sheet"
   puts the chord on the export sheet as a neck diagram: alone, or over the scale for a chord on
   a degree (ADR-43). While no chord is chosen it shows the empty state (ADR-56), whose **☰
   Choose chord** calls `onchoose` (the app opens the chord drawer); with the symbol mode it says
@@ -60,7 +62,7 @@
 
   const active = $derived(chordState.active);
   const activeChordTags = $derived(active ? tagFilter.tagsOf(active.chord.id) : []);
-  const view = $derived(active ? chordView(settings.current, active, chordState.voicing) : null);
+  const view = $derived(active ? chordView(settings.current, active) : null);
   const byDegree = $derived(settings.current.neck.noteColors === 'degree');
 
   /** The chord for the export sheet: alone, or over the scale it was chosen on. */
@@ -147,7 +149,10 @@
           </div>
         </div>
 
-        {@render neck?.()}
+        {#if neck}
+          <!-- The neck changes with the chosen shape: not part of the chord's live region. -->
+          <div class="neck-slot" aria-live="off">{@render neck()}</div>
+        {/if}
       </div>
       {@render dock?.()}
     </div>
@@ -189,6 +194,10 @@
     border-radius: var(--radius);
     background: var(--surface-raised);
     box-shadow: var(--shadow-card);
+  }
+
+  .neck-slot {
+    min-width: 0;
   }
 
   .panel.docked {

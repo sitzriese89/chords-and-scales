@@ -238,12 +238,10 @@ describe('voicing browser', () => {
     ).toBeInTheDocument();
   });
 
-  it('marks a chosen shape, strums it and enables "Add shape to sheet"; choosing it again unmarks it', async () => {
+  it('marks a chosen shape and strums it; choosing it again unmarks it', async () => {
     const { audio, gesture, frequencies } = audioSetup();
     await startApp({ audio });
     await pick('Chord quality', 'major');
-    const addShape = () => chordsPage().getByRole('button', { name: 'Add shape to sheet' });
-    expect(addShape()).toBeDisabled();
     expect(chordsPage().queryByRole('button', { pressed: true })).not.toBeInTheDocument();
     gesture.happen();
 
@@ -255,20 +253,176 @@ describe('voicing browser', () => {
     expect(chordsPage().getAllByRole('button', { pressed: true })).toHaveLength(1);
     // The chosen card shows a tick in its footer; only it does.
     expect(tick('x32010')).toHaveTextContent('✓');
-    expect(document.querySelectorAll('.voicings .tick')).toHaveLength(1);
-    expect(addShape()).toBeEnabled();
+    expect(document.querySelectorAll('.voicings .list .tick')).toHaveLength(1);
     // C3 E3 G3 C4 E4, lowest string first: pitches from the core.
     expect(frequencies).toEqual([48, 52, 55, 60, 64].map(midiToHz));
     // "Show all positions" went with the neck.
     expect(screen.queryByRole('button', { name: 'Show all positions' })).not.toBeInTheDocument();
 
-    await fireEvent.click(addShape());
-    expect(chordsPage().getByRole('status')).toHaveTextContent('Added to the sheet (1 item).');
-
     await fireEvent.click(shapeButton('x32010'));
     expect(shapeButton('x32010')).toHaveAttribute('aria-pressed', 'false');
     expect(tick('x32010')).not.toBeInTheDocument();
-    expect(addShape()).toBeDisabled();
+  });
+
+  describe('the chosen shape panel', () => {
+    const panel = () => chordsPage().getByRole('region', { name: 'Chosen shape' });
+    /** The panel's facts as `term: value`. */
+    const facts = () =>
+      [...panel().querySelectorAll('dl div')].map(
+        (row) => `${row.querySelector('dt')!.textContent}: ${row.querySelector('dd')!.textContent}`,
+      );
+
+    it('says to choose a shape while none is, and has no actions then', async () => {
+      await startApp();
+      await pick('Chord quality', 'major');
+      expect(panel()).toHaveTextContent(/Choose one of the shapes to see it here/);
+      expect(panel()).toHaveClass('empty');
+      expect(within(panel()).queryByRole('button')).toBeNull();
+      expect(within(panel()).queryByRole('img')).toBeNull();
+      expect(chordsPage().queryByRole('button', { name: 'Add shape to sheet' })).toBeNull();
+      expect(chordsPage().queryByRole('button', { name: /^Strum shape/ })).toBeNull();
+    });
+
+    it('draws the chosen shape large with its text, bass, left-out tones and barre', async () => {
+      await startApp({ change: (s) => (s.voicings.inversions = true) });
+      await pick('Chord quality', 'major');
+
+      await fireEvent.click(shapeButton('x32010'));
+      expect(panel()).not.toHaveClass('empty');
+      expect(within(panel()).getByText('x32010')).toBeInTheDocument();
+      // The same ChordDiagram as the card's, drawn larger, named apart from the card's.
+      const large = within(panel()).getByRole('img', { name: 'Chosen shape of C: x32010' });
+      const card = within(shapeButton('x32010')).getByRole('img', { name: 'C: x32010' });
+      expect(large.getAttribute('viewBox')).toBe(card.getAttribute('viewBox'));
+      expect(Number(large.getAttribute('width'))).toBeGreaterThan(
+        Number(card.getAttribute('width')),
+      );
+      expect(large.querySelectorAll('g.dot')).toHaveLength(card.querySelectorAll('g.dot').length);
+      expect(facts()).toEqual(['Bass: root', 'Left out: nothing', 'Barre: none']);
+
+      await fireEvent.click(shapeButton('x35553'));
+      expect(within(panel()).getByRole('img', { name: 'Chosen shape of C: x35553' })).toBeVisible();
+      expect(facts()).toEqual(['Bass: root', 'Left out: nothing', 'Barre: fret 3, strings 5–1']);
+
+      const omitted = chordsPage()
+        .getAllByRole('button', { name: /, bass 3, no 5$/ })
+        .at(0)!;
+      await fireEvent.click(omitted);
+      expect(facts()).toEqual(['Bass: 3 (an inversion)', 'Left out: 5', expect.any(String)]);
+
+      // Unchoosing empties the panel again.
+      await fireEvent.click(omitted);
+      expect(panel()).toHaveClass('empty');
+      expect(within(panel()).queryByRole('img')).toBeNull();
+    });
+
+    it('strums the shape with Strum shape, the chord with the card’s Strum', async () => {
+      const { audio, gesture, frequencies } = audioSetup();
+      await startApp({ audio });
+      await pick('Chord quality', 'major');
+      gesture.happen();
+      const played = async (button: HTMLElement) => {
+        frequencies.length = 0;
+        await fireEvent.click(button);
+        return [...frequencies];
+      };
+      const shape = [48, 52, 55, 60, 64].map(midiToHz);
+      const chord = [48, 52, 55].map(midiToHz);
+
+      // Choosing strums the shape.
+      expect(await played(shapeButton('x32010'))).toEqual(shape);
+      const strumShape = within(panel()).getByRole('button', { name: 'Strum shape x32010' });
+      expect(strumShape).toHaveTextContent('▶ Strum shape');
+      expect(await played(strumShape)).toEqual(shape);
+      // The card's Strum plays the chord, a shape chosen or not.
+      expect(await played(chordsPage().getByRole('button', { name: 'Strum C' }))).toEqual(chord);
+      // Unchoosing plays nothing.
+      expect(await played(shapeButton('x32010'))).toEqual([]);
+    });
+
+    it('adds the chosen shape to the sheet from the panel', async () => {
+      await startApp();
+      await pick('Chord quality', 'major');
+      await fireEvent.click(shapeButton('x32010'));
+      // Only the panel has the button: the heading of the shapes no longer does.
+      expect(chordsPage().getAllByRole('button', { name: 'Add shape to sheet' })).toHaveLength(1);
+      const heading = on('Chords').getByRole('heading', { name: 'Voicings of C' }).parentElement!;
+      expect(within(heading).queryByRole('button')).toBeNull();
+
+      await fireEvent.click(within(panel()).getByRole('button', { name: 'Add shape to sheet' }));
+      expect(within(panel()).getByRole('status')).toHaveTextContent('Added to the sheet (1 item).');
+    });
+
+    it('says once what was chosen, keeps focus on the card, and leaves the neck silent', async () => {
+      await startApp();
+      await pick('Chord quality', 'major');
+      const status = () =>
+        within(chordsPage().getByRole('region', { name: 'Voicings of C' })).getAllByRole(
+          'status',
+        )[0];
+      expect(status()).toHaveTextContent(/^$/);
+
+      const card = shapeButton('x32010');
+      card.focus();
+      await fireEvent.click(card);
+      expect(document.activeElement).toBe(card);
+      expect(status()).toHaveTextContent('Chosen: x32010.');
+      // Said once: no other live region holds the choice. The panel and the neck aren't live
+      // (the chord's card is, so its neck is set apart from it).
+      const live = (el: Element) =>
+        el.closest('[aria-live]:not([aria-live="off"]), [role="status"]');
+      const liveOrOff = (el: Element) => el.closest('[aria-live], [role="status"]');
+      expect(live(panel())).toBeNull();
+      const neck = chordsPage().getByRole('grid', { name: /^Fretboard: C, .*, shape x32010$/ });
+      expect(liveOrOff(neck)).toHaveAttribute('aria-live', 'off');
+      /** A live region's text without the parts set apart from it. */
+      const spoken = (region: Element) => {
+        const copy = region.cloneNode(true) as Element;
+        copy.querySelectorAll('[aria-live="off"]').forEach((off) => off.remove());
+        return copy.textContent ?? '';
+      };
+      const named = [
+        ...document.querySelectorAll('[aria-live]:not([aria-live="off"]), [role="status"]'),
+      ].filter((region) => spoken(region).includes('x32010'));
+      expect(named).toEqual([status()]);
+
+      await fireEvent.click(card);
+      expect(document.activeElement).toBe(card);
+      expect(status()).toHaveTextContent('x32010 no longer chosen.');
+
+      // A new chord drops the shape and empties the line silently, so the same choice is said
+      // again later.
+      await fireEvent.click(card);
+      await pick('Chord quality', 'minor');
+      await pick('Chord quality', 'major');
+      expect(status()).toHaveTextContent(/^$/);
+      await fireEvent.click(shapeButton('x32010'));
+      expect(status()).toHaveTextContent('Chosen: x32010.');
+    });
+
+    it('comes after the heading, the neck and the strip, and before the grid, in Tab order', async () => {
+      await startApp();
+      await pick('Chord quality', 'major');
+      await fireEvent.click(shapeButton('x32010'));
+      const page = chordsPage();
+      const order = [
+        page.getByRole('button', { name: 'Clear chord' }),
+        page.getByRole('button', { name: 'Neck' }),
+        page.getByRole('spinbutton', { name: 'Start fret' }),
+        within(panel()).getByRole('button', { name: 'Strum shape x32010' }),
+        within(panel()).getByRole('button', { name: 'Add shape to sheet' }),
+        within(page.getByRole('list', { name: 'Voicings of C' })).getAllByRole('button')[0],
+      ];
+      for (const [before, after] of order.slice(0, -1).map((el, i) => [el, order[i + 1]])) {
+        expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      }
+      // Nothing on the page reorders Tab.
+      expect(
+        document.querySelectorAll('main [tabindex]:not([tabindex="0"]):not([tabindex="-1"])'),
+      ).toHaveLength(0);
+    });
   });
 
   it('draws no chord and no shape on the Scales neck', async () => {
@@ -301,7 +455,7 @@ describe('voicing browser', () => {
     await fireEvent.click(chordsPage().getByRole('button', { name: 'Clear chord' }));
     await pick('Chord quality', 'major');
     expect(pressed()).not.toBeInTheDocument();
-    expect(chordsPage().getByRole('button', { name: 'Add shape to sheet' })).toBeDisabled();
+    expect(chordsPage().getByRole('region', { name: 'Chosen shape' })).toHaveClass('empty');
 
     await fireEvent.click(shapeButton('x32010'));
     await pick('Tuning', 'guitar-6-drop-d');

@@ -394,7 +394,7 @@ describe('Chords page', () => {
     expect(frequencies).toEqual([43, 47, 50, 65].map(midiToHz));
   });
 
-  it('strums the shape chosen in the grid, and the stacked chord without one', async () => {
+  it('strums the chord, never the shape chosen in the grid, which has its own Strum shape', async () => {
     const { audio, gesture, frequencies } = audioSetup();
     await startApp({ audio });
     await pick('Chord quality', 'major');
@@ -409,8 +409,9 @@ describe('Chords page', () => {
 
     const shape = chordsPage().getByRole('button', { name: /^\d+\. x32010(,|$)/ });
     await fireEvent.click(shape);
-    // x32010: C3 E3 G3 C4 E4, the shape's own notes lowest string first.
-    expect(await strum()).toEqual([48, 52, 55, 60, 64].map(midiToHz));
+    // A shape is chosen (x32010 is C3 E3 G3 C4 E4): the card's Strum still plays the chord
+    // (ADR-68, amending ADR-37).
+    expect(await strum()).toEqual([48, 52, 55].map(midiToHz));
 
     await fireEvent.click(shape);
     expect(await strum()).toEqual([48, 52, 55].map(midiToHz));
