@@ -3,7 +3,8 @@
  *
  * Tables: `display`, `instrument`, `last_view`, `tab` (the tab view's position, ADR-25),
  * `audio` (volume and mute, ADR-28), `voicings` (the voicing browser's constraints, ADR-37),
- * `neck` (how the neck is drawn, ADR-61), and the top-level `page`: the page shown under the toolbar (Scales, Chords or Sheet,
+ * `neck` (how the neck is drawn, ADR-61), `chords` (the Chords page: whether its neck is shown,
+ * ADR-68), and the top-level `page`: the page shown under the toolbar (Scales, Chords or Sheet,
  * ADR-51). The retired `scale_picker` and `settings_panel` tables (ADR-50) and `chord_panel`
  * (ADR-32) are read without a warning and not written back (ADR-53, ADR-54).
  * `display.chord_symbols` is the style chord names are written in (ADR-33).
@@ -144,6 +145,11 @@ export interface Settings {
   };
   /** How every neck is drawn (ADR-61). */
   neck: NeckLook;
+  /** The Chords page (SPEC §5.3, ADR-68). */
+  chords: {
+    /** The neck in the chord's heading card is shown; collapsed, it isn't. */
+    showNeck: boolean;
+  };
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
@@ -179,6 +185,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
     startFret: 0,
   }),
   neck: DEFAULT_LOOK,
+  chords: Object.freeze({ showNeck: true }),
 });
 
 export function defaultSettings(): Settings {
@@ -432,6 +439,12 @@ export function parseSettings(text: string): ParsedSettings {
   const neck = readNeckLook(neckTable, d.neck);
   neckTable.unknownKeys();
 
+  const chordsTable = root.section('chords');
+  const chords: Settings['chords'] = {
+    showNeck: chordsTable.boolean('show_neck', d.chords.showNeck),
+  };
+  chordsTable.unknownKeys();
+
   root.unknownKeys();
 
   return {
@@ -450,6 +463,7 @@ export function parseSettings(text: string): ParsedSettings {
       audio,
       voicings,
       neck,
+      chords,
     },
     problems,
   };
@@ -491,6 +505,7 @@ export function serializeSettings(settings: Settings): string {
       start_fret: settings.voicings.startFret,
     },
     neck: neckLookDoc(settings.neck),
+    chords: { show_neck: settings.chords.showNeck },
   };
   return `${HEADER}\n${stringify(doc).trimEnd()}\n`;
 }

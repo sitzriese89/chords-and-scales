@@ -11,7 +11,8 @@
      interval beside them, the root's square (`ScaleLegend`, as the Scales page draws its
      notes); with plain colours, boxes with the interval over the name, the root filled in the
      root colour; then **▶ Strum** and "Add chord to sheet";
-  3. `neck`, when the app passes one: the place for the Chords page's neck (M11.4);
+  3. `neck`, when the app passes one: the app puts the Chords page's neck there (`ChordNeck`,
+     with the chosen shape marked);
   4. `dock`, docked as the card's footer strip: the app puts the voicing constraints there,
      as the Scales page's tool row closes its neck panel (ADR-56).
 

@@ -150,6 +150,28 @@ describe('audio and chord panel settings in both Storage implementations (ADR-4)
   );
 
   it.each(implementations)(
+    "keeps the Chords page's neck collapsed across a restart, shown in a file without the key (ADR-68): %s",
+    async (_, make) => {
+      const open = make();
+      // A file written before the key existed, of the same version.
+      await open().write(SETTINGS_DOCUMENT, 'version = 1\npage = "chords"\n');
+      const first = new SettingsStore(open());
+      await first.load();
+      expect(first.warning).toBeNull();
+      expect(first.current.chords).toEqual({ showNeck: true });
+      await first.update({ chords: { showNeck: false } });
+
+      const second = new SettingsStore(open());
+      await second.load();
+      expect(second.warning).toBeNull();
+      expect(second.current.chords).toEqual({ showNeck: false });
+      const text = await open().read(SETTINGS_DOCUMENT);
+      expect(text).toMatch(/^version = 1$/m);
+      expect(text).toMatch(/\[chords\]\nshow_neck = false/);
+    },
+  );
+
+  it.each(implementations)(
     'opens an old file with the side panel tables on Scales, without a warning, and drops them on the next save: %s',
     async (_, make) => {
       const open = make();
