@@ -28,7 +28,7 @@
   import { applyTheme, setThemes, ThemeLibrary } from './lib/themes';
   import { version } from './lib/theory';
   import { setUserCatalogs, UserCatalogs } from './lib/user-catalogs.svelte';
-  import { VoicingBrowser, VoicingConstraints } from './lib/voicings';
+  import { ChordNeck, VoicingBrowser, VoicingConstraints } from './lib/voicings';
 
   // Tests pass their own storage, audio engine, harmonizer, random numbers, user files, PNG
   // rasterizer and printer; the app picks Tauri files or localStorage (ADR-4), the Web Audio
@@ -149,8 +149,9 @@
     ⚙ Settings, a dialog with Sound (ADR-28) and Appearance (ADR-40). On a narrow window it
     wraps.
   - Scales: the view toggles and the scale explorer (ADR-23); its neck shows the scale only.
-  - Chords: no fretboard (ADR-54). The chosen chord's heading row (SPEC §5.3), then the voicing
-    browser (ADR-37): the constraints and the shapes across the full width.
+  - Chords: the chosen chord's heading card (SPEC §5.3) with its neck, the chosen shape marked
+    on it (ADR-68), and the constraints docked under it; then the voicing browser (ADR-37): the
+    shapes across the full width.
   - Sheet: the export sheet (ADR-43).
   The scale and chord editors are modal and live outside the pages, so they open from
   anywhere: reverse lookup on the Scales page opens both (ADR-38). A degree chord in
@@ -239,9 +240,13 @@
       <ScaleExplorer />
     </main>
     <main class="page chords" aria-label="Chords" hidden={page !== 'chords'}>
-      <!-- The chord's heading card with the constraints docked under it (ADR-68), then its
-           shapes; the app joins them, so chords/ needs nothing from voicings/ (ADR-54). -->
+      <!-- The chord's heading card with its neck and the constraints docked under it (ADR-68),
+           then its shapes; the app joins them, so chords/ needs nothing from voicings/
+           (ADR-54). -->
       <ChordSummary onchoose={openChordPicker}>
+        {#snippet neck()}
+          <ChordNeck />
+        {/snippet}
         {#snippet dock()}
           <VoicingConstraints />
         {/snippet}

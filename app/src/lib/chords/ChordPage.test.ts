@@ -56,7 +56,8 @@ async function startApp(options: {
 function neck(): Record<string, Set<string>> {
   goTo('Scales');
   const roles: Record<string, Set<string>> = { root: new Set(), tone: new Set(), dim: new Set() };
-  for (const g of document.querySelectorAll<SVGGElement>('svg.fretboard g.dot')) {
+  const dots = 'main[aria-label="Scales"] svg.fretboard g.dot';
+  for (const g of document.querySelectorAll<SVGGElement>(dots)) {
     roles[g.dataset.role ?? ''].add(g.querySelector('text')?.textContent ?? '');
   }
   return roles;
@@ -232,7 +233,7 @@ describe('Chords page', () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(cleanup);
 
-  it('has no fretboard, and asks for a chord until one is chosen', async () => {
+  it('has no fretboard and asks for a chord until one is chosen, then shows its neck', async () => {
     await startApp({ change: (s) => (s.page = 'chords') });
     expect(document.querySelector('main[aria-label="Chords"] svg.fretboard')).toBeNull();
     expect(chordsPage().queryByRole('grid')).toBeNull();
@@ -246,8 +247,15 @@ describe('Chords page', () => {
 
     await pick('Chord quality', 'major');
     expect(heading('C')).toBeInTheDocument();
-    expect(document.querySelector('main[aria-label="Chords"] svg.fretboard')).toBeNull();
+    // The neck is in the heading card (ADR-68).
+    const card = chordsPage().getByRole('region', { name: 'Chosen chord' });
+    expect(
+      within(card).getByRole('grid', { name: 'Fretboard: C, Standard tuning' }),
+    ).toBeInTheDocument();
     expect(chordsPage().getAllByRole('img', { name: /^C: / }).length).toBeGreaterThan(0);
+
+    await fireEvent.click(chordsPage().getByRole('button', { name: 'Clear chord' }));
+    expect(chordsPage().queryByRole('grid')).toBeNull();
   });
 
   it('opens the chord picker in a drawer from "Choose chord", which only the Chords page has', async () => {

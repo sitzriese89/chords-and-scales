@@ -69,13 +69,16 @@ function shapes(): string[] {
     );
 }
 
+/** The dots of the Scales page's neck; the Chords page has a neck of its own (ADR-68). */
+const SCALES_DOTS = 'main[aria-label="Scales"] svg.fretboard g.dot';
+
 const shapeButton = (shape: string) =>
   on('Chords').getByRole('button', { name: new RegExp(`^\\d+\\. ${shape}(,|$)`) });
 
-/** The neck's dots as `string:fret`, sorted. */
+/** The Scales neck's dots as `string:fret`, sorted. */
 function neck(): string[] {
   goTo('Scales');
-  return [...document.querySelectorAll<SVGGElement>('svg.fretboard g.dot')]
+  return [...document.querySelectorAll<SVGGElement>(SCALES_DOTS)]
     .map((g) => `${g.dataset.string}:${g.dataset.fret}`)
     .sort();
 }
@@ -276,7 +279,7 @@ describe('voicing browser', () => {
     expect(neck()).toEqual(scaleNeck);
     await fireEvent.click(shapeButton('320003'));
     expect(neck()).toEqual(scaleNeck);
-    expect(document.querySelectorAll('svg.fretboard g.dot[data-role="dim"]')).toHaveLength(0);
+    expect(document.querySelectorAll(`${SCALES_DOTS}[data-role="dim"]`)).toHaveLength(0);
     expect(on('Scales').getByRole('grid', { name: /^Fretboard: C Major, / })).toBeInTheDocument();
   });
 

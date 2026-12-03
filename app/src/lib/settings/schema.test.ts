@@ -36,6 +36,7 @@ const custom: Settings = {
     board: 'clean',
     position: 'ribbons',
   },
+  chords: { showNeck: false },
 };
 
 function parsed(text: string) {
@@ -102,6 +103,7 @@ describe('serializeSettings', () => {
         board: 'clean',
         position: 'ribbons',
       },
+      chords: { show_neck: false },
     });
   });
 
@@ -147,6 +149,21 @@ bord = "clean"
       'neck.board should be "polished" or "clean" or "classic", not "marble"',
       'neck.position should be "shape" or "ribbons" or "bracket" or "spotlight" or "fingers" or "none", not "arrow"',
       'neck.bord is not a known setting',
+    ]);
+  });
+
+  it("reads whether the Chords page's neck is shown, shown when it is missing (ADR-68)", () => {
+    // An additive key: a file of the same version without it shows the neck.
+    expect(SETTINGS_VERSION).toBe(1);
+    expect(parsed('version = 1\n').settings.chords).toEqual({ showNeck: true });
+    const hidden = parsed('version = 1\n[chords]\nshow_neck = false\n');
+    expect(hidden.problems).toEqual([]);
+    expect(hidden.settings).toEqual({ ...defaultSettings(), chords: { showNeck: false } });
+    const invalid = parsed('version = 1\n[chords]\nshow_neck = "no"\nneck = true\n');
+    expect(invalid.settings.chords).toEqual({ showNeck: true });
+    expect(invalid.problems).toEqual([
+      'chords.show_neck should be true or false, not "no"',
+      'chords.neck is not a known setting',
     ]);
   });
 

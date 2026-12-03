@@ -89,7 +89,8 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   light/dark, left-handed), the last instrument (kind, string count, tuning, fret count, capo) and the
   last view (root, scale) and the tab view's position (system, 3NPS pattern, fret window,
   direction, highlight; ADR-25), the sound (volume 0–100, mute; ADR-28), the voicing
-  browser's constraints (`[voicings]`; ADR-37), the neck's look (`[neck]`, §5.1; ADR-61) and the
+  browser's constraints (`[voicings]`; ADR-37), the neck's look (`[neck]`, §5.1; ADR-61), whether the
+  Chords page's neck is shown (`[chords]`: `show_neck`, §5.3; ADR-68) and the
   page shown (`page = "scales" |
   "chords" | "sheet"` at the top; ADR-51). It is created with
   the defaults on first start, read once at start and saved on every change. A file without
@@ -317,7 +318,7 @@ intervals = ["1", "b3", "b5", "b7"]
   - Accessible palette; never rely on color alone (shape/label redundancy)
 - **Look** (ADR-61): independent choices, in the **Fretboard** section of ⚙ Settings, with a
   live preview of the neck's first 12 frets (more with a high capo). They apply to every neck:
-  Scales, the editors, and what is added to the sheet from then on (§5.10). Saved as the keys
+  Scales, Chords (§5.3), the editors, and what is added to the sheet from then on (§5.10). Saved as the keys
   of `[neck]` in `settings.toml`; a missing key is its default (first in each list):
   - **Note colours** (`note_colors`): *By degree* (`degree`, the theme's twelve degree colours,
     by the note's distance from the root) or *Plain* (`plain`, one colour, the root its own).
@@ -336,7 +337,8 @@ intervals = ["1", "b3", "b5", "b7"]
     columns) or *Classic* (`classic`, flat, with inlay dots). The shading lightens the wood in a
     light scheme and darkens it in a dark one, so it lowers no contrast; a white or black wood
     stays as it is.
-  - **Position** (`position`, ADR-65), how the tab position (§5.2) is marked: *Shape* (`shape`, a
+  - **Position** (`position`, ADR-65), how the tab position (§5.2), and on the Chords page the
+    chosen shape (§5.3), is marked: *Shape* (`shape`, a
     stepped, rounded outline around it with a light tint), *Ribbons* (`ribbons`, on each string a
     band from the first note to the last that blends between their colours), *Bracket*
     (`bracket`), *Spotlight* (`spotlight`, the outline, and a veil over the rest of the neck),
@@ -345,8 +347,9 @@ intervals = ["1", "b3", "b5", "b7"]
     inlay. A pattern is marked from each string's first to its last note; a fret window on every
     string, between the capo and the last fret. Strings without notes, and neighbours that share
     no fret, split the outline. Nothing is marked when the position is empty, when "Highlight on
-    the neck" is off, or on a neck without a tab position (a chord on the sheet, the editors); the
-    neck then has no room for a bracket either.
+    the neck" is off, or on a neck without a tab position or shape (a chord on the sheet, the
+    editors, the Chords page without a chosen shape); the neck then has no room for a bracket
+    either.
   - **Finger lanes** (*Fingers*, ADR-67): each note of the position has a badge with the number of
     the finger that plays it (§5.2), at its upper corner away from the nut, and its fret space is
     tinted more strongly from finger 1 to 4. Wires and strings stay on the plain board. An open
@@ -393,8 +396,8 @@ intervals = ["1", "b3", "b5", "b7"]
   **☰ Choose scale** on the Scales page or **☰ Choose chord** on the Chords page; a gap; the
   instrument button; **⚙ Settings**. On a narrow window it wraps.
   - **Pages.** Scales: the scale explorer, its neck first (ADR-55); its neck shows the scale
-    only, never a chord. Chords: no fretboard; the chosen chord's heading card and its shapes (§5.3,
-    §5.6). Sheet: the export sheet (§5.10). The tabs are buttons;
+    only, never a chord. Chords: the chosen chord's heading card with a neck of the chord's notes,
+    the chosen shape marked on it, and its shapes (§5.3, §5.6; ADR-68). Sheet: the export sheet (§5.10). The tabs are buttons;
     the current one has `aria-current="page"`. The page shown is saved (`page` in
     `settings.toml`, §3.2) and the app opens on it; a file without it opens on Scales.
     Scales and Chords keep their state while another page is shown.
@@ -504,7 +507,8 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
 
 - Shown on the **Chords** page of the main window (§5.1), not a separate OS window, and
   chosen in the **chord picker**, in the drawer behind **☰ Choose chord** (ADR-51, ADR-54).
-  The page has no fretboard, and no chord or shape is drawn on the Scales page's neck.
+  The page has a neck of its own (below, ADR-68); no chord or shape is drawn on the Scales
+  page's neck.
 - **Display** (ADR-68): a **heading card**, raised like the Scales page's neck panel. In it the
   chord's symbol (large, with **Clear chord** as a ✕ beside it) and under it its name and its
   tags as chips; at the row's right end **Labels** and **Accidentals**, the same toggles and
@@ -513,10 +517,31 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
   colour counted from the chord's root, its interval beside it, the root's chip square, as the
   Scales page draws a scale's notes (a 9th takes the 2nd's colour, a 13th the 6th's); with
   plain colours, a box per note with its interval over its name, the root filled in the root
-  colour. Then **▶ Strum** and "Add chord to sheet". Docked at the card's bottom, as a strip
+  colour. Then **▶ Strum** and "Add chord to sheet". Then the **neck** (below). Docked at the
+  card's bottom, as a strip
   like the Scales page's tool row, the voicing constraints (§5.6). Under the card the chord's
-  shapes across the full width (§5.6). While no chord is chosen the page shows no card and
-  says how to choose one (or, for a degree with none, that no chord forms there).
+  shapes across the full width (§5.6). While no chord is chosen the page shows no card and no
+  neck, and says how to choose one (or, for a degree with none, that no chord forms there).
+- **The neck** (ADR-68): the same fretboard as on the Scales page (§5.1), on the current
+  instrument (strings, tuning, fret count, capo, left-handed), in the look of ⚙ Settings, with
+  every note of the chord across the neck and no scale behind it. Colours and interval labels
+  count from the chord's root (in C major a G is the 5 on Scales and the root of G7 here); a
+  slash chord's bass is not drawn, as its shapes don't voice it. Like the Scales neck it keeps a
+  minimum width and scrolls sideways inside the card on a narrow window.
+  - **A chosen shape** (§5.6) shows in full; the chord's other notes step back in the look's
+    *Outside the position* style. Unchoosing brings them all back. Choosing a shape scrolls
+    its notes into view when the neck scrolls. The neck's name ends with the shape
+    ("Fretboard: G7, Standard tuning, shape 353433").
+  - **Its mark** is the look's *Position* (§5.1): the region is the shape's fretted frets,
+    lowest to highest, on every string from its lowest sounding string to its highest, muted
+    strings between them included; open strings (the capo fret, with a capo) are outside it.
+    The bracket's label is the shape and its frets ("353433, frets 3–5", "x02220, fret 2"). A
+    shape has one note per string, so *Ribbons* shows the bracket alone; *Fingers* shows the
+    bracket alone too, until fingers are drawn on shapes. A shape of open strings only has no
+    mark.
+  - Clicking a note, or Enter on it, plays it, as on Scales. Nothing is selected on it.
+  - **Neck** above it (`aria-expanded`) collapses and expands it; shown by default, the choice
+    is saved (`[chords] show_neck` in `settings.toml`, §3.2).
 - **Input modes:**
   1. Root + quality
   2. From scale/mode + degree (e.g. iv of D Dorian)
@@ -526,7 +551,8 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
 - **Chord-over-scale overlay:** a chord from a scale (input mode 2 or harmonize) added to the
   export sheet (§5.10) is drawn on a neck over its parent scale, dimmed, with the chord tones
   emphasized; a chord from root and quality or a typed symbol is drawn alone. No general
-  multi-layer comparison. The app's own neck shows the scale only (ADR-54).
+  multi-layer comparison. The Scales page's neck shows the scale only (ADR-54); the Chords
+  page's neck the chord alone (ADR-68).
 - **The chord picker** (ADR-32, ADR-54), in the drawer:
   - **Root and quality:** pick a root and a chord from the catalog (grouped by family), with
     the tag chips (§5.7) and **Random chord** (§5.8). **New chord**, **Edit chord** and
@@ -723,7 +749,7 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   - **Choosing a shape** marks it in the grid (an accent-tinted card with a 2px accent ring
     and a ✓ in its footer), strums it lowest string first and enables
     **Add shape to sheet** (disabled while none is chosen); while it is chosen, the page's
-    **Strum** plays it too. No neck shows it. Choosing it again unchooses it. The choice is
+    **Strum** plays it too. The Chords page's neck marks it (§5.3). Choosing it again unchooses it. The choice is
     not saved, and it is dropped when the chord, the instrument (tuning, fret count, capo) or
     a constraint changes, and by **Clear chord** (choosing the same chord again brings no
     shape back).
