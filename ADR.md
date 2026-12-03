@@ -16,7 +16,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 3 | [The fretboard and everything exportable are SVG](#adr-3-the-fretboard-and-everything-exportable-are-svg) | Accepted |
 | 4 | [Storage behind one interface: Tauri files and a browser fallback](#adr-4-storage-behind-one-interface-tauri-files-and-a-browser-fallback) | Accepted |
 | 5 | [Catalogs and rules are TOML data](#adr-5-catalogs-and-rules-are-toml-data) | Accepted |
-| 6 | [12-TET pitch classes; spelling by a global sharp/flat preference](#adr-6-12-tet-pitch-classes-spelling-by-a-global-sharpflat-preference) | Accepted |
+| 6 | [12-TET pitch classes; spelling by a global sharp/flat preference](#adr-6-12-tet-pitch-classes-spelling-by-a-global-sharpflat-preference) | Accepted; spelling by key on the Progressions and Circle pages by ADR-72 |
 | 7 | [Scale positions are generic: fret window and 3-notes-per-string](#adr-7-scale-positions-are-generic-fret-window-and-3-notes-per-string) | Accepted |
 | 8 | [Chord voicings are generated, not looked up](#adr-8-chord-voicings-are-generated-not-looked-up) | Accepted |
 | 9 | [Mood tags are derived from weighted interval rules](#adr-9-mood-tags-are-derived-from-weighted-interval-rules) | Accepted |
@@ -81,6 +81,8 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 68 | [Chords page looks: one look for both pages, a neck, the chosen shape beside the grid](#adr-68-chords-page-looks-one-look-for-both-pages-a-neck-the-chosen-shape-beside-the-grid) | Accepted; the diagrams' look detailed by ADR-70 |
 | 69 | [Fingers for chord voicings: hand order, one finger per fret from the lowest fretted fret, a barre is 1](#adr-69-fingers-for-chord-voicings-hand-order-one-finger-per-fret-from-the-lowest-fretted-fret-a-barre-is-1) | Accepted |
 | 70 | [Chord diagrams in the look: the board past the outer strings, wood around every note, open strings as rings beside the nut](#adr-70-chord-diagrams-in-the-look-the-board-past-the-outer-strings-wood-around-every-note-open-strings-as-rings-beside-the-nut) | Accepted |
+| 71 | [Progressions and the circle of fifths: two new pages, the timeline layout](#adr-71-progressions-and-the-circle-of-fifths-two-new-pages-the-timeline-layout) | Accepted |
+| 72 | [Spelling by key on the Progressions and Circle pages](#adr-72-spelling-by-key-on-the-progressions-and-circle-pages) | Accepted |
 
 ---
 
@@ -2957,3 +2959,102 @@ that diagrams never had.
 - A look costs little: in a dev build in headless Chrome, from choosing a chord until its 50
   shapes are drawn (the core's search included) took medians of 49–83 ms in the looks against
   36–49 ms plain, never over 120 ms.
+
+## ADR-71: Progressions and the circle of fifths: two new pages, the timeline layout
+
+**Context.** After chords and scales, the next thing players ask a fretboard tool for is chords in
+a row: what follows what, how to get from one shape to the next, and how keys relate. Two layouts
+for a Progressions page were mocked up with the app's theme tokens and an 8-bar turnaround in C:
+a timeline of bars with palette, suggestions, shapes and neck under it (A), and a lead-sheet
+chart with an inspector beside it (B). A circle of fifths page, a progression picker and a sheet
+were drawn with them. The user chose **A**, with its playback row, and the circle as a page of its
+own and also as a small chord picker inside Progressions (M12–M14).
+
+**Decision.**
+- **Two new pages.** The toolbar's tabs become Scales, Chords, Progressions, Circle, Sheet (n);
+  `page` in `settings.toml` gains `"progressions"` and `"circle"`.
+- **The Progressions page is layout A,** top to bottom: a heading card (name, length, key and
+  mode, transpose, tags, Capo helper, Save, Add to sheet) with the **playback row** docked under
+  it; the **bars**; the **chord palette** beside the **suggestions** for the chosen chord; the
+  **shapes**, voice-led; and a **neck** with the playing or chosen chord.
+- **Playback row:** Play/Stop, Loop (off, all, a range of bars), tempo with − + and Tap, Play as
+  (block, strum, arpeggio, pattern), count-in, click. Through the existing synth (ADR-28); no
+  samples (SPEC §7). The bars, shapes and neck follow what is playing.
+- **Bars:** each chord a card with its Roman numeral, symbol and function (T, S or D); a chord
+  outside the key says why ("from C minor", "secondary dominant"). Show: Roman, Symbols or
+  Nashville. Cadences and patterns (ii–V, V/x → x, plagal) are brackets under the bars. Chords
+  are dragged to move and resized by beats.
+- **Function colours come from the degree palette:** tonic is `degree-0` (the 1), subdominant
+  `degree-5` (the 4), dominant `degree-7` (the 5), with the letter on it, so colour is never the
+  only cue. No new theme tokens (ADR-61).
+- **The palette** lists the key's chords (triads or 7ths), chords borrowed from the parallel minor
+  or major, secondary dominants, and a symbol field. **Suggestions** for the chosen chord:
+  substitutes (tritone, same function, a split into ii–V, backdoor) and common next chords, each
+  with its reason.
+- **Shapes** are chosen by **voice leading** in the core: Smoothest (fewest frets moved, most
+  common tones), Stay in position, Open shapes, As chosen; a fret window; a shape can be locked,
+  and the others fit around it. Between two shapes: notes kept and frets moved.
+- **The neck** shows the chord now, the next chord as dashed rings, a ring around notes that
+  stay, and optionally the chord's scale or the key's scale dimmed under it.
+- **Music lives in the core** (ADR-2): the progression model, Roman numeral and Nashville
+  parsing and formatting, transposition, analysis (functions, chromatic chords, cadences, keys
+  that fit), voice leading, suggestions, key relationships and the capo helper. The built-in
+  progressions and the substitution and next-chord rules are TOML under `crates/theory/data/`
+  (ADR-5).
+- **The user's progressions** are `progressions.toml`, one `[[progression]]` each, read at start,
+  rewritten on save, with import and export, as `scales.toml` (ADR-23, ADR-24). A **Choose
+  progression** drawer lists them above the built-ins, grouped by style, with tag filters,
+  search (name, numerals or chords), New, Random and Import.
+- **The Circle page:** majors, relative minors and diminished chords in three rings with key
+  signatures outside. The key's seven chords are filled in their degree colour with their numeral,
+  the tonic outlined. Clicking a key or chord makes it the tonic; a mode row (Ionian … Locrian)
+  turns the circle to the mode's parent key. A side panel holds the spelled scale, the key's
+  chords (triads or 7ths), related keys, pivot chords to the dominant key (or another key),
+  secondary dominants and borrowed chords. A progression can be drawn on the circle as a numbered
+  path. Links go to Scales (the key's scale), Chords (a chord) and Progressions (new in this key).
+- **A small circle is a chord picker on the Progressions page,** beside the palette: clicking a
+  chord adds it. The same component as the page, without the side panel.
+- **Sheet:** a progression item (the chart, the shapes, and optionally the chords' scales and the
+  circle path) and a circle item; both snapshot what they were made from, as items do (ADR-43).
+- Rejected: layout B (the chart reads like a lead sheet, but the timeline shows length, function
+  and playback in one place, and the user preferred it); the circle only inside Progressions
+  (it is a reference people open on its own); sampled or MIDI playback (SPEC §7).
+
+**Consequences.**
+- Two pages and one user file more; `settings.toml` gains a `[progressions]` table (playback
+  row, Show, voice-leading mode, fret window) and the two `page` values.
+- The Chords page's Harmonize-to-Chords flow gets a sibling: a chord from the palette, circle or
+  Harmonize can start a progression.
+- The voicing generator is now called for many chords at once; the voice-leading search has to
+  stay fast enough to follow playback edits (target: 16 bars under 50 ms in WASM).
+
+## ADR-72: Spelling by key on the Progressions and Circle pages
+
+**Context.** ADR-6 spells every note by one global sharp/flat setting. On a circle of fifths and
+in a progression that reads wrong: E♭ major with sharps on is D♯ F G G♯ A♯ C D, and a chart
+in D♭ with sharps shows C♯ chords. Both pages are about keys, so they need the key's own
+spelling. SPEC §7 left "theory-correct per-key enharmonic spelling" out; the user agreed to bring
+it in for these two pages.
+
+**Decision.**
+- **On Progressions and Circle, notes are spelled by key:** the key's degrees take consecutive
+  letters from the tonic's letter, with the accidentals of its key signature (E♭ major: E♭ F G
+  A♭ B♭ C D; F♯ major has E♯).
+- **Chords are spelled from their place in the key:** a diatonic chord from the key's scale; a
+  secondary dominant as the major chord a 5th above its target's letter (V7/ii in C is A7, in
+  E♭ is C7); a borrowed chord from the parallel mode's spelling (♭VI in C is A♭, not G♯).
+  Tritone substitutes take the flat side (D♭7 for G7).
+- **Keys can be named either way where both are used:** the key picker offers the 15 major
+  key names (C♯ and D♭, F♯ and G♭, C♭ and B) and their relative minors; the circle shows F♯/G♭
+  at six o'clock and spells the rest as players do (sharps from G to B, flats from F to D♭).
+- **The core spells** (ADR-2): one spelling module takes a key and a pitch class, or a degree
+  and a chord, and returns the name. No spelling in TypeScript.
+- **Everywhere else ADR-6 holds:** Scales and Chords keep the global setting; a chord sent from
+  Progressions to the Chords page keeps its root's spelling, as roots do.
+- A spelling that would need more than a double accidental falls back to the global setting.
+
+**Consequences.**
+- Supersedes ADR-6 for the Progressions and Circle pages only, and SPEC §7's "theory-correct
+  per-key enharmonic spelling" is no longer out of scope there.
+- The Sharps/Flats toggle has no effect on these two pages; they say so beside where it would be.
+- Sheet items from these pages keep their key and are spelled by it.
