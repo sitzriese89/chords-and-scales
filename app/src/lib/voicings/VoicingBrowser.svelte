@@ -7,8 +7,8 @@
   diagram (ADR-49) drawn to its card's width, over a footer with the shape (`x32010`) and,
   where they apply, its bass and left-out tones. The footer is visual: the shape is the
   button's and the diagram's accessible name. Choosing a shape marks it (`aria-pressed`, an
-  accent-tinted card, a 2px ring and a tick) and strums it; choosing it again unchooses it. No
-  neck shows it. Nothing is shown while no chord is chosen. "Add shape to sheet", at the
+  accent-tinted card, a 2px ring and a tick) and strums it; choosing it again unchooses it. The
+  card's neck (`ChordNeck`) marks it. Nothing is shown while no chord is chosen. "Add shape to sheet", at the
   heading's far end and enabled while a shape is chosen, puts its diagram on the export sheet
   (ADR-43).
 

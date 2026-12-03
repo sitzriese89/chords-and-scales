@@ -1,8 +1,9 @@
 /**
  * The chord on the neck (SPEC §5.3): where its tones are, and, for a chord that comes from
  * the current scale, the scale behind it dimmed. Positions come from the core's fretboard
- * mapping; this only decides how each one is drawn. The app's own neck shows the scale only
- * (ADR-54); the export sheet's chord items are drawn with this.
+ * mapping; this only decides how each one is drawn. The Scales neck shows the scale only
+ * (ADR-54); the export sheet's chord items and the Chords page's neck (`voicings/neck.ts`,
+ * ADR-68) are drawn with this.
  */
 import type { FretboardDot } from '../fretboard';
 import type { LabelMode } from '../settings';

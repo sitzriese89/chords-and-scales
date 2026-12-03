@@ -64,7 +64,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 51 | [Three pages under one toolbar, pickers in a drawer, instrument in the toolbar, Sound and Appearance in a dialog](#adr-51-three-pages-under-one-toolbar-pickers-in-a-drawer-instrument-in-the-toolbar-sound-and-appearance-in-a-dialog) | Accepted; the Chords page detailed by ADR-54; the Scales page's order superseded by ADR-55 |
 | 52 | [The Scales tool row: the toggles in one row, their panels under it, in button order](#adr-52-the-scales-tool-row-the-toggles-in-one-row-their-panels-under-it-in-button-order) | Accepted; the row's place above the neck superseded by ADR-55 |
 | 53 | [The app shell: stateless drawer, light-dismiss overlays, a native Settings dialog, pages kept mounted, `page` at the top of the settings](#adr-53-the-app-shell-stateless-drawer-light-dismiss-overlays-a-native-settings-dialog-pages-kept-mounted-page-at-the-top-of-the-settings) | Accepted |
-| 54 | [The Chords page: the picker in the drawer, a heading row over the shapes, no chord on any neck](#adr-54-the-chords-page-the-picker-in-the-drawer-a-heading-row-over-the-shapes-no-chord-on-any-neck) | Accepted; the grid's fixed diagram scale superseded by ADR-59; no chord on any neck superseded by ADR-68 for the Chords page |
+| 54 | [The Chords page: the picker in the drawer, a heading row over the shapes, no chord on any neck](#adr-54-the-chords-page-the-picker-in-the-drawer-a-heading-row-over-the-shapes-no-chord-on-any-neck) | Accepted; the grid's fixed diagram scale superseded by ADR-59; no chord on any neck superseded by ADR-68 for the Chords page (its own neck, the chosen shape marked on it); the Scales neck still shows the scale only |
 | 55 | [The Scales page, neck first: summary row, neck, tool row, tab](#adr-55-the-scales-page-neck-first-summary-row-neck-tool-row-tab) | Accepted; the minimum width's figures updated by ADR-58; the inline notes are the plain form since ADR-64 |
 | 56 | [The UI style pass: shared control styles, segmented toggles, quieter neck, cards, empty states](#adr-56-the-ui-style-pass-shared-control-styles-segmented-toggles-quieter-neck-cards-empty-states) | Accepted; control styles detailed by ADR-57; the neck's open questions decided by ADR-58; grey rings one of four styles since ADR-61 |
 | 57 | [Shared control styles in base.css under `:where()`; text fields keep the strong border](#adr-57-shared-control-styles-in-basecss-under-where-text-fields-keep-the-strong-border) | Accepted |
@@ -2276,6 +2276,10 @@ drawn at the sheet's size, about five frets in 124 px.
 
 *Superseded in part by ADR-59:* the grid's diagrams are drawn to their card's width (about 203
 px at 1400 px), not at a fixed 1.5.
+
+*Superseded in part by ADR-68:* the Chords page has a neck again, in the chord's heading card:
+the chord's notes alone, the chosen shape in full and marked, the rest stepped back. The Scales
+neck still shows the scale only, and "A chosen shape is marked, not drawn" holds for the grid.
 
 ## ADR-55: The Scales page, neck first: summary row, neck, tool row, tab
 

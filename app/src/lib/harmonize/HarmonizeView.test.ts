@@ -31,11 +31,12 @@ async function startApp(
   return storage;
 }
 
-/** The neck's dots by role, as the set of their labels. */
+/** The Scales neck's dots by role, as the set of their labels. */
 function neck(): Record<string, Set<string>> {
   goTo('Scales');
   const roles: Record<string, Set<string>> = { root: new Set(), tone: new Set(), dim: new Set() };
-  for (const g of document.querySelectorAll<SVGGElement>('svg.fretboard g.dot')) {
+  const dots = 'main[aria-label="Scales"] svg.fretboard g.dot';
+  for (const g of document.querySelectorAll<SVGGElement>(dots)) {
     roles[g.dataset.role ?? ''].add(g.querySelector('text')?.textContent ?? '');
   }
   return roles;
