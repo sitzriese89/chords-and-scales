@@ -50,7 +50,8 @@ page, a card heads the page with the chord's name, its notes (in the neck's degr
 counted from the chord's root), the Labels and Accidentals toggles and **Strum**, which plays
 it; the voicing constraints are docked at its bottom. Under it, **Voicings** lists the best playable shapes of the chord on your instrument, tuning and capo
 across the page as large chord diagrams that lie like the neck (nut on the left, a shape
-higher up numbered under its lowest fret), best first; set the widest fret span, the start
+higher up numbered under its lowest fret) in the neck's look, open strings named and coloured
+too, best first; set the widest fret span, the start
 fret and whether open strings, muted strings and inversions are allowed. Click a shape to
 hear it and mark it (click it again to unmark it); **Strum** then plays that shape and **Add
 shape to sheet** adds its diagram to the sheet.

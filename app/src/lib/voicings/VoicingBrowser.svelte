@@ -128,6 +128,7 @@
                 capo={settings.current.instrument.capo}
                 leftHanded={settings.current.leftHanded}
                 {label}
+                look={settings.current.neck}
                 scale={DIAGRAM_SCALE}
                 ariaLabel="{symbol}: {text}"
               />

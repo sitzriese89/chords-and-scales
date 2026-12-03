@@ -335,6 +335,7 @@
                 capo={view.capo}
                 leftHanded={view.leftHanded}
                 label={view.label}
+                look={view.look}
                 ariaLabel="Sheet chord diagram: {view.title}"
               />
             {:else}

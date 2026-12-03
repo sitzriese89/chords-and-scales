@@ -103,7 +103,7 @@ scale = { root = "E", scale = "minor-pentatonic" }
     ]);
   });
 
-  it('keeps the look of scale, tab and chord items, and none for an older item (ADR-61, ADR-64)', () => {
+  it('keeps the look of every item, and none for an older item (ADR-61, ADR-64, ADR-68)', () => {
     const neck: NeckLook = {
       noteColors: 'degree',
       notes: 'tiles',
@@ -115,11 +115,12 @@ scale = { root = "E", scale = "minor-pentatonic" }
       ...item,
       view: { ...item.view, neck },
     })) as SheetItem[];
-    const text = serializeSheet({ ...emptySheet(), items: [...looked, scale, tab] });
-    expect(text.match(/^\[item\.neck\]$/gm)).toHaveLength(3);
+    const text = serializeSheet({ ...emptySheet(), items: [...looked, scale, tab, voicing] });
+    expect(text.match(/^\[item\.neck\]$/gm)).toHaveLength(4);
     const { sheet, problems } = ok(parseSheet(text));
     expect(problems).toEqual([]);
     expect(sheet.items.map((item) => item.view.neck)).toEqual([
+      neck,
       neck,
       neck,
       neck,
@@ -127,7 +128,7 @@ scale = { root = "E", scale = "minor-pentatonic" }
       undefined,
       undefined,
     ]);
-    for (const item of sheet.items.slice(3)) expect(item).not.toHaveProperty('view.neck');
+    for (const item of sheet.items.slice(4)) expect(item).not.toHaveProperty('view.neck');
   });
 
   it('reads a missing or invalid part of a stored look as the classic one', () => {

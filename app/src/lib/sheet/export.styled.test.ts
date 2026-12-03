@@ -8,7 +8,15 @@ import App from '../../App.svelte';
 import { chordPicker, goTo } from '../../test-shell';
 import { cMajorHarmonizer } from '../chords/fixture-harmonizer';
 import { PNG_SIGNATURE, type Printer } from '../export';
-import { BOARDS, NOTE_COLORS, NOTE_SHAPES, OUTSIDE_STYLES, POSITION_MARKS } from '../fretboard';
+import {
+  BOARDS,
+  DEFAULT_LOOK,
+  NOTE_COLORS,
+  NOTE_SHAPES,
+  OUTSIDE_STYLES,
+  POSITION_MARKS,
+  type NeckLook,
+} from '../fretboard';
 import {
   FINGER_TINTS,
   MARK_TINT,
@@ -18,6 +26,7 @@ import {
 } from '../fretboard/look';
 import { defaultSettings, SETTINGS_DOCUMENT, serializeSettings } from '../settings';
 import { BrowserStorage, type SaveRequest, type UserFiles } from '../storage';
+import { SHEET_DOCUMENT } from './store.svelte';
 import { over } from '../../test-color';
 import { BUILT_IN_THEMES, schemesOf, THEME_STYLE_ID } from '../themes';
 import { contrastRatio, DIM_MINIMUM, GRAPHIC_MINIMUM, GRAPHIC_PAIRS } from '../themes/contrast';
@@ -168,7 +177,8 @@ describe('sheet export', { timeout: 15_000 }, () => {
       '--text',
       '--fretboard-wood',
       '--fretboard-root',
-      '--fretboard-dot',
+      '--degree-0',
+      '--degree-4',
     ]) {
       expect(file.content, token).toContain(tokens[token as keyof typeof tokens]);
     }
@@ -550,6 +560,162 @@ describe('sheet export', { timeout: 15_000 }, () => {
     },
   );
 
+  /** Starts the app with `neck` as the look, adds C `x32010` to the sheet and opens it. */
+  async function sheetWithShape(neck: NeckLook | null) {
+    if (neck) {
+      const settings = defaultSettings();
+      settings.neck = neck;
+      await storage.write(SETTINGS_DOCUMENT, serializeSettings(settings));
+    }
+    render(App, { storage, harmonizer: cMajorHarmonizer, files });
+    await screen.findByRole('grid', { name: /^Fretboard/ });
+    goTo('Chords');
+    await pickChord('Chord root', 'C');
+    await pickChord('Chord quality', 'major');
+    await fireEvent.click(screen.getByRole('button', { name: /^\d+\. x32010(,|$)/ }));
+    await click('Add shape to sheet');
+    await click(/^Sheet \(\d+\)$/);
+  }
+
+  /** The SVG and the HTML export of the sheet, parsed. */
+  async function exportedDiagrams() {
+    await click('Export sheet as SVG');
+    await click('Export sheet as HTML');
+    const [svgFile, htmlFile] = files.saved;
+    for (const file of [svgFile, htmlFile]) expectSelfContained(file.content);
+    return [
+      parseSvg(svgFile.content),
+      new DOMParser().parseFromString(htmlFile.content, 'text/html'),
+    ].map((doc) => {
+      const diagram = doc.querySelector('svg.chord-diagram')!;
+      expect(diagram).not.toBeNull();
+      return diagram;
+    });
+  }
+
+  const style = (e: Element | null) => e?.getAttribute('style') ?? '';
+
+  it.each(cases)(
+    'exports a chord shape in its look with the theme colours: $0.name, $1',
+    async (theme, scheme) => {
+      await sheetWithShape(DEFAULT_LOOK);
+      await useTheme(theme.id, scheme);
+      const tokens = theme.schemes[scheme]!;
+      const t = (token: string) => tokens[token as keyof typeof tokens];
+      for (const diagram of await exportedDiagrams()) {
+        // C E C on the A, D and B strings; G and E open.
+        const dots = [...diagram.querySelectorAll('g.dot')];
+        expect(dots.map((g) => style(g.querySelector('.shape')))).toEqual(
+          [0, 4, 0].map((d) => expect.stringContaining(`fill: ${t(`--degree-${d}`)}`)),
+        );
+        for (const g of dots) {
+          expect(style(g.querySelector('text'))).toContain(`fill: ${t('--fretboard-dot-text')}`);
+        }
+        const open = [...diagram.querySelectorAll('g.open-note')];
+        expect(open.map((g) => style(g.querySelector('.ring')))).toEqual(
+          [7, 4].map((d) => expect.stringContaining(`stroke: ${t(`--degree-${d}`)}`)),
+        );
+        for (const g of open) {
+          expect(style(g.querySelector('.ring'))).toMatch(/fill: none/);
+          expect(style(g.querySelector('.edge'))).toContain(`fill: ${t('--fretboard-wood')}`);
+          expect(style(g.querySelector('text'))).toContain(`fill: ${t('--fretboard-nut')}`);
+        }
+        for (const edge of diagram.querySelectorAll('.edge')) {
+          expect(style(edge)).toContain(`fill: ${t('--fretboard-wood')}`);
+        }
+        // The shading of the sheet's own scheme, not the app's.
+        const gradient = diagram.querySelector('linearGradient')!;
+        expect(diagram.querySelector('.shading')!.getAttribute('fill')).toBe(
+          `url(#${gradient.id})`,
+        );
+        const opacity = (selector: string) =>
+          /stop-opacity: ([\d.]+)/.exec(style(gradient.querySelector(selector)))?.[1];
+        expect([opacity('.shine'), opacity('.shade')]).toEqual(
+          scheme === 'light' ? ['0.5', '0'] : ['0', '0.5'],
+        );
+        expect(style(diagram.querySelector('.marker'))).toContain(`stroke: ${t('--text')}`);
+      }
+    },
+  );
+
+  const diagramLooks = BOARDS.flatMap((board) =>
+    NOTE_COLORS.flatMap((noteColors) =>
+      NOTE_SHAPES.map((notes) => ({ ...DEFAULT_LOOK, board, noteColors, notes })),
+    ),
+  );
+
+  it.each(diagramLooks)(
+    'exports a chord shape as on screen: $board, $noteColors, $notes',
+    async (look) => {
+      await sheetWithShape(look);
+      await useTheme('default', 'light');
+      const tokens = BUILT_IN_THEMES[0].schemes.light!;
+      const screenDiagram = document.querySelector('article[data-sheet] svg.chord-diagram')!;
+      for (const diagram of await exportedDiagrams()) {
+        // The same drawing: every shape where the screen has it.
+        const parts = (svg: Element) =>
+          [...svg.querySelectorAll('rect, circle, line, path')].map((e) =>
+            [
+              e.localName,
+              e.getAttribute('class')?.replace(/ ?svelte-\w+/, ''),
+              e.getAttribute('x') ?? e.getAttribute('cx'),
+            ].join(),
+          );
+        expect(parts(diagram)).toEqual(parts(screenDiagram));
+        const plain =
+          look.board === 'classic' && look.noteColors === 'plain' && look.notes === 'dots';
+        expect(diagram.querySelectorAll('.edge').length > 0).toBe(!plain);
+        expect(diagram.querySelectorAll('.open-note')).toHaveLength(
+          look.noteColors === 'degree' ? 2 : 0,
+        );
+        const root = style(diagram.querySelector('g.dot[data-role="root"] .shape'));
+        expect(root).toContain(
+          `fill: ${tokens[look.noteColors === 'degree' ? '--degree-0' : '--fretboard-root']}`,
+        );
+        if (look.notes === 'tiles') {
+          expect(style(diagram.querySelector('.inner'))).toContain('stroke-width: 1.25');
+        }
+        const width = { polished: '2.25', clean: '1', classic: '1.5' }[look.board];
+        expect(style(diagram.querySelector('.fret'))).toContain(`stroke-width: ${width}`);
+        expect(diagram.querySelectorAll('.inlay')).toHaveLength(look.board === 'classic' ? 0 : 1);
+        if (look.board !== 'classic') {
+          expect(style(diagram.querySelector('.inlay'))).toContain(
+            `fill: ${tokens['--fretboard-inlay']}`,
+          );
+        }
+        expect(diagram.querySelectorAll('linearGradient')).toHaveLength(
+          look.board === 'polished' ? 1 : 0,
+        );
+      }
+    },
+  );
+
+  it('draws a chord shape stored without a look as before looks, also exported', async () => {
+    const shape = [
+      'version = 1',
+      '[[item]]',
+      'kind = "voicing"',
+      'chord = { root = "C", id = "major", shape = "x,3,2,0,1,0" }',
+    ].join('\n');
+    await storage.write(SHEET_DOCUMENT, shape);
+    // The app's look is the default one; the stored item has none.
+    await sheetWithShape(null);
+    const [old, added] = [...document.querySelectorAll('article[data-sheet] svg.chord-diagram')];
+    expect(old.querySelectorAll('.edge, .open-note, .inlay, .shading')).toHaveLength(0);
+    expect(old.querySelectorAll('circle.marker[data-marker="open"]')).toHaveLength(2);
+    expect(added.querySelectorAll('.open-note')).toHaveLength(2);
+    await useTheme('default', 'light');
+    const tokens = BUILT_IN_THEMES[0].schemes.light!;
+    await click('Export sheet as SVG');
+    const exported = [...parseSvg(files.saved[0].content).querySelectorAll('svg.chord-diagram')];
+    expect(exported).toHaveLength(2);
+    expect(exported[0].querySelectorAll('.edge, .open-note')).toHaveLength(0);
+    expect(style(exported[0].querySelector('g.dot:not([data-role="root"]) .shape'))).toContain(
+      `fill: ${tokens['--fretboard-dot']}`,
+    );
+    expect(exported[1].querySelectorAll('.open-note')).toHaveLength(2);
+  });
+
   it('exports one item as SVG, on the sheet paper', async () => {
     await sheetWithEveryKind();
     await useTheme('default', 'dark');
@@ -672,6 +838,10 @@ describe('sheet export', { timeout: 15_000 }, () => {
     await click('Export C: x32010 as PNG');
     expect(calls).toEqual([{ svg: files.saved[0].content, scale: 1 }]);
     expect(files.images.map((f) => [f.suggestedName, f.format])).toEqual([['c-x32010.png', 'png']]);
+    // The diagram in the default look (ADR-68): its own gradient and the open strings' rings.
+    const svg = parseSvg(calls[0].svg);
+    expect(svg.querySelectorAll('.open-note')).toHaveLength(2);
+    expect(svg.querySelector('.shading')!.getAttribute('fill')).toMatch(/^url\(#ref-\d+\)$/);
   });
 
   it('says when a PNG could not be made', async () => {
