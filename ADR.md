@@ -2860,3 +2860,40 @@ and A with the shapes grouped by position (C). The user asked for a neck and cho
 - Amends ADR-59 (the grid is narrower beside the panel) and ADR-60 (open strings by degree).
 - The page is taller: with the neck open about one row of shapes fits a laptop window, which is
   why it collapses and the panel stays in view.
+
+## ADR-69: Fingers for chord voicings: hand order, one finger per fret from the lowest fretted fret, a barre is 1
+
+**Context.** Chord diagrams are to show finger numbers and degree colours (ADR-68), from the
+core (ADR-2). The generator finds barres (ADR-35) but names no fingers, and shapes are generated
+for any tuning and capo (ADR-8), so a table of known shapes can't cover them. Players finger the
+common open shapes one way: C `x32010` 3-2-1, D `xx0232` 1-3-2, Am `x02210` 2-3-1, E `022100`
+2-3-1; G `320003` is taught both as 2-1-3 and as 3-2-4.
+
+**Decision.**
+- **Each `VoicedNote` carries `degree`** (semitones above the chord's root, 0–11, as a fretboard
+  dot has) **and `finger`**: 0 for an open string (the capo fret with a capo), 1–4 otherwise,
+  `None` for none. The rule is `theory::voicings::fingers`, run on the shapes the search
+  returns, so ranking, search and the shapes themselves don't change.
+- **A barre is finger 1** on every note it plays; without one no finger plays two notes.
+- **Hand order:** the fretted notes are taken by fret, low to high, and on one fret from the
+  lowest string to the highest. Fingers rise strictly in that order (above the barre's 1), so
+  they never go down as frets go up.
+- **One finger per fret from the lowest fretted fret:** a note takes its fret's finger unless an
+  earlier note has taken it, then the next free one up; past 4, fingers are taken back from the
+  top (the highest note 4, each note before it one less), a stretch as in ADR-62.
+- **The hand reaches five frets** (ADR-62). A shape wider than that (the generator allows a span
+  of 6) has no finger on any fretted note: nothing is guessed.
+- **G is 2-1-3.** It is what the rule gives with the hand at the lowest fretted fret, and the
+  same anchoring gives D 1-3-2; anchoring at the nut instead gives G 3-2-4 but D 2-4-3, which no
+  one plays.
+- WASM: `VoicedString` gets `degree: number` and `finger: number | null`.
+- Rejected: a table of shapes (doesn't reach other tunings, capos or chords); fingering the
+  notes that fit when a shape is too wide (picks for the player); partial barres where a finger
+  lies across two strings on one fret (the generator only names a barre when the shape has more
+  notes than fingers, ADR-35).
+
+**Consequences.**
+- Some shapes get a fingering that differs from the usual one where players choose a partial
+  barre or keep a finger free for the next chord: Dm7 `xx0211` is 3-1-2 rather than 2-1-1,
+  Dsus4 `xx0233` 1-2-3 rather than 1-3-4, Cmaj7 `x32000` 2-1 rather than 3-2.
+- Diagrams (M11.3) and finger numbers on shapes (M11.6) read the fields; no frontend fingering.

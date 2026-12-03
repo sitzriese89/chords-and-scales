@@ -661,6 +661,14 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   power chord its 5th; a chord with more required tones than a shape can hold has no voicings.
   At least three strings sound (two for a power chord).
 - **Playable:** at most four fingers, a barre on the lowest fretted fret counting as one.
+- **Per note** (ADR-69): each played string carries its chord tone, its **degree** (semitones
+  above the chord's root, 0–11: a 9 is 2) and its **finger**: 0 for an open string (the capo
+  fret with a capo), 1–4 otherwise. A barre is finger 1 on every note under it; no other finger
+  plays two notes. Fretted notes are fingered in hand order (by fret, low to high; on one fret
+  from the lowest string up), fingers rising in that order, one finger per fret from the lowest
+  fretted fret, a fret past the fourth taken by a stretch: C `x32010` 3-2-1, G `320003` 2-1-3,
+  D `xx0232` 1-3-2, Am `x02210` 2-3-1, F `133211` 1-3-4-2-1-1. A shape wider than five frets has
+  no finger on any fretted note. Fingers change no shape and no rank.
 - **Ranking:** span, number of played strings, position on the neck, as one score; also a
   small cost for muted strings between played ones, inversions and barres. The default list
   has the best 50 (ADR-35).

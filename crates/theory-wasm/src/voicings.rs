@@ -5,7 +5,8 @@
 //! class, plus optional constraints. Returns the best playable shapes, best first. Strings
 //! come **lowest string first**, as a tuning lists them and a shape is written (`x32010`), and
 //! each played string carries its fretboard string number (1 = highest, ADR-18) and absolute
-//! fret. Intervals are the chord's own labels (`9`, `♯11`), Unicode. Invalid input throws a
+//! fret, its degree above the root and the finger that plays it (ADR-69). Intervals are the
+//! chord's own labels (`9`, `♯11`), Unicode. Invalid input throws a
 //! JS `Error`; a chord no shape can play gives an empty list.
 
 use serde::{Deserialize, Serialize};
@@ -50,6 +51,14 @@ export interface VoicedString {
   pitchClass: number;
   /** The chord tone, as the chord labels it, Unicode: `1`, `♭7`, `9`. */
   interval: string;
+  /** Semitones above the chord's root, 0 to 11 (a `9` is 2), as a fretboard dot's `degree`. */
+  degree: number;
+  /**
+   * The finger that plays it (ADR-69): 0 for an open string (the capo fret, with a capo),
+   * 1 (index) to 4 (little finger) otherwise. A barre is 1 on every note under it. Null when
+   * the shape has no sensible fingering, then on every fretted note.
+   */
+  finger: number | null;
 }
 
 /** A barre: one finger across several strings on one fret. */
@@ -137,6 +146,8 @@ struct StringRecord {
     midi: u8,
     pitch_class: u8,
     interval: String,
+    degree: u8,
+    finger: Option<u8>,
 }
 
 impl From<&VoicedNote> for StringRecord {
@@ -147,6 +158,8 @@ impl From<&VoicedNote> for StringRecord {
             midi: note.note.midi(),
             pitch_class: note.note.pitch_class().value(),
             interval: note.interval.format(Glyphs::Unicode),
+            degree: note.degree,
+            finger: note.finger,
         }
     }
 }

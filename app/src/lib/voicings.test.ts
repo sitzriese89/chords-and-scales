@@ -37,6 +37,8 @@ describe('chordVoicings (WASM)', () => {
       midi: 48,
       pitchClass: 0,
       interval: '1',
+      degree: 0,
+      finger: 3,
     });
     expect(openC).toMatchObject({
       bass: '1',
@@ -54,6 +56,36 @@ describe('chordVoicings (WASM)', () => {
     expect(barre).toBeDefined();
     expect(found.indexOf(barre!)).toBeLessThan(5);
     expect(barre!.barre).toEqual({ fret: 3, lowestString: 6, highestString: 1 });
+    // Finger 1 on every note under the barre (ADR-69).
+    expect(barre!.strings.map((s) => s?.finger)).toEqual([1, 3, 4, 2, 1, 1]);
+  });
+
+  it('gives every note its degree and finger', () => {
+    const standard = tuning('guitar-6-standard');
+    const fingers = (voicing: ChordVoicing) =>
+      voicing.strings.map((s) => (s === null ? 'x' : s.finger === null ? '-' : `${s.finger}`));
+    const major = chordVoicings(standard, 24, 0, 'major', C);
+    const openC = major.find((voicing) => written(voicing) === 'x32010')!;
+    expect(openC.strings.map((s) => s?.degree ?? null)).toEqual([null, 0, 4, 7, 0, 4]);
+    expect(fingers(openC).join('')).toBe('x32010');
+
+    const g = chordVoicings(standard, 24, 0, 'major', G).find((v) => written(v) === '320003')!;
+    expect(fingers(g).join('')).toBe('210003');
+
+    // A 9 is 2 semitones above the root.
+    const ninth = chordVoicings(standard, 24, 0, 'dom9', C)[0].strings.find(
+      (s) => s?.interval === '9',
+    );
+    expect(ninth?.degree).toBe(2);
+
+    // A shape wider than the hand reaches has no fingers on its fretted notes.
+    const wide = chordVoicings(standard, 24, 0, 'major', C, { maxSpan: 6, limit: 2000 }).find(
+      (v) => v.span === 6,
+    )!;
+    expect(wide).toBeDefined();
+    for (const s of wide.strings) {
+      if (s !== null) expect(s.finger).toBe(s.fret === 0 ? 0 : null);
+    }
   });
 
   it('ranks best first and takes a limit', () => {

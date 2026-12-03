@@ -217,7 +217,7 @@ panel beside the grid, and finger numbers from the core (ADR-68, layout B of the
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M11.1 Degree and finger for every note of a voicing in the core | [#138][138] |  | Open |
+| M11.1 Degree and finger for every note of a voicing in the core | [#138][138] |  | Done (#145) |
 | M11.2 Heading card, coloured chord notes, view controls, constraints strip | [#139][139] |  | Done (#146) |
 | M11.3 Chord diagrams follow the fretboard look | [#140][140] | M11.1 | Open |
 | M11.4 A neck with the chosen shape marked | [#141][141] | M11.2 | Open |
