@@ -46,8 +46,9 @@ first, as you click. Click a chord to open it on the Chords page, or a scale to 
 scale; **Save as scale** and **Save as chord** open the editors with your notes, on the
 lowest one; **Clear selection** starts again. **Chord names**, in the chord picker, switches
 every chord name between Standard (`Cmaj7`, `Cm7♭5`) and Jazz (`CΔ7`, `Cø`). On the Chords
-page, the chord's name and notes head the page with **Strum**, which plays it. Under them,
-**Voicings** lists the best playable shapes of the chord on your instrument, tuning and capo
+page, a card heads the page with the chord's name, its notes (in the neck's degree colours,
+counted from the chord's root), the Labels and Accidentals toggles and **Strum**, which plays
+it; the voicing constraints are docked at its bottom. Under it, **Voicings** lists the best playable shapes of the chord on your instrument, tuning and capo
 across the page as large chord diagrams that lie like the neck (nut on the left, a shape
 higher up numbered under its lowest fret), best first; set the widest fret span, the start
 fret and whether open strings, muted strings and inversions are allowed. Click a shape to

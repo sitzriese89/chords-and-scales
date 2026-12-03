@@ -1,16 +1,16 @@
 <!--
   @component
-  The voicing browser on the Chords page (SPEC §5.6, ADR-37, ADR-54), set off from the chord's
-  heading row by a rule: the constraints (max fret span, start fret, and open strings, muted
-  strings and inversions as toggle chips) in one toolbar, saved in the settings, and the
-  core's ranked shapes of the chosen chord on the current instrument, tuning, fret count and
-  capo, best first, as a grid of cards across the page's width (ADR-59): each a chord diagram
-  (ADR-49) drawn to its card's width, over a footer with the shape (`x32010`) and, where they
-  apply, its bass and left-out tones. The footer is visual: the shape is the button's and the
-  diagram's accessible name. Choosing a shape marks it (`aria-pressed`, an accent-tinted card,
-  a 2px ring and a tick) and strums it; choosing it again unchooses it. No neck shows it. Nothing is shown while no chord is chosen. "Add shape
-  to sheet", at the heading's far end and enabled while a shape is chosen, puts its diagram on
-  the export sheet (ADR-43).
+  The voicing browser on the Chords page (SPEC §5.6, ADR-37, ADR-54), under the chord's heading
+  card (ADR-68), whose footer strip holds the constraints (`VoicingConstraints`): the core's
+  ranked shapes of the chosen chord on the current instrument, tuning, fret count, capo and
+  constraints, best first, as a grid of cards across the page's width (ADR-59): each a chord
+  diagram (ADR-49) drawn to its card's width, over a footer with the shape (`x32010`) and,
+  where they apply, its bass and left-out tones. The footer is visual: the shape is the
+  button's and the diagram's accessible name. Choosing a shape marks it (`aria-pressed`, an
+  accent-tinted card, a 2px ring and a tick) and strums it; choosing it again unchooses it. No
+  neck shows it. Nothing is shown while no chord is chosen. "Add shape to sheet", at the
+  heading's far end and enabled while a shape is chosen, puts its diagram on the export sheet
+  (ADR-43).
 
   The shapes are the chord's own: a slash chord's bass (`Am7/G`) is not voiced, so the list is
   headed by the chord without it and says so.
@@ -20,7 +20,7 @@
   import { chordSymbol } from '../chords/display';
   import { getChordState } from '../chords/state.svelte';
   import { shapePitches } from '../chords/strum';
-  import { getSettings, MAX_VOICING_SPAN, type Settings } from '../settings';
+  import { getSettings } from '../settings';
   import AddToSheet from '../sheet/AddToSheet.svelte';
   import { voicingItem } from '../sheet/capture';
   import type { ChordVoicing } from '../theory';
@@ -34,7 +34,6 @@
   const audio = getAudio();
   const chordState = getChordState();
 
-  const SPANS = Array.from({ length: MAX_VOICING_SPAN }, (_, i) => i + 1);
   /**
    * The grid's diagrams are drawn larger than the sheet's (ADR-54). This is their natural
    * size; the card has the last word: the diagram is drawn to its width (ADR-59), about 200 px
@@ -57,32 +56,6 @@
     chord ? dotLabeller(settings.current.labels, chord, settings.current.accidentals) : () => '',
   );
   const chosen = $derived(chordState.voicing ? shapeKey(chordState.voicing) : null);
-  const constraints = $derived(settings.current.voicings);
-
-  function ignore() {
-    // The values are always valid settings; a failed save is shown by the store's warning.
-  }
-
-  function constrain(change: Partial<Settings['voicings']>) {
-    settings.update({ voicings: change }).catch(ignore);
-  }
-
-  /** The highest start fret: the neck's last fret (frets are absolute, ADR-18). */
-  const lastFret = $derived(settings.current.instrument.frets);
-  let startProblem = $state<string | null>(null);
-
-  /** Saves a typed start fret, 0 to the last fret; anything else is refused and put back. */
-  function setStartFret(event: Event & { currentTarget: HTMLInputElement }) {
-    const input = event.currentTarget;
-    const value = input.valueAsNumber;
-    if (!Number.isInteger(value) || value < 0 || value > lastFret) {
-      startProblem = `The start fret is a fret from 0 to ${lastFret}.`;
-      input.value = String(constraints.startFret);
-      return;
-    }
-    startProblem = null;
-    constrain({ startFret: value });
-  }
 
   /** Chooses the shape and strums it; choosing the chosen one again unchooses it. */
   function choose(voicing: ChordVoicing) {
@@ -134,62 +107,6 @@
       <p class="muted">Shapes of {symbol}; the {active.bass} bass isn't voiced.</p>
     {/if}
 
-    <fieldset class="constraints">
-      <legend>Constraints</legend>
-      <label>
-        Max fret span
-        <select
-          value={String(constraints.maxSpan)}
-          onchange={(e) => constrain({ maxSpan: Number(e.currentTarget.value) })}
-        >
-          {#each SPANS as span (span)}
-            <option value={String(span)}>{span}</option>
-          {/each}
-        </select>
-      </label>
-      <label>
-        Start fret
-        <input
-          type="number"
-          min="0"
-          max={lastFret}
-          step="1"
-          value={constraints.startFret}
-          onchange={setStartFret}
-        />
-      </label>
-      <span class="divider" aria-hidden="true"></span>
-      <!-- Toggle chips: the native checkbox lies invisibly over its chip, so focus, Space and
-           screen readers work as for any checkbox. -->
-      <label class="toggle">
-        <input
-          type="checkbox"
-          checked={constraints.openStrings}
-          onchange={(e) => constrain({ openStrings: e.currentTarget.checked })}
-        />
-        <span>Open strings</span>
-      </label>
-      <label class="toggle">
-        <input
-          type="checkbox"
-          checked={constraints.mutedStrings}
-          onchange={(e) => constrain({ mutedStrings: e.currentTarget.checked })}
-        />
-        <span>Muted strings</span>
-      </label>
-      <label class="toggle">
-        <input
-          type="checkbox"
-          checked={constraints.inversions}
-          onchange={(e) => constrain({ inversions: e.currentTarget.checked })}
-        />
-        <span>Inversions</span>
-      </label>
-    </fieldset>
-    {#if startProblem}
-      <p class="problem" role="alert">{startProblem}</p>
-    {/if}
-
     {#if list.length === 0}
       <p class="muted">No playable shape of {symbol} fits these constraints on this neck.</p>
     {:else}
@@ -229,16 +146,14 @@
 {/if}
 
 <style>
-  /* A section of its own under the chord's heading row: a rule and room above it. */
+  /* A section of its own under the chord's heading card (ADR-68), which sets it off. */
   .voicings {
     flex: 1 1 100%;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     min-width: 0;
-    margin-top: 0.75rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--border);
+    margin-top: 0.25rem;
   }
 
   .heading {
@@ -261,95 +176,6 @@
   .muted {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.875rem;
-  }
-
-  /* The constraints as one toolbar. */
-  fieldset {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface-raised);
-    min-width: 0;
-  }
-
-  legend {
-    float: left;
-    padding: 0;
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  fieldset label {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: 0.875rem;
-  }
-
-  .divider {
-    align-self: stretch;
-    width: 1px;
-    background: var(--border);
-  }
-
-  .toggle {
-    position: relative;
-  }
-
-  .toggle input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .toggle span {
-    display: block;
-    box-sizing: border-box;
-    min-height: 1.75rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border-strong);
-    border-radius: 999px;
-    background: var(--surface);
-    line-height: calc(1.75rem - 2px);
-    transition:
-      background-color 120ms ease,
-      border-color 120ms ease,
-      color 120ms ease;
-  }
-
-  .toggle:hover span {
-    border-color: var(--text-muted);
-  }
-
-  .toggle input:checked + span {
-    color: var(--accent-text);
-    background: var(--accent);
-    border-color: var(--accent);
-  }
-
-  .toggle input:focus-visible + span {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
-  }
-
-  input[type='number'] {
-    width: 4rem;
-  }
-
-  .problem {
-    margin: 0;
-    color: var(--text-danger);
     font-size: 0.875rem;
   }
 

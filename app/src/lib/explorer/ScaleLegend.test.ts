@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import { CLASSIC_LOOK, DEFAULT_LOOK, type NeckLook } from '../fretboard/look';
-import { scaleNotes } from '../theory';
+import { chordNotes, scaleNotes } from '../theory';
 import ScaleLegend from './ScaleLegend.svelte';
 
 function legend(scale: string, root: string, look?: NeckLook) {
@@ -55,5 +55,25 @@ describe('ScaleLegend', () => {
     expect(text).toEqual(A_MINOR_PENTATONIC);
     expect(colors.filter(Boolean)).toEqual([]);
     expect(items[0]).toHaveClass('root');
+  });
+
+  it("colours a chord's notes past the octave by the core's semitones within it", () => {
+    render(ScaleLegend, {
+      notes: chordNotes('maj13', 'C', 'flats'),
+      label: 'Notes',
+      look: { ...DEFAULT_LOOK },
+    });
+    const items = within(screen.getByRole('list', { name: 'Notes' })).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'C 1',
+      'E 3',
+      'G 5',
+      'B 7',
+      'D 9',
+      'A 13',
+    ]);
+    expect(items.map((li) => li.querySelector<HTMLElement>('.name')!.style.background)).toEqual(
+      [0, 4, 7, 11, 2, 9].map((n) => `var(--degree-${n})`),
+    );
   });
 });

@@ -1,20 +1,25 @@
 <!--
   @component
   The scale spelled out, one item per note: its name, then its interval ("A 1 · C ♭3 · …"),
-  used by the Scales page's summary row (ADR-55) and the export sheet's captions (ADR-64).
+  used by the Scales page's summary row (ADR-55) and the export sheet's captions (ADR-64), and
+  coloured by degree for a chord's notes in the Chords page's heading card (ADR-68).
 
   With plain note colours it is one inline line, the root underlined. Coloured by degree
   (ADR-61) the names are chips on their `--degree-<n>` colour, the key to the notes on the neck
   and in the tab; the root's chip is square, the others are round (softly rounded when the neck
   draws tiles). Either way a screen reader reads a list, "A 1", "C ♭3", ….
+
+  The colour is looked up by the note's semitones above the root as the core gives them,
+  within the octave: a chord's 9th (14) takes the 2nd's colour, as on the neck. Nothing here
+  works out an interval.
 -->
 <script lang="ts">
   import { CLASSIC_LOOK, type NeckLook } from '../fretboard/look';
-  import type { ScaleNote } from '../theory';
+  import type { ChordNote, ScaleNote } from '../theory';
 
   interface Props {
-    /** The scale's notes, root first, from the core. */
-    notes: readonly ScaleNote[];
+    /** The scale's or the chord's notes, root first, from the core. */
+    notes: readonly (ScaleNote | ChordNote)[];
     /** The accessible name of the list. */
     label: string;
     /** How the notes are drawn; only the note colours and the note shape matter here. */
@@ -24,12 +29,15 @@
   let { notes, label, look = CLASSIC_LOOK }: Props = $props();
 
   const chips = $derived(look.noteColors === 'degree');
+
+  /** A note's `--degree-<n>` token: the core's semitones above the root, within the octave. */
+  const degreeColor = (semitones: number) => `var(--degree-${semitones % 12})`;
 </script>
 
 <ul class="legend" class:chips class:tiles={chips && look.notes === 'tiles'} aria-label={label}>
   {#each notes as note (note.semitones)}
     <li class:root={note.semitones === 0}>
-      <span class="name" style:background={chips ? `var(--degree-${note.semitones})` : null}
+      <span class="name" style:background={chips ? degreeColor(note.semitones) : null}
         >{note.name}</span
       >
       <span class="interval">{note.interval}</span>

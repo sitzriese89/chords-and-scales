@@ -28,7 +28,7 @@
   import { applyTheme, setThemes, ThemeLibrary } from './lib/themes';
   import { version } from './lib/theory';
   import { setUserCatalogs, UserCatalogs } from './lib/user-catalogs.svelte';
-  import { VoicingBrowser } from './lib/voicings';
+  import { VoicingBrowser, VoicingConstraints } from './lib/voicings';
 
   // Tests pass their own storage, audio engine, harmonizer, random numbers, user files, PNG
   // rasterizer and printer; the app picks Tauri files or localStorage (ADR-4), the Web Audio
@@ -239,7 +239,13 @@
       <ScaleExplorer />
     </main>
     <main class="page chords" aria-label="Chords" hidden={page !== 'chords'}>
-      <ChordSummary onchoose={openChordPicker} />
+      <!-- The chord's heading card with the constraints docked under it (ADR-68), then its
+           shapes; the app joins them, so chords/ needs nothing from voicings/ (ADR-54). -->
+      <ChordSummary onchoose={openChordPicker}>
+        {#snippet dock()}
+          <VoicingConstraints />
+        {/snippet}
+      </ChordSummary>
       <VoicingBrowser />
     </main>
     <!-- The sheet is mounted only while shown: its print styles print the sheet alone whenever
