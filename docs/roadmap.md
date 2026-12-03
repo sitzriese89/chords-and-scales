@@ -224,7 +224,7 @@ panel beside the grid, and finger numbers from the core (ADR-68, layout B of the
 | M11.2 Heading card, coloured chord notes, view controls, constraints strip | [#139][139] |  | Done (#146) |
 | M11.3 Chord diagrams follow the fretboard look | [#140][140] | M11.1 | Done (#169) |
 | M11.4 A neck with the chosen shape marked | [#141][141] | M11.2 | Done (#168) |
-| M11.5 The chosen shape in a panel beside the grid | [#142][142] | M11.3, M11.4 | Open |
+| M11.5 The chosen shape in a panel beside the grid | [#142][142] | M11.3, M11.4 | Done (#170) |
 | M11.6 Finger numbers on chord shapes | [#143][143] | M11.1, M11.3, M11.4, M11.5 | Open |
 
 Suggested waves: (1) M11.1, M11.2 → (2) M11.3, M11.4 → (3) M11.5 → (4) M11.6. M11.3 owns the diagram
