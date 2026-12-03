@@ -721,6 +721,26 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
     (note names, intervals or none), the root as a square; a barre is a narrow bar in the
     dot colour, under its dots, joining them. Works for 4–9 strings, in every
     built-in theme, light and dark.
+  - **Looks** (ADR-68, ADR-70): diagrams follow ⚙ Settings → Fretboard (§5.1), the same look as
+    the neck. *Note colours* by degree colour every note by its degree above the chord's root,
+    from the core (a 3rd has one colour in every chord), with the label in the dot text
+    colour; *plain* keeps the dot and root colours. *Tiles* fill their fret column between
+    the wires, the root's with square corners and an outline inside. The *board*: polished
+    (shaded from above as on the neck, block inlays, heavier wires, wound lower strings),
+    clean (flat, inlay columns, thin wires) or classic (flat, no inlays, as before). Marked
+    frets (3, 5, 7, 9, 12, … ; 12 and 24 stronger) are absolute: a shape on the 5th fret has
+    the 5th fret's inlay, with a capo too. In any look but plain dots on the classic board,
+    the wood reaches half a string's space past the outer strings and every note, and the
+    barre, has an edge of wood, so its colour always meets the wood. With degree colours an
+    open string is a note: a ring in its colour as large as a dot, on wood, with its label
+    inside in the nut colour, square for the root, beside the nut where ○ was (the diagram is
+    2 units wider for it); × stands in the same column. The barre, `3fr` and × are unchanged.
+    The *outside* and *position* parts are the neck's alone. With plain colours, dots and the
+    classic board (the classic look) a diagram is drawn exactly as before looks. The
+    accessible names don't depend on the look. Contrast in every built-in scheme: notes 3:1
+    on the wood, labels 4.5:1 on their note (an open string's on the wood), strings, wires,
+    nut and capo 3:1 on the shading and the inlays, × and `3fr` 4.5:1 on the page and on a
+    chosen card.
   - **Constraints:** max fret span (1–6), start fret (0 to the neck's last fret, typed like the
     tab view's), open strings, muted strings and inversions, as above, as one strip docked at
     the bottom of the chord's heading card (§5.3, ADR-68); changing one updates the list at
@@ -807,10 +827,10 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   - An item keeps what it was made from: root as typed, scale or chord id, the shape's frets,
     and the instrument and display settings at that moment (tuning, capo, frets, left-handed,
     dot labels, sharps/flats, chord-name style, tab position), and the look for a scale or a
-    chord on a neck and for a tab. Later changes in the app leave it as it was; it is drawn again with
+    chord on a neck, a tab and a shape. Later changes in the app leave it as it was; it is drawn again with
     the app's own fretboard, tab and diagram. An item stored without a look, or without a part
     of it, is drawn in the classic look (or that part of it): sheets made before looks don't
-    change (ADR-61).
+    change (ADR-61), nor do shapes added before diagrams had looks (ADR-68).
   - A scale or tab item coloured by degree has the spelled scale under its title, as the chips
     above the neck (§5.1), so the colours have a key on paper too (ADR-64).
   - **Sheet (n)** in the header shows the sheet page (**Explorer** goes back): a title, the

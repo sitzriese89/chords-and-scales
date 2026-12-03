@@ -25,7 +25,7 @@ describe('sheet item view', () => {
     expect(view.dots.some((d) => d.role === 'dim')).toBe(true);
   });
 
-  it('draws scales, tabs and chords in the look they were added with, older items without one', () => {
+  it('draws every item in the look it was added with, older items without one', () => {
     const s = settings();
     s.neck = {
       noteColors: 'plain',
@@ -37,9 +37,10 @@ describe('sheet item view', () => {
     const scale = scaleItem(s);
     const chord = chordItem(s, { root: 'C', chordId: 'maj7', fromScale: false });
     const tab = tabItem(s, 1);
+    const shape = voicingItem(s, { root: 'C', chordId: 'major' }, 'x,3,2,0,1,0');
     // A later change of the setting leaves the items alone.
     s.neck.notes = 'dots';
-    for (const item of [scale, tab, chord]) {
+    for (const item of [scale, tab, chord, shape]) {
       expect(sheetItemView(item)).toMatchObject({
         look: {
           noteColors: 'plain',
@@ -53,8 +54,7 @@ describe('sheet item view', () => {
       expect(neck).toBeDefined();
       expect(sheetItemView({ ...item, view: older })).toHaveProperty('look', undefined);
     }
-    const shape = voicingItem(s, { root: 'C', chordId: 'major' }, 'x,3,2,0,1,0');
-    expect(shape.view).not.toHaveProperty('neck');
+    expect(sheetItemView(shape)).toMatchObject({ kind: 'diagram' });
   });
 
   it("marks a scale's position as the explorer does, and no chord's (ADR-65)", () => {

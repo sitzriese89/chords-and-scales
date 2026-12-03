@@ -34,6 +34,7 @@
   import { CAPO_GAP, INLAY_RADIUS, STRING_GAP, capoWidth, fretboardLayout } from './geometry';
   import {
     CLASSIC_LOOK,
+    degreeColor,
     FINGER_TINTS,
     INLAY_OPACITY,
     MARK_TINT,
@@ -102,22 +103,6 @@
 
   /** Makes the ids of this drawing unique in the page, which holds several necks. */
   const uid = $props.id();
-
-  // Fallbacks for the degree palette until the theme defines it (ADR-11).
-  const DEGREE_FALLBACKS = [
-    '#c0392b',
-    '#7d3c98',
-    '#d35400',
-    '#1f618d',
-    '#1e8449',
-    '#9a7d0a',
-    '#6c3483',
-    '#117a65',
-    '#a04000',
-    '#2874a6',
-    '#7e5109',
-    '#922b21',
-  ];
 
   const stringCount = $derived(Math.max(1, Math.floor(strings)));
   const fretCount = $derived(Math.max(1, Math.floor(frets)));
@@ -304,10 +289,7 @@
   }
 
   function noteColor(dot: FretboardDot): string {
-    if (byDegree) {
-      const degree = degreeIndex(dot);
-      return `var(--degree-${degree}, ${DEGREE_FALLBACKS[degree]})`;
-    }
+    if (byDegree) return degreeColor(degreeIndex(dot));
     return isRootNote(dot) ? 'var(--fretboard-root, #c0392b)' : 'var(--fretboard-dot, #2f3e57)';
   }
 

@@ -72,20 +72,33 @@ const dots = (c: Element) =>
 
 describe('diagramWindow', () => {
   it('starts at the nut while the shape fits the first frets', () => {
-    expect(diagramWindow(openC)).toEqual({ firstFret: 1, frets: 4, start: 'nut', label: null });
+    expect(diagramWindow(openC)).toEqual({
+      firstFret: 1,
+      frets: 4,
+      start: 'nut',
+      label: null,
+      openNotes: false,
+    });
     expect(diagramWindow(voicing('x 2 4 4 4 2', ['1', '5', '1', '3', '5']))).toMatchObject({
       start: 'nut',
     });
   });
 
   it('starts at the lowest fret, numbered, higher up the neck', () => {
-    expect(diagramWindow(gBarre)).toEqual({ firstFret: 3, frets: 4, start: 'fret', label: 3 });
+    expect(diagramWindow(gBarre)).toEqual({
+      firstFret: 3,
+      frets: 4,
+      start: 'fret',
+      label: 3,
+      openNotes: false,
+    });
     // An open string far below the hand: the window still starts at the hand.
     expect(diagramWindow(voicing('0 x 9 9 9 7', ['1', '1', '3', '5', '1']))).toEqual({
       firstFret: 7,
       frets: 4,
       start: 'fret',
       label: 7,
+      openNotes: false,
     });
   });
 
@@ -99,7 +112,13 @@ describe('diagramWindow', () => {
   it('starts at the capo, numbering its first fret, and counts from there', () => {
     // Capo on 2: the C shape played as D.
     const d = voicing('x 5 4 2 3 2', ['1', '3', '5', '1', '3']);
-    expect(diagramWindow(d, 2)).toEqual({ firstFret: 3, frets: 4, start: 'capo', label: 3 });
+    expect(diagramWindow(d, 2)).toEqual({
+      firstFret: 3,
+      frets: 4,
+      start: 'capo',
+      label: 3,
+      openNotes: false,
+    });
     expect(diagramWindow(voicing('x 9 11 11 11 9', ['1', '5', '1', '3', '5']), 2)).toMatchObject({
       start: 'fret',
       firstFret: 9,

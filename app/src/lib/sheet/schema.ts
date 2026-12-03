@@ -22,14 +22,15 @@
  * [item.tab]                # the [tab] keys of settings.toml: scale and tab items
  * [item.chord]              # root, id, bass, over_scale; shape = "x,3,2,0,1,0" for a voicing
  * [item.voicings]           # the [voicings] keys of settings.toml: voicing items
- * [item.neck]               # the [neck] keys of settings.toml: all but voicing items
+ * [item.neck]               # the [neck] keys of settings.toml
  * ```
  *
  * Reading is forgiving, like the settings (ADR-17): a missing value is its default, an invalid
  * one falls back to its default with a warning. An item that can't be drawn at all (no or an
  * unknown kind, no root or id, a malformed shape) is dropped with a warning; the other items
  * load. An item without `[item.neck]`, or a key of it, was stored before that look existed and is
- * drawn in the classic one (ADR-61). Only a file that isn't TOML or has a version this app can't migrate is unusable.
+ * drawn in the classic one (ADR-61); a voicing item without one is drawn as diagrams were before
+ * looks (ADR-68). Only a file that isn't TOML or has a version this app can't migrate is unusable.
  * Whether an id names a catalog entry is checked when the item is drawn (`view.ts`).
  */
 import { parse, stringify } from 'smol-toml';
@@ -90,7 +91,10 @@ export type SheetSettings = Pick<
   | 'tab'
   | 'voicings'
 > & {
-  /** The neck's look (all but voicing items); without one it is the classic look (ADR-61). */
+  /**
+   * The neck's look; without one it is the classic look (ADR-61), and a diagram as before looks
+   * (ADR-68).
+   */
   neck?: NeckLook;
 };
 
@@ -264,8 +268,7 @@ function readItem(value: unknown, path: string, problems: string[]): SheetItem |
   }
 
   const view = readView(item);
-  if (kind === 'voicing') item.skip('neck');
-  else Object.assign(view, readNeck(item));
+  Object.assign(view, readNeck(item));
   let result: SheetItem | null = null;
   if (kind === 'scale' || kind === 'tab') {
     const scale = item.section('scale');
@@ -395,9 +398,7 @@ function itemDoc(item: SheetItem): Doc {
     display: display(view),
     instrument: { ...view.instrument },
   };
-  if (view.neck && item.kind !== 'voicing') {
-    base.neck = neckLookDoc(view.neck);
-  }
+  if (view.neck) base.neck = neckLookDoc(view.neck);
   if (item.kind === 'scale' || item.kind === 'tab') {
     return { ...base, scale: { ...view.lastView }, tab: tab(view) };
   }

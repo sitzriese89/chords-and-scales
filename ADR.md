@@ -78,7 +78,9 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 65 | [Marking the position: a region from the view model, room only when marked, a tint that notes don't touch](#adr-65-marking-the-position-a-region-from-the-view-model-room-only-when-marked-a-tint-that-notes-dont-touch) | Accepted; the spoken names with finger lanes by ADR-67 |
 | 66 | [An SVG or PNG export grows to hold a tab wider than the sheet](#adr-66-an-svg-or-png-export-grows-to-hold-a-tab-wider-than-the-sheet) | Accepted |
 | 67 | [Finger lanes: a tint with gaps for wires and strings, a badge in the note's corner, nothing where the core names no finger](#adr-67-finger-lanes-a-tint-with-gaps-for-wires-and-strings-a-badge-in-the-notes-corner-nothing-where-the-core-names-no-finger) | Accepted |
-| 68 | [Chords page looks: one look for both pages, a neck, the chosen shape beside the grid](#adr-68-chords-page-looks-one-look-for-both-pages-a-neck-the-chosen-shape-beside-the-grid) | Accepted |
+| 68 | [Chords page looks: one look for both pages, a neck, the chosen shape beside the grid](#adr-68-chords-page-looks-one-look-for-both-pages-a-neck-the-chosen-shape-beside-the-grid) | Accepted; the diagrams' look detailed by ADR-70 |
+| 69 | [Fingers for chord voicings: hand order, one finger per fret from the lowest fretted fret, a barre is 1](#adr-69-fingers-for-chord-voicings-hand-order-one-finger-per-fret-from-the-lowest-fretted-fret-a-barre-is-1) | Accepted |
+| 70 | [Chord diagrams in the look: the board past the outer strings, wood around every note, open strings as rings beside the nut](#adr-70-chord-diagrams-in-the-look-the-board-past-the-outer-strings-wood-around-every-note-open-strings-as-rings-beside-the-nut) | Accepted |
 
 ---
 
@@ -2901,3 +2903,57 @@ common open shapes one way: C `x32010` 3-2-1, D `xx0232` 1-3-2, Am `x02210` 2-3-
   barre or keep a finger free for the next chord: Dm7 `xx0211` is 3-1-2 rather than 2-1-1,
   Dsus4 `xx0233` 1-2-3 rather than 1-3-4, Cmaj7 `x32000` 2-1 rather than 3-2.
 - Diagrams (M11.3) and finger numbers on shapes (M11.6) read the fields; no frontend fingering.
+
+## ADR-70: Chord diagrams in the look: the board past the outer strings, wood around every note, open strings as rings beside the nut
+
+**Context.** M11.3 (#140) draws the chord diagrams in the neck's look, as ADR-68 decided. A diagram
+is small (24 units a fret, 18 a string, dots of radius 7.5) and unlike the neck it had no wood
+beyond its outer strings: the dots on them stood half on the page, whose colour no degree colour
+is held to. Its open strings were ○ in the text colour, 10 units from the nut, too small for a
+label. The neck's look has parts a diagram has no use for, and its classic board has inlay dots
+that diagrams never had.
+
+**Decision.**
+- **What a diagram reads:** the note colours, dots or tiles, and the board. The notes outside a
+  position and how it is marked are the neck's. Plain dots on the classic board is the diagram of
+  before looks, drawn exactly as it was (`isPlainDiagram`), whatever the other two parts say; so
+  is a diagram without a look.
+- **Colours by degree** from the core's `degree` (ADR-69), `--degree-<n>` with the dot text
+  colour for every label, the root's too, as on the neck (ADR-61). The root stays square, so
+  colour is never the only cue. The barre keeps `--fretboard-dot` (ADR-60).
+- **In any other look the wood reaches half a string's space past the outer strings,** and every
+  note, open ring and the barre has an edge of flat wood 1.5 units wide, drawn before all notes so
+  a neighbour's edge never cuts into one. A note's colour then always meets the wood (ADR-63), on
+  a shaded board, an inlay or a string. The fret number moves below the longer board; the height
+  is unchanged.
+- **Tiles** fill their fret column 2.5 units clear of the wires and 2 of the next string's space;
+  a root tile has square corners and an outline inside, as on the neck.
+- **Boards:** polished is shaded with the neck's gradient (its own id per diagram), has block
+  inlays at the neck's opacities, wires 2.25 wide and strings from 1.8 (lowest) to 1 with the
+  lower half wound; clean is flat with inlay columns, wires 1 and strings 0.8 wide; **classic is
+  flat and has no inlays**, as diagrams never had. Marked frets are counted from the nut, so a
+  capo doesn't move them (ADR-18).
+- **Open strings with degree colours are notes:** a ring of radius 6.6, stroked 1.8 in the note's
+  colour (a dot's size outside), on a wood edge, with the label inside in `--fretboard-nut`, the
+  colour of a tint's label on the neck (ADR-61), square for the root. It takes 2 more units beside
+  the starting edge (`OPEN_NOTE_SIDE`), its centre 14 from the edge's wire; × moves into the same
+  column. With plain colours ○ stays, where it was.
+- Contrast is measured in every built-in scheme (`diagram.contrast.test.ts`): notes 3:1 on wood,
+  labels 4.5:1 on their note and an open string's on wood, a root tile's outline 3:1, strings,
+  wires, nut and capo 3:1 on the strongest shading and on every inlay, × and `3fr` 4.5:1 on the
+  surfaces and on a chosen card's tint. All pass with the built-in themes as they are; no token
+  changed or was added.
+- **Sheet:** a voicing item stores `[item.neck]` like the others and is drawn in it; one stored
+  without it is drawn as before.
+- Rejected: inlay dots on the classic board (the classic look would no longer give the old
+  diagrams, ADR-68); open rings inside the existing 22 units (they would touch the nut, or be too
+  small for a label); the label of an open string in its degree colour (held to 3:1 on wood, not
+  4.5:1); edges only on shaded boards (dots on the outer strings would still meet the page).
+
+**Consequences.**
+- Amends ADR-60: with degree colours the ○ is a ring with a label, and × moves 4 units out.
+- A diagram in a look with degree colours is 2 units wider; in the grid it is drawn to its card's
+  width anyway (ADR-59).
+- A look costs little: in a dev build in headless Chrome, from choosing a chord until its 50
+  shapes are drawn (the core's search included) took medians of 49–83 ms in the looks against
+  36–49 ms plain, never over 120 ms.

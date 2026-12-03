@@ -20,7 +20,7 @@ function viewOf(settings: SheetSettings): SheetSettings {
   return view;
 }
 
-/** The same, with the look the neck and the tab are drawn in (ADR-61, ADR-64). */
+/** The same, with the look the neck, the tab and a diagram are drawn in (ADR-61, ADR-64, ADR-68). */
 function neckViewOf(settings: SheetSettings): SheetSettings {
   const view = viewOf(settings);
   return settings.neck ? { ...view, neck: { ...settings.neck } } : view;
@@ -75,7 +75,7 @@ export function voicingItem(
 ): ItemOf<'voicing'> {
   return {
     kind: 'voicing',
-    view: viewOf(settings),
+    view: neckViewOf(settings),
     chord: { root: chord.root, id: chord.chordId, overScale: false, shape },
   };
 }

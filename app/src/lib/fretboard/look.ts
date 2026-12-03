@@ -69,6 +69,28 @@ export const DEFAULT_LOOK: Readonly<NeckLook> = Object.freeze({
   position: 'shape',
 });
 
+// Fallbacks for the degree palette until the theme defines it (ADR-11).
+const DEGREE_FALLBACKS = [
+  '#c0392b',
+  '#7d3c98',
+  '#d35400',
+  '#1f618d',
+  '#1e8449',
+  '#9a7d0a',
+  '#6c3483',
+  '#117a65',
+  '#a04000',
+  '#2874a6',
+  '#7e5109',
+  '#922b21',
+];
+
+/** The colour of a note `degree` semitones above the root (0–11): its `--degree-<n>` token. */
+export function degreeColor(degree: number): string {
+  const n = ((Math.round(degree) % 12) + 12) % 12;
+  return `var(--degree-${n}, ${DEGREE_FALLBACKS[n]})`;
+}
+
 /** Whether `look` is the classic one in every part. */
 export function isClassic(look: NeckLook): boolean {
   return (Object.keys(CLASSIC_LOOK) as (keyof NeckLook)[]).every(

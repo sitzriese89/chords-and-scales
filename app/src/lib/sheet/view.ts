@@ -77,6 +77,8 @@ export type SheetItemView =
       capo: number;
       leftHanded: boolean;
       label: (note: VoicedString) => string;
+      /** Undefined draws the diagram as before looks: the item is older than its look (ADR-68). */
+      look: NeckLook | undefined;
     })
   | { kind: 'missing'; title: string; reason: string };
 
@@ -153,6 +155,7 @@ export function sheetItemView(item: SheetItem): SheetItemView {
       capo: view.instrument.capo,
       leftHanded: view.leftHanded,
       label: dotLabeller(view.labels, chord, view.accidentals),
+      look: view.neck,
     };
   }
 
