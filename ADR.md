@@ -2950,5 +2950,6 @@ that diagrams never had.
 - Amends ADR-60: with degree colours the ○ is a ring with a label, and × moves 4 units out.
 - A diagram in a look with degree colours is 2 units wider; in the grid it is drawn to its card's
   width anyway (ADR-59).
-- Fifty diagrams in the default look render about as fast as plain ones: in a dev build, choosing
-  a chord until its 50 shapes are drawn took a median of 49–54 ms against 36–49 ms plain.
+- A look costs little: in a dev build in headless Chrome, from choosing a chord until its 50
+  shapes are drawn (the core's search included) took medians of 49–83 ms in the looks against
+  36–49 ms plain, never over 120 ms.
