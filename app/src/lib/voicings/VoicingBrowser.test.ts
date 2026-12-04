@@ -316,6 +316,35 @@ describe('voicing browser', () => {
       expect(within(panel()).queryByRole('img')).toBeNull();
     });
 
+    it('shows the fingers on the cards and in the panel with Fingers, and says them in the panel', async () => {
+      const fingers = (svg: Element) =>
+        [...svg.querySelectorAll('.fingers .finger')].map((g) => g.textContent!.trim());
+      await startApp({ change: (s) => (s.neck.position = 'fingers') });
+      await pick('Chord quality', 'major');
+      const card = within(shapeButton('x32010')).getByRole('img', {
+        name: 'C: x32010, fingers x 3 2 0 1 0',
+      });
+      expect(fingers(card)).toEqual(['3', '2', '1']);
+      // Every card that has a fingering shows it.
+      const cards = [...chordsPage().getAllByRole('button', { name: /^\d+\. / })];
+      expect(cards.filter((b) => b.querySelector('.finger')).length).toBeGreaterThan(10);
+
+      await fireEvent.click(shapeButton('x32010'));
+      const large = within(panel()).getByRole('img', {
+        name: 'Chosen shape of C: x32010, fingers x 3 2 0 1 0',
+      });
+      expect(fingers(large)).toEqual(['3', '2', '1']);
+      cleanup();
+
+      window.localStorage.clear();
+      await startApp();
+      await pick('Chord quality', 'major');
+      await fireEvent.click(shapeButton('x32010'));
+      const plain = within(panel()).getByRole('img', { name: 'Chosen shape of C: x32010' });
+      expect(fingers(plain)).toEqual([]);
+      expect(document.querySelector('main[aria-label="Chords"] .finger')).toBeNull();
+    });
+
     it('strums the shape with Strum shape, the chord with the card’s Strum', async () => {
       const { audio, gesture, frequencies } = audioSetup();
       await startApp({ audio });

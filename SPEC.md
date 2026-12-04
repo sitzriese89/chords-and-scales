@@ -537,9 +537,11 @@ How the tab is shown (`app/src/lib/tab/`, ADR-25):
     lowest to highest, on every string from its lowest sounding string to its highest, muted
     strings between them included; open strings (the capo fret, with a capo) are outside it.
     The bracket's label is the shape and its frets ("353433, frets 3–5", "x02220, fret 2"). A
-    shape has one note per string, so *Ribbons* shows the bracket alone; *Fingers* shows the
-    bracket alone too, until fingers are drawn on shapes. A shape of open strings only has no
-    mark.
+    shape has one note per string, so *Ribbons* shows the bracket alone. *Fingers* shows the
+    shape's fingers from the core (§5.6) as finger lanes, as on the Scales page: a badge on
+    every note of the shape that has a finger (0 on its open strings), its fret space tinted,
+    and "finger 2" in the notes' spoken names (ADR-67, ADR-74). A shape of open strings only
+    has no mark, so no fingers either.
   - Clicking a note, or Enter on it, plays it, as on Scales. Nothing is selected on it.
   - **Neck** above it (`aria-expanded`) collapses and expands it; shown by default, the choice
     is saved (`[chords] show_neck` in `settings.toml`, §3.2).
@@ -736,12 +738,28 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
     open string is a note: a ring in its colour as large as a dot, on wood, with its label
     inside in the nut colour, square for the root, beside the nut where ○ was (the diagram is
     2 units wider for it); × stands in the same column. The barre, `3fr` and × are unchanged.
-    The *outside* and *position* parts are the neck's alone. With plain colours, dots and the
-    classic board (the classic look) a diagram is drawn exactly as before looks. The
-    accessible names don't depend on the look. Contrast in every built-in scheme: notes 3:1
+    The *outside* part and the other *position* marks are the neck's alone. With plain
+    colours, dots and the classic board (the classic look) a diagram is drawn exactly as
+    before looks (with *Fingers*, and its badges). The accessible names don't depend on the
+    look, fingers apart. Contrast in every built-in scheme: notes 3:1
     on the wood, labels 4.5:1 on their note (an open string's on the wood), strings, wires,
     nut and capo 3:1 on the shading and the inlays, × and `3fr` 4.5:1 on the page and on a
     chosen card.
+  - **Fingers** (ADR-67, ADR-69, ADR-74): with the look's *Position* set to *Fingers* (§5.1),
+    every diagram (the cards, the chosen shape's panel and the sheet's shapes added with it)
+    shows the core's fingers. Each fretted note with a finger has a badge with its number, in
+    the nut's colour with a rim and number in the wood's, at its upper corner away from the
+    nut (mirrored when left-handed): its top on the middle between its string and the next
+    one up, over the wire beside it, clear of the note's label and of every other note,
+    covering a little of its own note's rim (a tile's corner). A barre's notes are all 1. An
+    open string has no badge (its ○ or ring says it) and nothing is tinted. A shape the core
+    gives no fingering (wider than the hand, ADR-69) has no badges. The diagram's accessible
+    name then ends with the fingering, lowest string first: "C: x32010, fingers x 3 2 0 1 0"
+    (the chosen shape's: "Chosen shape of C: x32010, fingers x 3 2 0 1 0"); without *Fingers*,
+    or without a fingering, it doesn't. The number is 4.5:1 on its badge and the badge 3:1 on
+    the wood and the shading in every built-in scheme. Sheet items keep the fingers of the
+    look they were added with, also in their exports; one added without *Fingers*, or stored
+    without a look, has none.
   - **Constraints:** max fret span (1–6), start fret (0 to the neck's last fret, typed like the
     tab view's), open strings, muted strings and inversions, as above, as one strip docked at
     the bottom of the chord's heading card (§5.3, ADR-68); changing one updates the list at

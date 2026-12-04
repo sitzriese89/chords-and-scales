@@ -75,7 +75,9 @@ export function chordNeckView(
  * frets, from the lowest to the highest, on every string from its lowest sounding string to its
  * highest, muted strings between them included. Open strings (the capo fret, with a capo) are
  * outside it. A shape of open strings only has no region. A shape has one note per string, so
- * ribbons have nothing to blend and show the bracket alone. No fingers until M11.6.
+ * ribbons have nothing to blend and show the bracket alone. It carries the core's finger of
+ * every sounding note, open strings' 0 included, which the look's *Fingers* shows as on the
+ * Scales page (ADR-67, ADR-74).
  *
  * The label is the shape and its frets: `353433, frets 3–5`, `x02220, fret 2`.
  */
@@ -93,7 +95,8 @@ export function shapeMark(voicing: ChordVoicing, capo = 0): MarkedPosition | nul
     strings.push({ string, first, last, notes });
   }
   const frets = first === last ? `fret ${first}` : `frets ${first}–${last}`;
-  return { strings, label: `${shapeText(voicing)}, ${frets}` };
+  const fingers = sounding.map(({ string, fret, finger }) => ({ string, fret, finger }));
+  return { strings, fingers, label: `${shapeText(voicing)}, ${frets}` };
 }
 
 /**

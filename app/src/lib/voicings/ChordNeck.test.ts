@@ -138,7 +138,6 @@ describe("the Chords page's neck", () => {
     await pick('Chord quality', 'major');
     await fireEvent.click(shapeButton('x32010'));
     expect(bracket()).toBe('x32010, frets 1–3');
-    expect(document.querySelector(`${CHORDS} svg.fretboard .fingers`)).toBeNull();
     cleanup();
 
     window.localStorage.clear();
@@ -148,6 +147,76 @@ describe("the Chords page's neck", () => {
     expect(bracket()).toBeNull();
     // The shape still stands out.
     expect(dots().dim.length).toBeGreaterThan(0);
+  });
+
+  /** The Chords neck's finger badges and tints as `string:fret=finger`. */
+  const fingers = (selector: string, value: (e: Element) => string | null) =>
+    [...document.querySelectorAll(`${CHORDS} svg.fretboard ${selector}`)]
+      .map((e) => {
+        const g = e.closest('[data-string]') as SVGElement;
+        return `${g.dataset.string}:${g.dataset.fret}=${value(e)}`;
+      })
+      .sort();
+  const badges = () => fingers('.fingers .finger', (g) => g.querySelector('text')!.textContent);
+  const tints = () =>
+    [...document.querySelectorAll(`${CHORDS} svg.fretboard .finger-tint`)]
+      .map((e) => e.getAttribute('data-finger'))
+      .sort();
+  const cell = (name: RegExp) => within(grid()!).getByRole('gridcell', { name });
+
+  it("shows the core's fingers of a chosen shape with Fingers, as the Scales page does", async () => {
+    await startApp({ change: (s) => (s.neck.position = 'fingers') });
+    await pick('Chord quality', 'major');
+    // No shape, no fingers.
+    expect(badges()).toEqual([]);
+
+    await fireEvent.click(shapeButton('x32010'));
+    // C x32010: 3 2 1 on the fretted notes, 0 on the open strings, which have no tint.
+    expect(badges()).toEqual(['1:0=0', '2:1=1', '3:0=0', '4:2=2', '5:3=3']);
+    expect(tints()).toEqual(['1', '2', '3']);
+    // Spoken as on the Scales page; the stepped-back notes have none.
+    expect(cell(/^String 5, fret 3, /)).toHaveAccessibleName('String 5, fret 3, C, root, finger 3');
+    expect(cell(/^String 3, open, /)).toHaveAccessibleName('String 3, open, G');
+    expect(cell(/^String 1, fret 3, /)).toHaveAccessibleName('String 1, fret 3, G, dimmed');
+
+    await fireEvent.click(shapeButton('x32010'));
+    expect(badges()).toEqual([]);
+  });
+
+  it('fingers a barre and a shape above the capo, left-handed too', async () => {
+    await startApp({
+      change: (s) => {
+        s.neck.position = 'fingers';
+        s.instrument.capo = 2;
+        s.leftHanded = true;
+      },
+    });
+    await pick('Chord root', 'G');
+    await pick('Chord quality', 'major');
+    // G as the E shape above the capo, whose fret 2 is the open string: 3 5 5 4 3 3.
+    await fireEvent.click(shapeButton('355433'));
+    expect(badges()).toEqual(['1:3=1', '2:3=1', '3:4=2', '4:5=4', '5:5=3', '6:3=1']);
+    expect(cell(/^String 6, fret 3, /)).toHaveAccessibleName('String 6, fret 3, G, root, finger 1');
+    // Left-handed the badge is on the note's other side, still away from the nut.
+    const badge = document.querySelector(
+      `${CHORDS} svg.fretboard .finger[data-string="6"][data-fret="3"] circle`,
+    )!;
+    const label = document.querySelector(
+      `${CHORDS} svg.fretboard g.dot[data-string="6"][data-fret="3"] text`,
+    )!;
+    expect(Number(badge.getAttribute('cx'))).toBeLessThan(Number(label.getAttribute('x')));
+  });
+
+  it('shows no fingers in any other mark', async () => {
+    for (const position of ['shape', 'spotlight', 'ribbons', 'none'] as const) {
+      window.localStorage.clear();
+      await startApp({ change: (s) => (s.neck.position = position) });
+      await pick('Chord quality', 'major');
+      await fireEvent.click(shapeButton('x32010'));
+      expect(badges(), position).toEqual([]);
+      expect(cell(/^String 5, fret 3, /)).toHaveAccessibleName('String 5, fret 3, C, root');
+      cleanup();
+    }
   });
 
   it('collapses and expands, and keeps the choice across a restart', async () => {

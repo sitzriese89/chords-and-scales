@@ -78,7 +78,7 @@ describe('ChordDiagram in a look', () => {
         for (const plain of [
           CLASSIC_LOOK,
           look({ outside: 'rings', position: 'shape' }),
-          look({ outside: 'labels', position: 'fingers' }),
+          look({ outside: 'labels', position: 'ribbons' }),
         ]) {
           expect(markup(draw(v, { ...props, look: plain }))).toBe(before);
         }

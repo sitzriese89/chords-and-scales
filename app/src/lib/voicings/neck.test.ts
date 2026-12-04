@@ -125,7 +125,31 @@ describe('shapeMark', () => {
       { string: 5, first: 3, last: 5, notes: [5] },
       { string: 6, first: 3, last: 5, notes: [3] },
     ]);
-    expect(mark?.fingers).toBeUndefined();
+  });
+
+  it("carries the core's finger of every sounding note, open strings and none included", () => {
+    const settings = settingsWith();
+    const c = coreShape(settings, { root: 'C', chordId: 'major' }, 'x,3,2,0,1,0');
+    expect(shapeMark(c)?.fingers).toEqual([
+      { string: 5, fret: 3, finger: 3 },
+      { string: 4, fret: 2, finger: 2 },
+      { string: 3, fret: 0, finger: 0 },
+      { string: 2, fret: 1, finger: 1 },
+      { string: 1, fret: 0, finger: 0 },
+    ]);
+    const f = coreShape(settings, { root: 'F', chordId: 'major' }, '1,3,3,2,1,1');
+    expect(shapeMark(f)?.fingers?.map((n) => n.finger)).toEqual([1, 3, 4, 2, 1, 1]);
+    // A note the core gives no finger keeps none: nothing is worked out here.
+    expect(shapeMark(shape('x 3 2 0 1 0'))?.fingers?.map((n) => n.finger)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    // The neck shows them only with Fingers: the view passes the mark, the look decides.
+    const view = chordNeckView(settings, { root: 'C', chordId: 'major' }, c);
+    expect(view.mark?.fingers).toHaveLength(5);
   });
 
   it('leaves open strings outside the region and outer muted strings out', () => {

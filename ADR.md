@@ -77,13 +77,14 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 64 | [Coloured scale legend and tab, also on the sheet](#adr-64-coloured-scale-legend-and-tab-also-on-the-sheet) | Accepted |
 | 65 | [Marking the position: a region from the view model, room only when marked, a tint that notes don't touch](#adr-65-marking-the-position-a-region-from-the-view-model-room-only-when-marked-a-tint-that-notes-dont-touch) | Accepted; the spoken names with finger lanes by ADR-67 |
 | 66 | [An SVG or PNG export grows to hold a tab wider than the sheet](#adr-66-an-svg-or-png-export-grows-to-hold-a-tab-wider-than-the-sheet) | Accepted |
-| 67 | [Finger lanes: a tint with gaps for wires and strings, a badge in the note's corner, nothing where the core names no finger](#adr-67-finger-lanes-a-tint-with-gaps-for-wires-and-strings-a-badge-in-the-notes-corner-nothing-where-the-core-names-no-finger) | Accepted |
+| 67 | [Finger lanes: a tint with gaps for wires and strings, a badge in the note's corner, nothing where the core names no finger](#adr-67-finger-lanes-a-tint-with-gaps-for-wires-and-strings-a-badge-in-the-notes-corner-nothing-where-the-core-names-no-finger) | Accepted; on chord shapes by ADR-74 |
 | 68 | [Chords page looks: one look for both pages, a neck, the chosen shape beside the grid](#adr-68-chords-page-looks-one-look-for-both-pages-a-neck-the-chosen-shape-beside-the-grid) | Accepted; the diagrams' look detailed by ADR-70; the chosen shape's panel detailed by ADR-73 |
 | 69 | [Fingers for chord voicings: hand order, one finger per fret from the lowest fretted fret, a barre is 1](#adr-69-fingers-for-chord-voicings-hand-order-one-finger-per-fret-from-the-lowest-fretted-fret-a-barre-is-1) | Accepted |
 | 70 | [Chord diagrams in the look: the board past the outer strings, wood around every note, open strings as rings beside the nut](#adr-70-chord-diagrams-in-the-look-the-board-past-the-outer-strings-wood-around-every-note-open-strings-as-rings-beside-the-nut) | Accepted |
 | 71 | [Progressions and the circle of fifths: two new pages, the timeline layout](#adr-71-progressions-and-the-circle-of-fifths-two-new-pages-the-timeline-layout) | Accepted |
 | 72 | [Spelling by key on the Progressions and Circle pages](#adr-72-spelling-by-key-on-the-progressions-and-circle-pages) | Accepted |
 | 73 | [The chosen shape's panel: at the grid's right, first in Tab order, sticky under the measured toolbar, said once](#adr-73-the-chosen-shapes-panel-at-the-grids-right-first-in-tab-order-sticky-under-the-measured-toolbar-said-once) | Accepted |
+| 74 | [Finger numbers on chord shapes: the neck's lanes on the Chords neck, a smaller badge over the wire on diagrams, no badge for open strings there](#adr-74-finger-numbers-on-chord-shapes-the-necks-lanes-on-the-chords-neck-a-smaller-badge-over-the-wire-on-diagrams-no-badge-for-open-strings-there) | Accepted |
 
 ---
 
@@ -3099,3 +3100,51 @@ said to a screen reader when the card, the neck and the panel all change at once
 - The grid is narrower (ADR-59): five cards a row at 1400 px, three at 1100 px.
 - Tests can't lay out in jsdom: the layout tests read the computed styles, and apply the narrow
   media rules by hand to check the narrow layout.
+
+## ADR-74: Finger numbers on chord shapes: the neck's lanes on the Chords neck, a smaller badge over the wire on diagrams, no badge for open strings there
+
+**Context.** M11.6 (#143) shows the core's fingers (ADR-69) on chord shapes when the look's
+position is *Fingers*, as the Scales page does (ADR-67). The Chords neck is the same `Fretboard`,
+so it only needs the fingers in its mark. A diagram is another matter: its strings are 18 units
+apart and its dots 7.5 in radius, so between two notes on neighbouring strings there are 3 units,
+and between a dot and its wires 4.5. The neck's badge (radius 5.75, 9.5px) fits in neither, and a
+badge in the note's corner inside its column covers two-glyph labels (`♭7`, `C♯`). The issue asks
+for a badge that covers neither the label nor a neighbouring note, readable at card size and on
+the sheet, where diagrams are drawn at their natural size.
+
+**Decision.**
+- **The Chords neck draws the neck's finger lanes unchanged.** `shapeMark` carries the core's
+  finger of every sounding note, open strings' 0 included, and `Fretboard` shows them with
+  *Fingers* only: badges, tints, "finger 2" in the cells' names. A shape of open strings only has
+  no mark (ADR-68), so no fingers either.
+- **On a diagram the badge is smaller and straddles the wire.** A disc of radius 3.9 in
+  `--fretboard-nut` with a 0.7 rim and a 6.5px bold number in `--fretboard-wood`, as on the neck.
+  Its top is on the middle between its string and the next one up (where a neighbour's wood edge
+  ends); sideways it is away from the nut (mirrored when left-handed), as far as it can go and
+  stay 0.75 units clear of the wood edge of a note on the next fret: its centre 10 units from its
+  note's, over the wire. So it covers a little of its own note's rim (a tile's corner) but neither
+  its label nor any other note, on 4–9 strings, in both hands, with dots and tiles, and stays on
+  the drawing in the last column and on the top string. It is drawn last.
+- **No badge for an open string on a diagram.** There is no room beside the nut for it, and the ○
+  or ring says already that no finger presses it. No tint either: a diagram's column is a fret
+  space a badge already names, and a tint would cross the dots' wood.
+- **The accessible name adds the fingering** with *Fingers* only, lowest string first, `x` for a
+  muted string and 0 for an open one: "C: x32010, fingers x 3 2 0 1 0". The diagram says it, not
+  the card's button: its name is its shape and number, kept short for Tab; the chosen shape's
+  panel says it in full. A shape the core gives no fingering (ADR-69) gets no badge and nothing in
+  its name; nothing is worked out in TypeScript.
+- **The sheet and exports** follow from the snapshot of the look (ADR-70): an item added with
+  *Fingers* keeps its badges, one added without it or stored without a look has none, whatever the
+  current look is.
+- Rejected: the neck's badge size on diagrams (it covers neighbours); a badge inside the note's
+  column (it covers `♭7`); the finger in place of the note's label, as printed chord charts do
+  (the label would go); a row of numbers past the last fret, as charts print under the strings (it
+  is not where the finger is, and the issue asks for badges); a larger diagram with *Fingers* (the
+  grid's and the sheet's sizes would depend on the look).
+
+**Consequences.**
+- On the sheet, where a diagram is about 124 px wide, the number is 6.5 px; on a card 11 px, in
+  the panel 16 px.
+- Three-glyph labels (`♭13`, `♯11`) may touch a badge; they already fill their dot.
+- The card's button doesn't say the fingers; a screen reader hears them from the panel once the
+  shape is chosen.

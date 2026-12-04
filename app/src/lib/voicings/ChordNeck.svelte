@@ -7,7 +7,9 @@
 
   A shape chosen in the voicing browser shows in full; the chord's other notes step back in the
   look's `outside` style, and the shape's region is marked in the look's `position`, its label the
-  shape and its frets ("353433, frets 3–5"). Unchoosing brings them all back. Choosing a shape
+  shape and its frets ("353433, frets 3–5"). With *Fingers* the mark carries the core's fingers,
+  drawn and said as on the Scales page: badges, tints and "finger 2" (ADR-67, ADR-74). Unchoosing
+  brings them all back. Choosing a shape
   scrolls its notes into view when the neck scrolls sideways (a narrow window).
 
   **Neck** above it collapses and expands it (`aria-expanded`); the choice is saved

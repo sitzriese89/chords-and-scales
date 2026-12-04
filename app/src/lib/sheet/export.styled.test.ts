@@ -716,6 +716,55 @@ describe('sheet export', { timeout: 15_000 }, () => {
     expect(exported[1].querySelectorAll('.open-note')).toHaveLength(2);
   });
 
+  it.each(cases)(
+    "keeps a chord shape's fingers on the sheet and in the exports: $0.name, $1",
+    async (theme, scheme) => {
+      await sheetWithShape({ ...DEFAULT_LOOK, position: 'fingers' });
+      await useTheme(theme.id, scheme);
+      const tokens = theme.schemes[scheme]!;
+      const t = (token: string) => tokens[token as keyof typeof tokens];
+      const onSheet = document.querySelector('article[data-sheet] svg.chord-diagram')!;
+      expect(onSheet.getAttribute('aria-label')).toMatch(/, fingers x 3 2 0 1 0$/);
+      const fingers = (svg: Element) =>
+        [...svg.querySelectorAll('.fingers .finger')].map((g) => g.textContent!.trim());
+      expect(fingers(onSheet)).toEqual(['3', '2', '1']);
+      for (const diagram of await exportedDiagrams()) {
+        expect(fingers(diagram)).toEqual(['3', '2', '1']);
+        for (const g of diagram.querySelectorAll('.finger')) {
+          const circle = style(g.querySelector('circle'));
+          expect(circle).toContain(`fill: ${t('--fretboard-nut')}`);
+          expect(circle).toContain(`stroke: ${t('--fretboard-wood')}`);
+          const text = style(g.querySelector('text'));
+          expect(text).toContain(`fill: ${t('--fretboard-wood')}`);
+          expect(text).toContain('font-size: 6.5px');
+          expect(text).toContain('font-weight: 700');
+        }
+      }
+    },
+  );
+
+  it("keeps a stored shape's look: fingers only where it was added with them", async () => {
+    // Stored with the fingers, while the app's look has none; and the other way round.
+    const stored = (position: string) =>
+      [
+        '[[item]]',
+        'kind = "voicing"',
+        'chord = { root = "C", id = "major", shape = "x,3,2,0,1,0" }',
+        '[item.neck]',
+        `position = "${position}"`,
+      ].join('\n');
+    await storage.write(
+      SHEET_DOCUMENT,
+      ['version = 1', stored('fingers'), stored('none')].join('\n'),
+    );
+    await sheetWithShape(DEFAULT_LOOK);
+    const diagrams = [...document.querySelectorAll('article[data-sheet] svg.chord-diagram')];
+    expect(diagrams.map((d) => d.querySelectorAll('.finger').length)).toEqual([3, 0, 0]);
+    await click('Export sheet as SVG');
+    const exported = [...parseSvg(files.saved[0].content).querySelectorAll('svg.chord-diagram')];
+    expect(exported.map((d) => d.querySelectorAll('.finger').length)).toEqual([3, 0, 0]);
+  });
+
   it('exports one item as SVG, on the sheet paper', async () => {
     await sheetWithEveryKind();
     await useTheme('default', 'dark');

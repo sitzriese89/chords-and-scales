@@ -32,8 +32,8 @@ each PR names its issue with `Fixes #n`.
 9. **M8**, the UI style pass (M8.1 and M8.2, then M8.3 and M8.4).
 10. **M9**, Chords page polish (M9.1 and M9.2, then M9.3).
 11. **M10**, fretboard looks (M10.1 and M10.4, then M10.2 and M10.3, then M10.5, then M10.6).
-12. **M11**, Chords page looks (M11.1 and M11.2, then M11.3 and M11.4, then M11.5, then M11.6). **Now**
-13. **M12**, the progressions core (waves below). Nothing to see in the app yet, so it is released with M13.
+12. **M11**, Chords page looks (M11.1 and M11.2, then M11.3 and M11.4, then M11.5, then M11.6).
+13. **M12**, the progressions core (waves below). Nothing to see in the app yet, so it is released with M13. **Now**
 14. **M13**, the Progressions page, then release **v0.10.0**.
 15. **M14**, the circle of fifths (M14.1 may start during M13), then release **v0.11.0**.
 16. Next scope: not planned yet. New items get a row and an issue before work starts.
@@ -225,7 +225,7 @@ panel beside the grid, and finger numbers from the core (ADR-68, layout B of the
 | M11.3 Chord diagrams follow the fretboard look | [#140][140] | M11.1 | Done (#169) |
 | M11.4 A neck with the chosen shape marked | [#141][141] | M11.2 | Done (#168) |
 | M11.5 The chosen shape in a panel beside the grid | [#142][142] | M11.3, M11.4 | Done (#170) |
-| M11.6 Finger numbers on chord shapes | [#143][143] | M11.1, M11.3, M11.4, M11.5 | Open |
+| M11.6 Finger numbers on chord shapes | [#143][143] | M11.1, M11.3, M11.4, M11.5 | Done (#171) |
 
 Suggested waves: (1) M11.1, M11.2 → (2) M11.3, M11.4 → (3) M11.5 → (4) M11.6. M11.3 owns the diagram
 and the sheet's voicing items, M11.4 the page's card and neck; M11.5 and M11.6 change what both

@@ -338,6 +338,45 @@ export function growShape(shape: DiagramShape, by: number): DiagramShape {
   };
 }
 
+/**
+ * A finger's badge on a diagram (ADR-74): the radius of its disc and the width of its outline,
+ * so that it is `FINGER_SIZE` from its centre to its outer edge.
+ */
+export const FINGER_RADIUS = 3.9;
+export const FINGER_OUTLINE = 0.7;
+export const FINGER_SIZE = FINGER_RADIUS + FINGER_OUTLINE / 2;
+/** Board kept free between a badge and the wood edge of a note on the next fret. */
+const FINGER_GAP = 0.75;
+
+/** Whether `look` shows the fingers that play a shape: the *Fingers* mark (ADR-67, ADR-74). */
+export function showsFingers(look: NeckLook | undefined): boolean {
+  return look?.position === 'fingers';
+}
+
+/**
+ * The centre of the finger badge of the fretted note at (`cx`, `cy`): at its upper corner away
+ * from the starting edge (the nut, mirrored when left-handed), its top on the middle between its
+ * string and the one above, over the fret wire beside it but clear of a note on the next fret and
+ * its edge. So it covers neither a neighbouring note nor the note's own label; it does cover a
+ * little of the note's rim, as on the neck (ADR-67).
+ */
+export function fingerBadge(cx: number, cy: number, leftHanded: boolean): { x: number; y: number } {
+  const offset = FRET_WIDTH - (DOT_RADIUS + NOTE_EDGE) - FINGER_SIZE - FINGER_GAP;
+  return { x: cx + (leftHanded ? -offset : offset), y: cy - STRING_GAP / 2 + FINGER_SIZE };
+}
+
+/**
+ * The fingering of a shape as it is said, lowest string first: `x 3 2 0 1 0` (`x` muted, `0`
+ * open). `null` when a played note has no finger: a shape too wide for the hand has no fingering
+ * (ADR-69), and nothing is guessed.
+ */
+export function fingerText(voicing: ChordVoicing): string | null {
+  const parts = voicing.strings.map((s) =>
+    s === null ? 'x' : s.finger === null ? null : String(s.finger),
+  );
+  return parts.every((part) => part !== null) ? parts.join(' ') : null;
+}
+
 /** A voicing's index in `strings` for a fretboard string number (1 = the highest). */
 export function stringIndex(string: number, strings: number): number {
   return strings - string;
