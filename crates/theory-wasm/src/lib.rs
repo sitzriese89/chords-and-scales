@@ -29,8 +29,9 @@ pub use harmonize::{Stacking, harmonize_scale};
 pub use lookup::{find_scales_js, lookup_chords_js};
 pub use meta::version;
 pub use notes::{
-    Accidentals, format_interval, format_note, format_note_name, interval_label,
-    interval_semitones, note_from_parts, note_parts, parse_note, pitch_class_of, spell_pitch_class,
+    Accidentals, KeyMode, format_interval, format_note, format_note_name, interval_label,
+    interval_semitones, key_info, list_keys, note_from_parts, note_parts, parallel_key, parse_note,
+    pitch_class_of, relative_key, spell_chord_in_key, spell_in_key, spell_pitch_class,
 };
 pub use positions::{fret_window_positions, three_nps_patterns};
 pub use scales::{
