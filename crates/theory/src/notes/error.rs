@@ -1,7 +1,7 @@
 use std::fmt;
 
-/// Why a note name, note or interval label could not be parsed. Each variant carries the
-/// input as given.
+/// Why a note name, note, interval label, degree or key could not be parsed. Each variant
+/// carries the input as given.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ParseError {
@@ -13,6 +13,13 @@ pub enum ParseError {
     NoteOutOfRange(String),
     /// Not an interval label such as `1`, `b3`, `#4` or `13`.
     Interval(String),
+    /// Not a degree of a key such as `1`, `b6` or `#4`.
+    Degree(String),
+    /// Not a key such as `C major`, `F# minor` or `D Dorian`.
+    Key(String),
+    /// A well-formed key whose scale would need more than a double sharp or flat
+    /// (`B## major`).
+    KeyAccidentals(String),
 }
 
 impl fmt::Display for ParseError {
@@ -32,6 +39,18 @@ impl fmt::Display for ParseError {
             Self::Interval(input) => write!(
                 f,
                 "{input:?} is not an interval (expected a degree with optional sharps or flats, e.g. 1, b3, #4, 13)"
+            ),
+            Self::Degree(input) => write!(
+                f,
+                "{input:?} is not a degree (expected 1 to 7 with optional sharps or flats, e.g. 2, b6, #4)"
+            ),
+            Self::Key(input) => write!(
+                f,
+                "{input:?} is not a key (expected a note name and a mode, e.g. C major, F# minor, D Dorian)"
+            ),
+            Self::KeyAccidentals(input) => write!(
+                f,
+                "{input:?} is not a usable key: its scale would need more than a double sharp or flat"
             ),
         }
     }

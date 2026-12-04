@@ -33,8 +33,8 @@ pub use harmonize::{
 };
 pub use lookup::{ChordMatch, NoteSet, ScaleMatch, ScaleSearch, find_scales, lookup_chords};
 pub use notes::{
-    Accidental, Accidentals, Glyphs, Interval, Letter, Note, NoteName, ParseError, PitchClass,
-    Spelling,
+    Accidental, Accidentals, ChordPlace, Degree, Glyphs, Interval, Key, KeySignature, Letter, Mode,
+    Note, NoteName, ParseError, PitchClass, Spelled, Spelling,
 };
 pub use position_fingers::{FretCell, three_nps_fingers, window_fingers};
 pub use scale_positions::{ThreeNpsPattern, fret_window, three_notes_per_string};

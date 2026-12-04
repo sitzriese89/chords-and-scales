@@ -20,6 +20,26 @@ export {
   spellPitchClass,
 } from './wasm/theory_wasm.js';
 
+// Keys and spelling by key, for the Progressions and Circle pages only (ADR-72, ADR-75): a key
+// is passed by name (`Eb major`, `D Dorian`); its degrees take consecutive letters, other notes
+// and chords are named from their place in the key. The sharp/flat preference is only the
+// fallback past a double sharp or flat, which `SpelledNote.fallback` flags.
+export type {
+  ChordPlace,
+  KeyInfo,
+  KeyMode,
+  KeySignature,
+  SpelledNote,
+} from './wasm/theory_wasm.js';
+export {
+  keyInfo,
+  listKeys,
+  parallelKey,
+  relativeKey,
+  spellChordInKey,
+  spellInKey,
+} from './wasm/theory_wasm.js';
+
 // User catalog files (crates/theory-wasm/src/user_files.rs, ADR-23). Scales, chords and tunings
 // load the same way: `setUserScales(toml)` / `setUserChords(toml)` / `setUserTunings(toml)`
 // replace the user items in the

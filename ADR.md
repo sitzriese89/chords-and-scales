@@ -82,9 +82,10 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 69 | [Fingers for chord voicings: hand order, one finger per fret from the lowest fretted fret, a barre is 1](#adr-69-fingers-for-chord-voicings-hand-order-one-finger-per-fret-from-the-lowest-fretted-fret-a-barre-is-1) | Accepted |
 | 70 | [Chord diagrams in the look: the board past the outer strings, wood around every note, open strings as rings beside the nut](#adr-70-chord-diagrams-in-the-look-the-board-past-the-outer-strings-wood-around-every-note-open-strings-as-rings-beside-the-nut) | Accepted |
 | 71 | [Progressions and the circle of fifths: two new pages, the timeline layout](#adr-71-progressions-and-the-circle-of-fifths-two-new-pages-the-timeline-layout) | Accepted |
-| 72 | [Spelling by key on the Progressions and Circle pages](#adr-72-spelling-by-key-on-the-progressions-and-circle-pages) | Accepted |
+| 72 | [Spelling by key on the Progressions and Circle pages](#adr-72-spelling-by-key-on-the-progressions-and-circle-pages) | Accepted; the core's module detailed by ADR-75 |
 | 73 | [The chosen shape's panel: at the grid's right, first in Tab order, sticky under the measured toolbar, said once](#adr-73-the-chosen-shapes-panel-at-the-grids-right-first-in-tab-order-sticky-under-the-measured-toolbar-said-once) | Accepted |
 | 74 | [Finger numbers on chord shapes: the neck's lanes on the Chords neck, a smaller badge over the wire on diagrams, no badge for open strings there](#adr-74-finger-numbers-on-chord-shapes-the-necks-lanes-on-the-chords-neck-a-smaller-badge-over-the-wire-on-diagrams-no-badge-for-open-strings-there) | Accepted |
+| 75 | [Spelling by key in the core: a `Key` value, letters counted by interval labels, chromatic notes by one table, chord roots by their place, a flagged fallback per note](#adr-75-spelling-by-key-in-the-core-a-key-value-letters-counted-by-interval-labels-chromatic-notes-by-one-table-chord-roots-by-their-place-a-flagged-fallback-per-note) | Accepted |
 
 ---
 
@@ -3148,3 +3149,68 @@ the sheet, where diagrams are drawn at their natural size.
 - Three-glyph labels (`♭13`, `♯11`) may touch a badge; they already fill their dot.
 - The card's button doesn't say the fingers; a screen reader hears them from the panel once the
   shape is chosen.
+
+## ADR-75: Spelling by key in the core: a `Key` value, letters counted by interval labels, chromatic notes by one table, chord roots by their place, a flagged fallback per note
+
+**Context.** ADR-72 decided that the Progressions and Circle pages spell by key, and that the
+core does it. M12.1 builds that module; the progression model (M12.2), the key relationships for
+the circle (M12.7) and everything after them name notes through it, so its interface has to
+carry them. ADR-72 left open how a note outside the key is spelled when nothing else says, what
+a numeral's accidental is relative to, and how much falls back when a name runs out of
+accidentals.
+
+**Decision.**
+- **A key is a value:** `Key { tonic: NoteName, mode: Mode }` in `theory::notes`, next to the
+  ADR-6 `Spelling`, which it does not replace. `Mode` is the seven diatonic modes plus harmonic
+  and melodic minor (ids `major` … `minor` … `harmonic-minor`, `melodic-minor`; each names its
+  scale in the catalog). A key is written and read as `E♭ major`, `D Dorian`, `A harmonic
+  minor` (case-insensitive; `ionian`, `aeolian`, `natural minor` read too), so files and the WASM
+  boundary pass it as text, as they pass note names.
+- **Only spellable keys exist:** `Key::new` refuses a key whose seven degrees or signature need
+  more than a double sharp or flat (`B𝄪 major`). So a key's own notes never fall back, and
+  `scale()` is infallible.
+- **Letters are counted, not looked up.** `NoteName::up`/`down` move by an interval label: the
+  label's degree counts letters, its semitones fix the accidental (`E♭` up `♯2` is `F♯`). Degrees,
+  chord tones (from the catalog's labels, `1 b3 5 b7`), secondary roots and tritone substitutes
+  are all that one step, so the letter rules of ADR-72 hold by construction. Signatures and
+  keys lists come from the line of fifths (`NoteName::fifths`).
+- **The signature** is a count on the line of fifths (-14 … 14), written as up to seven letters
+  with their final accidental (eight sharps: F𝄪 C♯ … B♯). Harmonic and melodic minor have the
+  natural minor's signature.
+- **A note outside the key** is named by its interval above the tonic with the labels ♭2 ♭3 3 ♯4
+  ♭6 6 ♭7 7: the parallel minor's lowered degrees, the parallel major's raised ones and the ♯4
+  of V/V. A degree of the mode wins over the table (Locrian keeps ♭5, Lydian ♯4). In C major:
+  D♭ E♭ F♯ A♭ B♭; in A minor: B♭ C♯ D♯ F♯ G♯.
+- **A degree's accidental alters the key's own degree,** as Harmonize numbers the degrees of a
+  seven-note scale (ADR-30): in C major `♭6` is A♭, in A minor `6` is F and `♯6` F♯. A
+  borrowed chord is a lowered or raised degree, which spells it as the parallel mode does.
+- **Chord roots by place:** `ChordPlace::Degree` (diatonic or borrowed), `Secondary { degree,
+  target }` (`degree` of the major scale on the target's root: V/ii is `5` of `2`, vii°7/V is `7`
+  of `5`), `TritoneSubstitute { target }` (a minor second above the target, so D♭7, never C♯7,
+  for G7 in C). `Key::chord(place, intervals, fallback)` spells the root by place and every tone
+  from the root's letter. M12.2's numerals map onto these places; the progression model keeps
+  the numeral, not the names.
+- **Fallback per note, flagged:** a name that would need a third sharp or flat is the global
+  preference's (ADR-6), returned as `Spelled { name, fallback: true }`; every tone of a chord
+  whose root fell back is flagged too. The preference is passed to each spelling call, not kept
+  in the key: it is a setting, the key is music.
+- **Enharmonic partner:** the same key under the name twelve fifths away, offered only if that
+  name has at most seven sharps or flats (C♯ ↔ D♭, F♯ ↔ G♭, B ↔ C♭; G♯ major → A♭ major; E major
+  has none). `Key::list(mode)` gives the 15 keys from seven flats to seven sharps; `relative(mode)`
+  keeps the signature, `parallel(mode)` the tonic.
+- **WASM:** `listKeys`, `keyInfo` (name, tonic, mode, scale id, signature, scale, partner),
+  `relativeKey`, `parallelKey`, `spellInKey` and `spellChordInKey` (a `ChordPlace` object with
+  degrees as text, interval labels, the fallback preference), in `notes.rs`.
+- Rejected: falling back for the whole key or chord at once (one odd note would respell notes
+  that are fine); keeping the preference inside `Key` (a saved progression's key would carry a
+  setting); spelling chromatic notes all sharp in sharp keys and all flat in flat keys (C has
+  neither, and B♮ in F major and A♮ in E♭ major are ♯4s, the leading tone of V); numerals whose
+  accidental is relative to the major scale (Harmonize already writes `VI` for F in A minor).
+
+**Consequences.**
+- The keys of the circle and their chords are spelled with no special cases: C♭ and G♭ keys get
+  F♭ and C♭, F♯ major gets E♯, V/vi in D♭ is F.
+- Lone chromatic notes are spelled the same way in every context; a progression that means C♯ in
+  C (the third of A7) gets it through the chord's place, not through `spell`.
+- Modes of harmonic and melodic minor other than the scales themselves are not keys yet; adding
+  one is a `Mode` variant with its semitones and signature offset.

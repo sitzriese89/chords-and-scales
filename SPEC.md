@@ -173,7 +173,26 @@ Files are hand-editable and shareable; the UI offers import/export of them.
 - **Exception:** the **root** keeps the spelling the user typed or picked
   (e.g. `D♭` stays `D♭` while the toggle is on sharps); all other notes follow
   the toggle.
-- Theory-correct per-key spelling is intentionally **not** implemented.
+- On Scales and Chords, theory-correct per-key spelling is intentionally **not** implemented.
+- **Spelling by key** (ADR-72, ADR-75) is used on the Progressions and Circle pages instead of
+  the toggle:
+  - A **key** is a tonic and a mode: the seven diatonic modes (major, Dorian, Phrygian, Lydian,
+    Mixolydian, minor, Locrian), harmonic minor and melodic minor. It is written `E♭ major`,
+    `D Dorian`, `A harmonic minor`. Keys whose notes would need more than a double sharp or
+    flat don't exist.
+  - The key's **degrees** take consecutive letters from the tonic's, with the accidentals of
+    its **key signature**: E♭ major is E♭ F G A♭ B♭ C D, F♯ major has E♯. Harmonic and melodic
+    minor have the natural minor's signature; their raised notes are accidentals.
+  - A **note outside the key** is named by its interval above the tonic: ♭2, ♭3, 3, ♯4, ♭6, 6,
+    ♭7 or 7 (C major: D♭ E♭ F♯ A♭ B♭; A minor: B♭ C♯ D♯ F♯ G♯).
+  - A **chord** is spelled from its place in the key, its other notes from the root's letter by
+    their interval labels: a degree of the key (a raised or lowered degree is borrowed from the
+    parallel mode and spelled as it: ♭VI in C is A♭ C E♭); a secondary chord from its target's
+    letter (V7/ii is A7 in C, C7 in E♭); a tritone substitute on the flat side (D♭7 for G7).
+  - The key picker offers, per mode, the 15 keys with up to seven sharps or flats; C♯/D♭,
+    F♯/G♭ and B/C♭ major (and their relative minors) are **enharmonic partners**.
+  - A name that would need more than a double sharp or flat falls back to the toggle, and the
+    core says so.
 - Note names can be typed in ASCII (`C#`, `Db`) or with Unicode signs (`C♯`, `D♭`), in
   either letter case, double sharps and flats included (`F##`, `Fx`, `E𝄫`). The app shows
   ♯ and ♭.
@@ -938,7 +957,8 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
 - Microtonal / non-12-TET tunings
 - Fanned/multiscale fret visualization
 - CAGED system
-- Theory-correct per-key enharmonic spelling
+- Theory-correct per-key enharmonic spelling on Scales and Chords (Progressions and Circle spell
+  by key, §4.1)
 - Localization / non-English note naming
 - Separate OS windows (pop-out)
 - General multi-layer scale/chord comparison
@@ -951,6 +971,6 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
 
 - **Rule-derived subjective tags** ("jazzy", "evil", …) are only as good as the
   tuned weights; expect iteration on the default rules file.
-- **Global sharp/flat toggle** produces non-standard spellings in some keys
+- **Global sharp/flat toggle** produces non-standard spellings in some keys on Scales and Chords
   (e.g. F♯ inside a D♭ major scale). Accepted for simplicity; the root keeps the
   user's chosen spelling.
