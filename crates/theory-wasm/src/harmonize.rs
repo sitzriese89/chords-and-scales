@@ -85,7 +85,7 @@ struct Tone {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Numeral {
+pub(crate) struct Numeral {
     accidental: i8,
     number: u8,
     lowercase: bool,

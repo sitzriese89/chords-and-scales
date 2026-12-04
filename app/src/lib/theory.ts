@@ -40,6 +40,29 @@ export {
   spellInKey,
 } from './wasm/theory_wasm.js';
 
+// Key relationships for the circle of fifths (crates/theory-wasm/src/keys.rs, ADR-77): the
+// circle's keys, related keys, a mode's parent key, and a key's chords, pivot chords,
+// secondary dominants and borrowed chords, spelled by key, with numerals and chord ids from the
+// current chord catalog.
+export type {
+  KeyChord,
+  KeyChordTone,
+  KeyRelation,
+  PivotChord,
+  RelatedKey,
+} from './wasm/theory_wasm.js';
+export {
+  borrowedChords,
+  borrowedFrom,
+  circleOfFifths,
+  circlePlace,
+  keyChords,
+  parentKey,
+  pivotChords,
+  relatedKeys,
+  secondaryDominants,
+} from './wasm/theory_wasm.js';
+
 // User catalog files (crates/theory-wasm/src/user_files.rs, ADR-23). Scales, chords and tunings
 // load the same way: `setUserScales(toml)` / `setUserChords(toml)` / `setUserTunings(toml)`
 // replace the user items in the

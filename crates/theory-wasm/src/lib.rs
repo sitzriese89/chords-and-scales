@@ -6,6 +6,7 @@
 mod chords;
 mod fretboard;
 mod harmonize;
+mod keys;
 mod lookup;
 mod meta;
 mod notes;
@@ -27,6 +28,10 @@ pub use fretboard::{
     write_tunings_toml,
 };
 pub use harmonize::{Stacking, harmonize_scale};
+pub use keys::{
+    borrowed_chords, borrowed_from, circle_of_fifths, circle_place, key_chords, parent_key,
+    pivot_chords, related_keys, secondary_dominants,
+};
 pub use lookup::{find_scales_js, lookup_chords_js};
 pub use meta::version;
 pub use notes::{
