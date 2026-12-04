@@ -243,7 +243,7 @@ The music behind progressions and the circle, in the core: spelling by key, the 
 | M12.4 Harmonic analysis of a progression | [#150][150] | M12.2 | Open |
 | M12.5 Voice leading across a progression | [#151][151] | M12.2 | Open |
 | M12.6 Substitutions, next chords and chord-scales | [#152][152] | M12.4 | Open |
-| M12.7 Key relationships for the circle of fifths | [#153][153] | M12.1 | Open |
+| M12.7 Key relationships for the circle of fifths | [#153][153] | M12.1 | Done (#173) |
 | M12.8 Capo helper in the core | [#154][154] | M12.5 | Open |
 
 Suggested waves: (1) M12.1 → (2) M12.2, M12.7 → (3) M12.3, M12.4, M12.5 → (4) M12.6, M12.8. M12.3–M12.6 and M12.8 all add to `crates/theory/src/progressions`, in files of their own; the WASM module `progressions.rs` is shared, so merge in order and rebase.
