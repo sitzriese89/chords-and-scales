@@ -37,7 +37,8 @@ app/             # Svelte + TypeScript + Vite frontend
 ### 2.2 Core boundary (Q2, Q24)
 
 - All music theory (notes, intervals, scales, chords, harmonization, voicings,
-  tag scoring, reverse lookup, symbol parsing) lives in `crates/theory`.
+  tag scoring, reverse lookup, symbol parsing, progressions, Roman numerals and Nashville
+  numbers) lives in `crates/theory`.
 - The core is compiled to **WASM** and called **directly from the frontend**,
   also inside Tauri. Calls are synchronous; no IPC round-trips for theory.
 - **Tauri commands are used only for filesystem work**: persistence, import/
@@ -105,6 +106,35 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   load, the old file is first kept as `tunings-backup.toml`, `scales-backup.toml` or
   `chords-backup.toml` (ADR-24, ADR-26, ADR-36).
 - User themes are `theme-<id>.css` files, read at start (§5.11, ADR-40).
+- The user's progressions are `progressions.toml` (§4.5, ADR-71, ADR-76), read and written by
+  the core:
+
+  ```toml
+  version = 1
+
+  [[progression]]
+  id = "turnaround"        # lowercase kebab-case, unique
+  name = "Turnaround"
+  key = "C major"          # a key as §4.1 writes it; default C major
+  time = "4/4"             # default 4/4
+
+  [[progression.chord]]
+  root = "5/2"             # a degree ("1", "b6"), "5/2" (the 5 of 2: V/ii), "sub" or "sub/2"
+                           # (tritone substitute), or a note name ("Eb")
+  chord = "dom7"           # a chord id of the catalog, built-in or the user's
+  beats = 4                # 1–256; default one bar
+  bass = "3"               # optional: a degree, or a note name
+  shape = "x,3,2,0,1,0"    # optional: a locked shape, lowest string first
+  ```
+
+  Degrees count the key's own scale (§4.5). Values are written in ASCII and read in ASCII or
+  Unicode. A missing value is its default; a bad one falls back to it with a warning (a bad
+  bass or shape is left out); a progression without a usable id, or a duplicate one, and a
+  chord without a usable root or chord id are dropped with a warning and the rest load. A file
+  that is not TOML, or has no `version` or one the app doesn't know, can't be used at all.
+  Whether a chord id is in the catalog is checked where the chord is named. The app refuses to
+  write what wouldn't read back as it is (a bad or duplicate id, a blank name, a bad beat
+  count or shape).
 - The export sheet is `sheet.toml` (§5.10, ADR-43): `version = 1`, `title`, `theme_id`,
   `theme` (`light` | `dark`) and one `[[item]]` per item (`kind` = `scale` | `tab` | `chord` |
   `voicing`, with `display`, `instrument`, `scale`, `tab`, `chord` and `voicings` tables as the
@@ -288,6 +318,46 @@ intervals = ["1", "b3", "b5", "b7"]
   - The formatter writes the root as given (ADR-6), then the chord's suffix for the style with
     `♭`/`♯` for a `b`/`#` before a number, then `/bass` for a slash chord. Both styles read
     back as the same chord.
+
+### 4.5 Progressions, Roman numerals and Nashville numbers
+
+The model behind the Progressions page (ADR-71, ADR-76); the page itself is not built yet.
+
+- A **progression** has an id, a name, a key (§4.1), a time signature (`4/4`, `3/4`, `6/8`) and
+  chords in order. Each chord lasts a number of beats and may run over a bar line; the bars
+  follow from the beats (a last bar that isn't full counts). A chord has a catalog chord (built-in
+  or the user's), a root, an optional slash bass and an optional locked shape (frets, lowest
+  string first) that voice leading keeps.
+- A **root** is a place in the key, so it moves with the key, or a note name, which doesn't: a
+  degree (`2` for ii, `♭6` for ♭VI), a secondary chord (the 5 of 2 for V/ii) or a tritone
+  substitute (subV7, subV7/ii). A **bass** is a degree or a note name. Notes are spelled by key
+  (§4.1): V7/ii is A7 in C and C7 in E♭.
+- **Degrees count the key's own scale**, as Harmonize does (§5.5): in A minor `VI` is F, `VII`
+  is G and the leading-tone chord is `♯vii°7`; in A harmonic minor it is `vii°7`. A note root is
+  placed by its letter (in C major A♭ is ♭VI, G♯ is ♯V).
+- **Roman numerals** are written as Harmonize writes them: the accidental, `I` … `VII` in upper
+  case for a major (or no) third and lower case for a minor one, `°` diminished, `ø`
+  half-diminished, `+` augmented, then the rest of the chord's symbol as a figure: `Imaj7`,
+  `ii7`, `viiø7`, `vii°7`, `♭VII`, `♯iv°`, `iv6` (a minor sixth chord, not an inversion),
+  `Vsus4`, `V7♭9`. A secondary chord adds `/` and its target, in the case of the key's triad
+  there (`V7/vi` in major, `V7/VI` in minor; `V/♭VI`); a tritone substitute is `subV7`,
+  `subV7/ii`. The bass is not part of a numeral.
+- Numerals are read in ASCII or Unicode (`bVII`, `viio7`), with the figure looked up as chord
+  symbols are (§4.4), so user chords have numerals too (`IVq`). An error names the part that
+  can't be read and where it starts (`"7b99" is not a chord quality`, `"viii" is not a numeral
+  to resolve to`).
+- **Nashville numbers** write the root's degree: `1 6m 2m 5⁷`, `♭7`, `4maj7`, `2m⁷`, `7ø⁷`,
+  `5⁷sus4`, with `m` for minor, the marks and figures of numerals and the figure's leading
+  digits raised (plain in ASCII: `57`). `/` and a degree is the bass (`1/3`). There are no
+  secondary chords: V7/vi in C major is `3⁷`, subV7 is `♭2⁷`.
+- **Transpose** by semitones moves the key to the name with fewer sharps or flats on the new
+  tonic (D♭ major, not C♯; between F♯ and G♭ the old key's side, flats from C), or to a tonic
+  the user names. Places stay, so numerals don't change; note roots and basses move and keep
+  their letter distance from the tonic. Locked shapes are dropped.
+- **Parallel key** (C major → C minor) keeps degrees: a chord that is the key's own triad or
+  seventh chord on its degree becomes the new key's (`vi` → `VI`, `V7` → `v7`, `Imaj7` → `i7`);
+  other chords on a natural degree stay (`II7` stays D7); a raised or lowered degree keeps its
+  pitch (`♭VI` in C major is `VI` in C minor). Shapes are dropped where the notes change.
 
 ---
 

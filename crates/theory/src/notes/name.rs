@@ -144,7 +144,7 @@ impl NoteName {
 
     /// The name `steps` letters and `semitones` semitones away (either may be negative), or
     /// `None` if that letter would need more than a double sharp or flat.
-    pub(super) fn shifted(self, steps: i32, semitones: i32) -> Option<Self> {
+    pub(crate) fn shifted(self, steps: i32, semitones: i32) -> Option<Self> {
         let letter = self.letter.step(steps);
         let target = self.semitones_from_c() + semitones;
         // Alterations of at most two semitones are unambiguous within the octave.

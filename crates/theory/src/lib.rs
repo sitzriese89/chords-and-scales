@@ -10,7 +10,9 @@ pub mod fretboard;
 pub mod harmonize;
 pub mod lookup;
 pub mod notes;
+pub mod numerals;
 pub mod position_fingers;
+pub mod progressions;
 pub mod scale_positions;
 pub mod scales;
 pub mod tags;
@@ -36,7 +38,13 @@ pub use notes::{
     Accidental, Accidentals, ChordPlace, Degree, Glyphs, Interval, Key, KeySignature, Letter, Mode,
     Note, NoteName, ParseError, PitchClass, Spelled, Spelling,
 };
+pub use numerals::{NashvilleNumber, Numeral, NumeralError, NumeralErrorKind};
 pub use position_fingers::{FretCell, three_nps_fingers, window_fingers};
+pub use progressions::{
+    ChordBass, ChordRoot, ParsedProgressions, Progression, ProgressionChord, ProgressionFileError,
+    ProgressionWarning, ProgressionWriteError, TimeSignature, parse_progressions,
+    write_progressions,
+};
 pub use scale_positions::{ThreeNpsPattern, fret_window, three_notes_per_string};
 pub use scales::{
     CUSTOM_FAMILY, ParsedScales, Scale, ScaleCatalog, ScaleError, ScaleFamily, ScaleNote, Source,

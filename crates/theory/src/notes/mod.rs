@@ -27,6 +27,7 @@ mod name;
 mod pitch;
 mod spelling;
 
+pub(crate) use accidental::split_accidental;
 pub use accidental::{Accidental, Glyphs};
 pub use error::ParseError;
 pub use interval::Interval;

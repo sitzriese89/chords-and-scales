@@ -62,7 +62,7 @@ impl Accidental {
 /// Accepts `b`/`♭`, `#`/`♯`, `𝄫`, `𝄪` and `x` (double sharp), in any combination that adds up
 /// to at most a double sharp or flat in one direction. No signs is a natural. Returns `None`
 /// for mixed directions (`#b`) or more than two (`bbb`).
-pub(super) fn split_accidental(input: &str) -> Option<(Accidental, &str)> {
+pub(crate) fn split_accidental(input: &str) -> Option<(Accidental, &str)> {
     let mut total: i8 = 0;
     let mut sharps = false;
     let mut flats = false;
