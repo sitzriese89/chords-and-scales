@@ -237,7 +237,7 @@ The music behind progressions and the circle, in the core: spelling by key, the 
 
 | Item | Issue | Depends on | Status |
 |---|---|---|---|
-| M12.1 Spelling by key in the core | [#147][147] |  | Open |
+| M12.1 Spelling by key in the core | [#147][147] |  | Done (#172) |
 | M12.2 Progression model, Roman numerals, Nashville numbers, transpose | [#148][148] | M12.1 | Open |
 | M12.3 Built-in progressions in TOML | [#149][149] | M12.2 | Open |
 | M12.4 Harmonic analysis of a progression | [#150][150] | M12.2 | Open |
