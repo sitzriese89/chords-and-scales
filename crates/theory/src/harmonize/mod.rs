@@ -14,9 +14,7 @@
 //! and finds the thirds that are there in the others. The stack must stay inside the octave,
 //! so no tone lands on or past the root's octave.
 
-mod roman;
-
-pub use roman::{NumeralMark, NumeralSeventh, RomanNumeral};
+pub use crate::numerals::{NumeralMark, NumeralSeventh, RomanNumeral};
 
 use crate::chords::{ChordCatalog, ChordNote};
 use crate::notes::{Accidental, Accidentals, Interval, NoteName};
@@ -90,7 +88,7 @@ pub fn harmonize(
                     .iter()
                     .map(|&i| (semitones[i] + 12 - semitones[index]) % 12)
                     .collect();
-                let numeral = roman::numeral(
+                let numeral = crate::numerals::stacked_numeral(
                     accidental,
                     number,
                     offsets[1],
@@ -156,7 +154,7 @@ fn chord_interval(offset: u8) -> Interval {
 }
 
 /// The id of the catalog chord whose intervals are `offsets` semitones (root first).
-fn name_chord(chords: &ChordCatalog, offsets: &[u8]) -> Option<String> {
+pub(crate) fn name_chord(chords: &ChordCatalog, offsets: &[u8]) -> Option<String> {
     chords
         .chords()
         .iter()

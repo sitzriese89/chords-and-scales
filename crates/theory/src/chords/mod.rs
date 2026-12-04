@@ -18,6 +18,7 @@ pub use catalog::{
     ChordCatalog, ChordFamily, MAX_CHORD_SEMITONES, ParsedChords, chord_interval_labels,
     parse_user_chords, write_chords,
 };
+pub(crate) use symbols::push_display_suffix;
 pub use symbols::{
     ChordSymbol, SymbolError, SymbolErrorKind, SymbolStyle, format_symbol, parse_symbol,
 };
