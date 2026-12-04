@@ -121,6 +121,37 @@ export type {
 } from './wasm/theory_wasm.js';
 export { harmonizeScale } from './wasm/theory_wasm.js';
 
+// Progressions (crates/theory-wasm/src/progressions.rs, ADR-71, ADR-76): a progression is a
+// `ProgressionData` in the shape of a `[[progression]]` of `progressions.toml`, its key, roots and
+// basses as text the core reads (`Eb major`, `5/2` for V/ii, `b6`, `Eb`). `parseProgressions` and
+// `writeProgressions` read and write that file (a bad file never throws: `error` is set);
+// `progressionView` gives each chord's numeral, Nashville number and symbol, spelled by key;
+// `transposeProgression`, `transposeProgressionTo` and `parallelProgression` return a changed
+// copy. `parseNumeral` / `parseNashville` read typed text against the current chord catalog and
+// never throw (`ok: false` carries the position of the bad part).
+export type {
+  NashvilleResult,
+  NumeralResult,
+  ProgressionChordData,
+  ProgressionChordView,
+  ProgressionData,
+  ProgressionsReport,
+  ProgressionView,
+  ProgressionWarning,
+} from './wasm/theory_wasm.js';
+export {
+  formatNashville,
+  formatNumeral,
+  parallelProgression,
+  parseNashville,
+  parseNumeral,
+  parseProgressions,
+  progressionView,
+  transposeProgression,
+  transposeProgressionTo,
+  writeProgressions,
+} from './wasm/theory_wasm.js';
+
 // Reverse lookup and the scale finder (crates/theory-wasm/src/lookup.rs, ADR-31): clicked
 // pitch classes (0 … 11) plus an optional bass note give ranked chords (slash chords and
 // omitted 5ths included) and the scales/modes that contain them. They search the current

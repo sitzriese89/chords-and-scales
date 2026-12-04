@@ -96,6 +96,14 @@ impl ChordCatalog {
     pub fn parse_symbol(&self, text: &str) -> Result<ChordSymbol, SymbolError> {
         parse_symbol(self, text)
     }
+
+    /// The chord whose suffix is `suffix` (no root, no bass), read as [`parse_symbol`] reads a
+    /// suffix: look-alike signs normalised, then the same fallbacks. For Roman numerals and
+    /// Nashville numbers, which write a chord's quality without a root.
+    pub(crate) fn find_suffix(&self, suffix: &str) -> Option<&Chord> {
+        let normalized: String = suffix.chars().map(normalize_char).collect();
+        lookup(self, &normalized)
+    }
 }
 
 /// Reads a chord symbol: a root (letter A-G in either case, up to two sharps or flats), a
@@ -205,7 +213,7 @@ pub fn format_symbol(
 }
 
 /// Appends `suffix` with the `b`/`#` that sit before a digit written as `♭`/`♯`.
-fn push_display_suffix(text: &mut String, suffix: &str) {
+pub(crate) fn push_display_suffix(text: &mut String, suffix: &str) {
     let mut chars = suffix.chars().peekable();
     while let Some(c) = chars.next() {
         let before_digit = chars.peek().is_some_and(char::is_ascii_digit);

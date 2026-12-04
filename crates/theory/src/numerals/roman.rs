@@ -1,11 +1,11 @@
-//! Roman numerals for the chords of a scale (SPEC §5.5, ADR-30).
+//! Harmonize's Roman numerals (SPEC §5.5, ADR-30) and the one writer every numeral goes through.
 
 use std::fmt;
 
 use crate::notes::{Accidental, Glyphs};
 
 /// The mark after the numeral that says what the triad is, besides major or minor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NumeralMark {
     /// `°`: a diminished triad, or a fully diminished seventh chord.
     Diminished,
@@ -21,6 +21,16 @@ impl NumeralMark {
             Self::Diminished => "°",
             Self::Augmented => "+",
             Self::HalfDiminished => "ø",
+        }
+    }
+
+    /// The mark a typed character stands for: `°` (or `º`, `˚`, `o`), `ø` (or `Ø`, `∅`), `+`.
+    pub(crate) fn from_char(c: char) -> Option<Self> {
+        match c {
+            '°' | 'º' | '˚' | 'o' => Some(Self::Diminished),
+            'ø' | 'Ø' | '∅' => Some(Self::HalfDiminished),
+            '+' => Some(Self::Augmented),
+            _ => None,
         }
     }
 }
@@ -47,6 +57,8 @@ impl NumeralSeventh {
 /// [`NumeralMark::Augmented`], seventh [`NumeralSeventh::Major`].
 ///
 /// The case says the third (upper case for a major third, lower case for a minor one).
+/// Harmonize's numerals; a numeral for any catalog chord, secondary chords and tritone
+/// substitutes included, is a [`super::Numeral`], written by the same rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RomanNumeral {
     /// Semitones the numeral is raised (+) or lowered (-) for the degree's place: 0 in
@@ -60,27 +72,21 @@ pub struct RomanNumeral {
     pub seventh: Option<NumeralSeventh>,
 }
 
-const NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
+/// The numerals I … VII, upper case.
+pub(crate) const NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
 impl RomanNumeral {
     /// The numeral as text, e.g. `♭III+maj7`, `viiø7`, `ii°`.
     pub fn format(self, glyphs: Glyphs) -> String {
         let mut text = String::new();
-        if let Some(accidental) = Accidental::from_semitones(self.accidental) {
-            text.push_str(accidental.symbol(glyphs));
-        }
-        let numeral = NUMERALS[usize::from(self.number.saturating_sub(1)) % 7];
-        if self.lowercase {
-            text.push_str(&numeral.to_lowercase());
-        } else {
-            text.push_str(numeral);
-        }
-        if let Some(mark) = self.mark {
-            text.push_str(mark.symbol());
-        }
-        if let Some(seventh) = self.seventh {
-            text.push_str(seventh.symbol());
-        }
+        let accidental = Accidental::from_semitones(self.accidental).unwrap_or(Accidental::Natural);
+        push_numeral(&mut text, accidental, self.number, self.lowercase, glyphs);
+        push_quality(
+            &mut text,
+            self.mark,
+            self.seventh.map_or("", NumeralSeventh::symbol),
+            glyphs,
+        );
         text
     }
 }
@@ -92,10 +98,44 @@ impl fmt::Display for RomanNumeral {
     }
 }
 
+/// Writes a degree as a numeral: the accidental, then `I` … `VII` in the case given.
+pub(crate) fn push_numeral(
+    text: &mut String,
+    accidental: Accidental,
+    number: u8,
+    lowercase: bool,
+    glyphs: Glyphs,
+) {
+    text.push_str(accidental.symbol(glyphs));
+    let numeral = NUMERALS[usize::from(number.saturating_sub(1)) % 7];
+    if lowercase {
+        text.push_str(&numeral.to_lowercase());
+    } else {
+        text.push_str(numeral);
+    }
+}
+
+/// Writes what follows a numeral: the mark, then the figure (`7`, `maj7`, `6`, `sus4`, `7b9`),
+/// with `b`/`#` before a digit as `♭`/`♯` in Unicode.
+pub(crate) fn push_quality(
+    text: &mut String,
+    mark: Option<NumeralMark>,
+    figure: &str,
+    glyphs: Glyphs,
+) {
+    if let Some(mark) = mark {
+        text.push_str(mark.symbol());
+    }
+    match glyphs {
+        Glyphs::Ascii => text.push_str(figure),
+        Glyphs::Unicode => crate::chords::push_display_suffix(text, figure),
+    }
+}
+
 /// The numeral of a stack of thirds with `third`, `fifth` and (for sevenths) `seventh` in
 /// semitones above the root. `None` if the stack is not made of thirds, which
-/// [`super::harmonize`] never produces.
-pub(super) fn numeral(
+/// [`crate::harmonize`] never produces.
+pub(crate) fn numeral(
     accidental: i8,
     number: u8,
     third: u8,

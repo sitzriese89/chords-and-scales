@@ -11,6 +11,7 @@ mod lookup;
 mod meta;
 mod notes;
 mod positions;
+mod progressions;
 mod records;
 mod scales;
 mod symbols;
@@ -39,6 +40,11 @@ pub use notes::{
     pitch_class_of, relative_key, spell_chord_in_key, spell_in_key, spell_pitch_class,
 };
 pub use positions::{fret_window_positions, three_nps_patterns};
+pub use progressions::{
+    format_nashville, format_numeral, parallel_progression, parse_nashville, parse_numeral,
+    parse_progressions_js, progression_view, transpose_progression, transpose_progression_to,
+    write_progressions_js,
+};
 pub use scales::{
     get_scale, list_scales, new_scale_id, scale_notes, set_user_scales, write_scales_toml,
 };

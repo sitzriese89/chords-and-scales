@@ -86,6 +86,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 73 | [The chosen shape's panel: at the grid's right, first in Tab order, sticky under the measured toolbar, said once](#adr-73-the-chosen-shapes-panel-at-the-grids-right-first-in-tab-order-sticky-under-the-measured-toolbar-said-once) | Accepted |
 | 74 | [Finger numbers on chord shapes: the neck's lanes on the Chords neck, a smaller badge over the wire on diagrams, no badge for open strings there](#adr-74-finger-numbers-on-chord-shapes-the-necks-lanes-on-the-chords-neck-a-smaller-badge-over-the-wire-on-diagrams-no-badge-for-open-strings-there) | Accepted |
 | 75 | [Spelling by key in the core: a `Key` value, letters counted by interval labels, chromatic notes by one table, chord roots by their place, a flagged fallback per note](#adr-75-spelling-by-key-in-the-core-a-key-value-letters-counted-by-interval-labels-chromatic-notes-by-one-table-chord-roots-by-their-place-a-flagged-fallback-per-note) | Accepted |
+| 76 | [Progressions in the core: places, not names; one numeral writer; the quality from the chord's symbol; minor keys count their own degrees](#adr-76-progressions-in-the-core-places-not-names-one-numeral-writer-the-quality-from-the-chords-symbol-minor-keys-count-their-own-degrees) | Accepted |
 | 77 | [Key relationships in the core: the circle by signature, related keys named within seven accidentals, chords from Harmonize spelled by key, pivots by sound](#adr-77-key-relationships-in-the-core-the-circle-by-signature-related-keys-named-within-seven-accidentals-chords-from-harmonize-spelled-by-key-pivots-by-sound) | Accepted |
 
 ---
@@ -3215,6 +3216,88 @@ accidentals.
   C (the third of A7) gets it through the chord's place, not through `spell`.
 - Modes of harmonic and melodic minor other than the scales themselves are not keys yet; adding
   one is a `Mode` variant with its semitones and signature offset.
+
+## ADR-76: Progressions in the core: places, not names; one numeral writer; the quality from the chord's symbol; minor keys count their own degrees
+
+**Context.** M12.2 (#148) builds the progression model the Progressions page (ADR-71) edits,
+plays and saves, with Roman numerals, Nashville numbers, transposition and the parallel key, and
+the `progressions.toml` format. Harmonize already writes numerals (`RomanNumeral`, ADR-30), but
+only for stacked triads and sevenths on a degree; a progression has any catalog chord on any
+place, secondary chords and tritone substitutes included. M12.1 left open whether minor-key
+numerals count the minor scale's own degrees (ADR-75 assumes so). Later M12 items (built-ins,
+analysis, voice leading, suggestions, capo) build on the model.
+
+**Decision.**
+- **The model stores places and chord ids, never spelled names.** `Progression { id, name, key,
+  time, chords }`; a `ProgressionChord` has a `ChordRoot` (`Place(ChordPlace)` or
+  `Note(NoteName)`), a chord id, a length in beats (1–256, a chord may run over a bar line), an
+  optional `ChordBass` (`Degree` or `Note`) and an optional locked shape (frets, lowest string
+  first). Bars follow from the beats; there is no bar object. Names, numerals, Nashville numbers
+  and symbols are computed from the key when shown (`root_name`, `numeral`, `nashville`,
+  `symbol`), through ADR-75's `Key::chord_root`, so no second spelling exists.
+- **A note root is placed by its letter** (in C major A♭ is ♭6, G♯ ♯5), so a chord typed as a
+  symbol still has a numeral, and the user's spelling decides which one.
+- **Minor keys count their own degrees** (ADR-30, ADR-75): in A minor F is `VI` and G `VII`,
+  G♯ is `♯vii°`; the key `A harmonic minor` makes it `vii°7`. One rule for every mode, the same
+  as Harmonize, and a numeral never depends on a reference scale the key doesn't show. Rejected:
+  counting from the parallel major (`♭VI`, `♭VII` in minor), which Harmonize and ADR-75 already
+  rejected.
+- **One numeral writer** in a shared module, `theory::numerals` (Harmonize's `roman.rs` moved
+  there, re-exported from `harmonize` unchanged): `RomanNumeral::format` and `Numeral::format`
+  both go through `push_numeral` and `push_quality`, and a test checks they agree on every
+  degree of every mode. `Numeral { place, chord_id }` is the general numeral.
+- **The quality is the chord's symbol, decomposed.** Case and mark come from the chord's third
+  and fifth as Harmonize derives them; the figure is the rest of the catalog symbol (`m7b5` →
+  `ø7`, `dim7` → `°7`, `7#5` → `+7`, `mMaj7` → `maj7`, `m6` → `6`, `sus4`, `7b9`). Each candidate
+  is accepted only if it reads back as the same chord; a user chord no rule fits is written upper
+  case with its whole symbol. Reading puts the symbol back together and looks it up as the symbol
+  parser does (ADR-29), so aliases, look-alike signs, reordered alterations and user chords
+  work. So `iv6` is a minor sixth chord, not a first inversion, and the bass is not part of a
+  numeral (guitar charts' reading; figured bass would clash with the slash bass the model has).
+- **Grammar:** `[accidental]numeral[mark][figure][/target]`, `subV[figure][/target]`. A slash
+  is a target only if a numeral follows it, so `I6/9` is a chord. A target is written in the case
+  of the key's triad on it (`V/vi` in major, `V/VI` in minor), a lowered target upper case and a
+  raised one lower case; any case is read. ASCII `o` reads as `°`. Errors carry the part as typed
+  and its position in characters (`NumeralError`), like chord symbols.
+- **Nashville numbers** write the root's own degree (a secondary chord's root by letter: V7/vi
+  in C is `3⁷`, subV7 `♭2⁷`), `m` for a minor chord without a mark, the numeral's marks and
+  figures, and the figure's leading digits raised in Unicode (`5⁷`, `5⁷sus4`; plain `57` in
+  ASCII, which reads back since a degree is one digit). `/` and a degree is the bass, as in
+  Nashville charts. Reading accepts `-` for minor and `^7`.
+- **Transposing by semitones** picks, among the 15 keys of the mode with up to seven sharps or
+  flats, the one on the new tonic with fewer accidentals, and on a tie (F♯/G♭) the old key's side
+  (flats from C). An octave changes nothing. `transposed_to(tonic)` keeps the mode. Places stay;
+  note roots and basses keep their letter distance from the tonic (F♯ in D is G in E♭), falling
+  back to the new key's side past a double accidental. Locked shapes are dropped: they no longer
+  fit.
+- **The parallel key keeps degrees musically:** a chord that is the old key's own triad or
+  seventh chord on a natural degree becomes the new key's on that degree, looked up in the
+  catalog (`vi` → `VI`, `V7` → `v7`; into harmonic minor `V7` stays); other chords keep degree
+  and chord; a raised or lowered degree keeps its pitch, rewritten for the new mode (`♭VI` in C
+  major is `VI` in C minor), since by ADR-75 `♭6` in C minor would be A𝄫. Switching back restores
+  the key's own chords. Shapes are dropped where the notes change.
+- **`progressions.toml`** is versioned (`version = 1`), one `[[progression]]` with
+  `[[progression.chord]]` tables, values as ASCII text (`key = "Eb major"`, `root = "5/2"`,
+  `shape = "x,3,2,0,1,0"`), read and written by the core (SPEC §3.2). Reading never fails for
+  bad values (ADR-23, ADR-43): a missing value is its default, a bad one its default with a
+  warning, a progression without a usable id (or a duplicate) and a chord without a usable root
+  or chord id are dropped with a warning naming progression and chord; only a file that isn't
+  TOML or has no or an unknown version is unusable. Chord ids are checked against the catalog
+  where they are named, not when read, so a broken user chord file doesn't empty progressions.
+  Writing refuses what wouldn't read back as it is.
+- **Module layout:** `progressions/mod.rs` (model), `transpose.rs`, `file.rs`; later items add
+  their own files there and functions to `theory-wasm/src/progressions.rs`. In WASM a
+  progression is a `ProgressionData` object in the file's shape, its values as the same text.
+
+**Consequences.**
+- Harmonize's numerals and a progression's are the same text for the same chord; `RomanNumeral`'s
+  public API is unchanged (`NumeralMark` gained `Hash`).
+- In natural minor the leading-tone chords are `♯vii°7` and `V7` stays `V7` (the quality is the
+  chord's); players who think in harmonic minor pick that key.
+- A user chord whose symbol starts with `o` or `+` may read back as a marked numeral; built-in
+  symbols don't.
+- Numerals and Nashville numbers need the chord catalog to be written and read, so the WASM
+  functions use the current one, user chords included.
 
 ## ADR-77: Key relationships in the core: the circle by signature, related keys named within seven accidentals, chords from Harmonize spelled by key, pivots by sound
 
