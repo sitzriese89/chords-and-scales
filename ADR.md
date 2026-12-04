@@ -86,6 +86,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 73 | [The chosen shape's panel: at the grid's right, first in Tab order, sticky under the measured toolbar, said once](#adr-73-the-chosen-shapes-panel-at-the-grids-right-first-in-tab-order-sticky-under-the-measured-toolbar-said-once) | Accepted |
 | 74 | [Finger numbers on chord shapes: the neck's lanes on the Chords neck, a smaller badge over the wire on diagrams, no badge for open strings there](#adr-74-finger-numbers-on-chord-shapes-the-necks-lanes-on-the-chords-neck-a-smaller-badge-over-the-wire-on-diagrams-no-badge-for-open-strings-there) | Accepted |
 | 75 | [Spelling by key in the core: a `Key` value, letters counted by interval labels, chromatic notes by one table, chord roots by their place, a flagged fallback per note](#adr-75-spelling-by-key-in-the-core-a-key-value-letters-counted-by-interval-labels-chromatic-notes-by-one-table-chord-roots-by-their-place-a-flagged-fallback-per-note) | Accepted |
+| 77 | [Key relationships in the core: the circle by signature, related keys named within seven accidentals, chords from Harmonize spelled by key, pivots by sound](#adr-77-key-relationships-in-the-core-the-circle-by-signature-related-keys-named-within-seven-accidentals-chords-from-harmonize-spelled-by-key-pivots-by-sound) | Accepted |
 
 ---
 
@@ -3214,3 +3215,68 @@ accidentals.
   C (the third of A7) gets it through the chord's place, not through `spell`.
 - Modes of harmonic and melodic minor other than the scales themselves are not keys yet; adding
   one is a `Mode` variant with its semitones and signature offset.
+
+## ADR-77: Key relationships in the core: the circle by signature, related keys named within seven accidentals, chords from Harmonize spelled by key, pivots by sound
+
+**Context.** The Circle page (M14.1, ADR-71) shows a key on the circle of fifths with its
+chords, related keys, pivot chords, secondary dominants and borrowed chords, all spelled by key
+(ADR-72). M12.7 puts that music in the core, on top of `Key` (ADR-75), which already knows
+signatures, scales, relative, parallel and enharmonic keys. Left open: how the circle names its
+twelve places, which keys count as related and what they are called past seven sharps, where a
+key's chords and numerals come from, how pivot chords are matched, and what borrowed chords are
+borrowed from.
+
+**Decision.**
+- **A module of its own,** `theory::keys` (`circle`, `relations`, `chords`), with free functions
+  over `Key`; `Key` itself is unchanged. WASM in `keys.rs`, keys by name as in `notes.rs`.
+- **The circle is twelve places by signature:** place = signature mod 12, clockwise from no
+  sharps or flats. Places 1–5 are the sharp keys, 7–11 the flat keys, and place 6 holds both
+  names, sharps first (F♯/G♭ major, D♯/E♭ minor, E♯/F Locrian), as ADR-72 asked. One function
+  per mode, so the majors, the relative minors and the diminished ring (Locrian, the vii° of
+  each major key) are three calls; `circle_place` finds any key's place, enharmonic partners
+  and relatives sharing one. The circle of fourths is the same list read the other way.
+- **Related keys** are relative, dominant, the dominant's relative, subdominant, the
+  subdominant's relative (together the closely related keys, signatures within one) and
+  parallel, as a list of `{ relation, key }`. Relatives and parallels are the major and minor
+  keys: a mode has two of each; harmonic and melodic minor skip the natural minor on their own
+  tonic (same signature, same tonic). Dominant and subdominant keep the mode.
+- **Related keys are named with at most seven sharps or flats:** a relation past that takes
+  its enharmonic partner, so C♯ major's dominant is A♭ major, not G♯ major, and every related
+  key is on the key picker's list (`Key::list`). The **parent key** of a mode
+  (`relative(Major)`) is not renamed: it shares the mode's letters, which is the point of it.
+- **A key's chords come from Harmonize** (ADR-30) on the mode's built-in scale (`scale_id`),
+  so numerals and chord ids are Harmonize's (`RomanNumeral`, the catalog passed in, user chords
+  winning), then each chord is respelled by `Key::chord` from its place. The built-in scale, not
+  the user's catalog, because a key's chords are fixed by its mode.
+- **A `KeyChord`** is the place (`ChordPlace`), the numeral, a secondary chord's target numeral,
+  the chord id, the tones (interval label and `Spelled` note) and whether every tone is in the
+  key. `V7/ii` is two `RomanNumeral`s joined by a slash, not a new numeral format.
+- **Pivot chords are matched by sound:** the same root pitch class and the same intervals.
+  Each side is that key's own chord, numeral and spelling, so keys far apart on the line of
+  fifths share chords (B and C♭ major share all seven) in their own letters; keys whose
+  signatures are within six spell every pivot alike (tested).
+- **Secondary dominants** are V (triads) or V7 (sevenths) of each degree 2–7 whose triad is
+  major or minor, taken from Harmonize on the target's major scale (so `V`/`V7` and the chord
+  id come from there), spelled as `ChordPlace::Secondary { 5, target }`. Ones that happen to be
+  diatonic (V/IV as a triad, V/III in minor) are kept and flagged.
+- **Borrowed chords** are the parallel key's chords in a given mode that are not diatonic, with
+  the numeral's accidental the difference between the two modes' degree (ADR-75): ♭VI, ♯iii.
+  `borrowed_from` picks the usual source: the parallel minor for a key with a major third, else
+  the parallel major.
+- The sharp/flat preference is passed to the chromatic chords only (secondary, borrowed); a
+  key's own chords never fall back.
+- Rejected: naming related keys literally (G♯ major is not on the picker and would have to be
+  respelled in TypeScript); pivots matched by spelling (would hide B/C♭ and other enharmonic
+  neighbours); building numerals by hand outside Harmonize (a second source of `°`, `ø`, `+`);
+  using the user's scale catalog for keys (a user scale with id `dorian` would change D
+  Dorian's chords).
+
+**Consequences.**
+- The Circle page gets everything from a handful of WASM calls: `circleOfFifths`,
+  `circlePlace`, `relatedKeys`, `parentKey`, `keyChords`, `pivotChords`, `secondaryDominants`,
+  `borrowedFrom` and `borrowedChords`. It places a chord on a ring by building the ring's key
+  name from the chord's root (major, minor or Locrian) and asking `circlePlace`.
+- A related key may be spelled differently from the key it relates to (C♯ major → A♭ major);
+  pivot chords between them carry each key's own spelling.
+- Keys far out on the line of fifths can have secondary dominants that fall back; the 15 listed
+  major and minor keys never do (tested).

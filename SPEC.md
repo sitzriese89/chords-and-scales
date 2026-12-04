@@ -193,6 +193,25 @@ Files are hand-editable and shareable; the UI offers import/export of them.
     F♯/G♭ and B/C♭ major (and their relative minors) are **enharmonic partners**.
   - A name that would need more than a double sharp or flat falls back to the toggle, and the
     core says so.
+- **Key relationships** (ADR-71, ADR-77), for the Circle page, all spelled by key:
+  - The **circle of fifths** has twelve places, clockwise from no sharps or flats: majors C G D
+    A E B F♯/G♭ D♭ A♭ E♭ B♭ F, minors A … D♯/E♭ … D, the diminished (Locrian) ring B … E♯/F
+    … E. A key's place is its signature round the circle, so enharmonic partners share one.
+  - **Related keys:** relative, dominant and its relative, subdominant and its relative (the
+    **closely related** keys, within one sharp or flat), and parallel. Relatives and parallels
+    are major and minor keys. Related keys are named with at most seven sharps or flats
+    (C♯ major's dominant is A♭ major). A mode's **parent key** is the major key with its
+    signature (C Dorian: B♭ major).
+  - **A key's chords:** the triad or seventh chord on each degree, stacked as Harmonize does
+    (§5.5), with its Roman numeral and catalog chord.
+  - **Pivot chords** between two keys: chords diatonic to both, with their numeral in each
+    (C → G major: I = IV, iii = vi, V = I, vi = ii). They are found by sound, so each key spells
+    them in its own letters (B and C♭ major share all seven).
+  - **Secondary dominants:** V or V7 of each degree whose triad is major or minor, spelled from
+    the target's letter (V7/ii in C is A C♯ E G); flagged where one is diatonic (V/IV is I).
+  - **Borrowed chords:** the parallel key's chords that are not in the key, numbered as raised
+    or lowered degrees (from C minor into C major: i ii° ♭III iv v ♭VI ♭VII); by default from
+    the parallel minor for a key with a major third, else from the parallel major.
 - Note names can be typed in ASCII (`C#`, `Db`) or with Unicode signs (`C♯`, `D♭`), in
   either letter case, double sharps and flats included (`F##`, `Fx`, `E𝄫`). The app shows
   ♯ and ♭.

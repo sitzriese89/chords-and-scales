@@ -8,6 +8,7 @@ pub mod chords;
 pub mod formula;
 pub mod fretboard;
 pub mod harmonize;
+pub mod keys;
 pub mod lookup;
 pub mod notes;
 pub mod position_fingers;
@@ -30,6 +31,11 @@ pub use fretboard::{FretboardError, Position, positions};
 pub use harmonize::{
     HarmonizedChord, HarmonizedDegree, NumeralMark, NumeralSeventh, RomanNumeral, Stacking,
     harmonize,
+};
+pub use keys::{
+    CIRCLE_PLACES, KeyChord, KeyTone, RelatedKey, Relation, borrowed_chords, borrowed_from,
+    circle_of_fifths, circle_place, key_chords, parent_key, pivot_chords, related_keys,
+    secondary_dominants,
 };
 pub use lookup::{ChordMatch, NoteSet, ScaleMatch, ScaleSearch, find_scales, lookup_chords};
 pub use notes::{
