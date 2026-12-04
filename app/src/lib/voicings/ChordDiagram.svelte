@@ -15,7 +15,12 @@
   strings and every note has an edge of wood, so its colour meets the wood; with degree colours
   an open string is a ring in its note's colour with its label, square for the root. Without a
   look, or with plain dots on the classic board, it is drawn as before looks. The accessible
-  name doesn't depend on the look.
+  name doesn't depend on the look, but for the fingers.
+
+  With the look's `position` *Fingers* (ADR-67, ADR-74) each fretted note the core gives a
+  finger has a badge with its number at its upper corner away from the nut, and the accessible
+  name adds the fingering, lowest string first (`…, fingers x 3 2 0 1 0`). An open string's 0 is
+  in the name only: its ○ or ring says it already. A shape without a fingering has neither.
 
   Presentational: it draws a `ChordVoicing` from the core as given and knows no theory. Works
   for any number of strings. Colours are the theme's fretboard and degree tokens (ADR-11).
@@ -25,6 +30,8 @@
   import type { ChordVoicing, VoicedString } from '../theory';
   import {
     BARRE_WIDTH,
+    FINGER_OUTLINE,
+    FINGER_RADIUS,
     MARKER_RADIUS,
     NOTE_EDGE,
     OPEN_NOTE_STROKE,
@@ -35,6 +42,8 @@
     diagramSize,
     diagramWindow,
     fretLabel,
+    fingerBadge,
+    fingerText,
     fretX,
     growShape,
     inlayBlock,
@@ -44,6 +53,7 @@
     markerX,
     noteShape,
     openNoteShape,
+    showsFingers,
     stringIndex,
     stringY,
     wireX,
@@ -137,6 +147,24 @@
       ? { ...barreRect(voicing.barre, count, frame, leftHanded), fret: voicing.barre.fret }
       : null,
   );
+  /** With the *Fingers* mark: the shape's fingering, and a badge for every fretted finger. */
+  const fingering = $derived(showsFingers(look) ? fingerText(voicing) : null);
+  const badges = $derived(
+    showsFingers(look)
+      ? dots.flatMap(({ note }) =>
+          note.finger !== null && note.finger > 0
+            ? [
+                {
+                  note,
+                  finger: note.finger,
+                  ...fingerBadge(x(note.fret), y(stringIndex(note.string, count)), leftHanded),
+                },
+              ]
+            : [],
+        )
+      : [],
+  );
+  const name = $derived(fingering === null ? ariaLabel : `${ariaLabel}, fingers ${fingering}`);
   /** The markers' x and half-size. */
   const mx = $derived(markerX(frame, leftHanded));
   const mr = MARKER_RADIUS;
@@ -175,7 +203,7 @@
   class:degrees={byDegree}
   class:tiles
   role="img"
-  aria-label={ariaLabel}
+  aria-label={name}
   width={size.width * scale}
   height={size.height * scale}
   viewBox="0 0 {size.width} {size.height}"
@@ -351,6 +379,20 @@
       >
     </g>
   {/each}
+
+  {#if badges.length > 0}
+    <!-- Last, over the notes' rims and the wires; the name says the fingers. -->
+    <g class="fingers" aria-hidden="true">
+      {#each badges as badge (badge.note.string)}
+        <g class="finger" data-string={badge.note.string} data-fret={badge.note.fret}>
+          <circle cx={badge.x} cy={badge.y} r={FINGER_RADIUS} stroke-width={FINGER_OUTLINE} />
+          <text x={badge.x} y={badge.y} text-anchor="middle" dominant-baseline="central"
+            >{badge.finger}</text
+          >
+        </g>
+      {/each}
+    </g>
+  {/if}
 </svg>
 
 <style>
@@ -488,6 +530,18 @@
   .open-note .ring {
     fill: none;
     stroke: var(--dot-fill);
+  }
+
+  /* A finger's badge, as on the neck (ADR-67): the nut's colour, its number in the wood's. */
+  .finger circle {
+    fill: var(--fretboard-nut, #3b332b);
+    stroke: var(--fretboard-wood, #ecdcbc);
+  }
+
+  .finger text {
+    fill: var(--fretboard-wood, #ecdcbc);
+    font-size: 6.5px;
+    font-weight: 700;
   }
 
   /* On the wood inside the ring: the colour of a tint's label on the neck (ADR-61). */

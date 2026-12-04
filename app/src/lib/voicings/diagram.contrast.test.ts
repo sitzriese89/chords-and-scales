@@ -81,6 +81,18 @@ describe('chord diagram contrast', () => {
         }
       });
 
+      it(`keeps a finger's badge at ${GRAPHIC_MINIMUM}:1 on the board and its number at ${TEXT_MINIMUM}:1 in ${where}`, () => {
+        // The badge is the nut's colour with an outline of wood, its number in the wood's
+        // (ADR-74); it lies on the wood, the shading, a note's rim and a wire.
+        const nut = t('--fretboard-nut');
+        expect(contrastRatio(wood, nut)).toBeGreaterThanOrEqual(TEXT_MINIMUM);
+        const shaded =
+          scheme === 'light' ? over('#ffffff', wood, SHADING) : over('#000000', wood, SHADING);
+        for (const board of [wood, shaded]) {
+          expect(contrastRatio(nut, board), board).toBeGreaterThanOrEqual(GRAPHIC_MINIMUM);
+        }
+      });
+
       it(`keeps × and 3fr, on the page and the chosen card, at ${TEXT_MINIMUM}:1 in ${where}`, () => {
         // The chosen card is the accent at 16% over the raised surface (VoicingBrowser, ADR-59).
         const chosen = over(t('--accent'), t('--surface-raised'), CHOSEN_TINT);
