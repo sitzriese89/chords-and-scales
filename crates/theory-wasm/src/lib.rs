@@ -17,6 +17,7 @@ mod scales;
 mod symbols;
 mod tags;
 mod user_files;
+mod voice_leading;
 mod voicings;
 
 pub use chords::{
@@ -40,6 +41,7 @@ pub use notes::{
     pitch_class_of, relative_key, spell_chord_in_key, spell_in_key, spell_pitch_class,
 };
 pub use positions::{fret_window_positions, three_nps_patterns};
+pub use progressions::progression_catalog;
 pub use progressions::{analyze_progression, keys_that_fit_js};
 pub use progressions::{
     format_nashville, format_numeral, parallel_progression, parse_nashville, parse_numeral,
@@ -51,4 +53,5 @@ pub use scales::{
 };
 pub use symbols::{SymbolStyle, format_chord_symbol, parse_chord_symbol};
 pub use tags::{chord_tags, list_tags, scale_tags, set_user_tag_rules};
+pub use voice_leading::voice_lead;
 pub use voicings::chord_voicings;

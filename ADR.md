@@ -88,6 +88,9 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 75 | [Spelling by key in the core: a `Key` value, letters counted by interval labels, chromatic notes by one table, chord roots by their place, a flagged fallback per note](#adr-75-spelling-by-key-in-the-core-a-key-value-letters-counted-by-interval-labels-chromatic-notes-by-one-table-chord-roots-by-their-place-a-flagged-fallback-per-note) | Accepted |
 | 76 | [Progressions in the core: places, not names; one numeral writer; the quality from the chord's symbol; minor keys count their own degrees](#adr-76-progressions-in-the-core-places-not-names-one-numeral-writer-the-quality-from-the-chords-symbol-minor-keys-count-their-own-degrees) | Accepted |
 | 77 | [Key relationships in the core: the circle by signature, related keys named within seven accidentals, chords from Harmonize spelled by key, pivots by sound](#adr-77-key-relationships-in-the-core-the-circle-by-signature-related-keys-named-within-seven-accidentals-chords-from-harmonize-spelled-by-key-pivots-by-sound) | Accepted |
+| 78 | [Built-in progressions: numerals and beats in TOML, checked whole; the user's file beside them, apart](#adr-78-built-in-progressions-numerals-and-beats-in-toml-checked-whole-the-users-file-beside-them-apart) | Accepted |
+| 79 | [Voice leading in the core: the generator's shapes as candidates, one cost, an exact search](#adr-79-voice-leading-in-the-core-the-generators-shapes-as-candidates-one-cost-an-exact-search) | Accepted |
+| 80 | [Harmonic analysis in the core: functions by degree, chromatic chords by sound in a fixed order, the analysed place, patterns by root and quality](#adr-80-harmonic-analysis-in-the-core-functions-by-degree-chromatic-chords-by-sound-in-a-fixed-order-the-analysed-place-patterns-by-root-and-quality) | Accepted |
 
 ---
 
@@ -3364,7 +3367,95 @@ borrowed from.
 - Keys far out on the line of fifths can have secondary dominants that fall back; the 15 listed
   major and minor keys never do (tested).
 
-## ADR-78: Harmonic analysis in the core: functions by degree, chromatic chords by sound in a fixed order, the analysed place, patterns by root and quality
+## ADR-78: Built-in progressions: numerals and beats in TOML, checked whole; the user's file beside them, apart
+
+**Context.** M12.3 (#149) adds the well-known progressions the Choose progression drawer (ADR-71,
+M13.1) starts from, kept as data (ADR-5). ADR-76 made a progression places and chord ids, and the
+user's `progressions.toml` writes each chord as a table of `root`, `chord` and `beats`. Built-ins
+also need a group and mood tags, and someone adding one should write it as players read it.
+
+**Decision.**
+- **`crates/theory/data/progressions.toml`, one `[[progression]]` each:** `id`, `name`, `group`,
+  `key` (the default key and mode, `A minor`), `time` (default `4/4`), `bars`, `numerals`, `beats`
+  (one length per numeral), an optional `bass` table by chord number (`bass = { 2 = "7" }`,
+  degrees of the key) and `tags`. The numerals are read by ADR-76's parser against the built-in
+  chords and become the same `Progression` as the user's; nothing else is stored.
+- **The numerals are written as the app writes them** (`#iv°7`, `iiø7`, `V7/ii`, the
+  `format(Glyphs::Ascii)` text): a numeral spelt any other way is an error, so the file reads as the
+  app shows it. Degrees count the key's own scale (ADR-76): the Andalusian cadence in A minor is
+  `i VII VI V`, so names of minor-key progressions are words ("Andalusian cadence"), not `♭VII`
+  numerals the page would contradict.
+- **The file is checked whole**, by a test and at first use (a panic, as for the chord catalog):
+  unknown fields, ids not kebab-case or used twice, a blank name or group, a bad key or time, a
+  numeral that doesn't parse, as many beats as numerals, each 1–256, beats that add up to exactly
+  `bars` bars, a bass number or degree that isn't one, tags that aren't tags of the built-in rules
+  or are given twice. Groups appear in file order: Pop, Jazz, Blues, Rock and modal, Classical.
+- **The user's file loads beside them, apart.** `ProgressionCatalog::with_user_file` reads it
+  with `parse_progressions` (ADR-76): skipped items and replaced values are listed, a file that
+  can't be used at all is an error that leaves the built-ins, blank text is no file. A user
+  progression may have a built-in's id; the two lists are never merged, as the drawer lists the
+  user's above the built-ins. The user's file gains no group or tags here.
+- **In WASM, one call:** `progressionCatalog(userToml?)` gives `{ groups, user, warnings, error }`;
+  a built-in is a `ProgressionData` with `group` and `tags`, so `progressionView` and the
+  transpose functions take it as it is.
+- Rejected: built-ins as `[[progression.chord]]` tables like the user's file (19 progressions of
+  up to 15 chords, unreadable as numerals); bars as strings (`"| I | V |"`), which hide lengths the
+  issue asked to check; tags derived by rules (a progression's mood isn't in its intervals alone).
+
+**Consequences.**
+- Adding a progression is a data change with the validation test as its net, as for scales.
+- Tags of built-ins are chosen by hand and use the built-in tag names only; a tag the user adds in
+  `tags.toml` can't be used on them.
+- Built-ins have no locked shapes; saving one as the user's writes it in the user format, which
+  reads back the same (tested).
+
+## ADR-79: Voice leading in the core: the generator's shapes as candidates, one cost, an exact search
+
+**Context.** M12.5 (#151) chooses one shape per chord of a progression for the shapes strip
+(ADR-71): Smoothest, Stay in position, Open shapes and As chosen, with locked shapes kept and
+the others fitted around them, on every tuning of 4 to 9 strings, for 16 bars in under 50 ms
+in WASM. Undecided were where the shapes come from, what "smooth" means as a number, how the
+search works, what each mode adds, and what happens to a lock that no longer fits.
+
+**Decision.**
+- **Candidates come from the voicing generator** (ADR-35) with the user's constraints (ADR-37):
+  `limit` (default 50) is the candidates per chord. Chords with the same root and chord share one
+  call. There is no second generator. A locked shape is measured by `shape_voicing`, which runs
+  the generator's own checks on a given shape, ignoring the constraints (a shape the user
+  locked stays when they change), and is the chord's only candidate.
+- **One documented cost, lower is better.** Per chord: 2 per point its score is below the
+  chord's best candidate. Per change: 2 per fret a note moves on a string both shapes play,
+  −4 per string whose note stays on the same fret, 2 per string that starts or stops sounding,
+  3 per fret the hand moves (its lowest fretted fret). The weights are constants in
+  `progressions::voice_leading` and in SPEC §4.5.
+- **The search is exact:** dynamic programming over the chords (Viterbi), O(chords ×
+  candidates²), not greedy, so a lock late in the progression pulls the shapes before it. Ties go
+  to the better-ranked candidate. The progression is not treated as a loop.
+- **Modes add to a chord's own cost.** Stay in position: 30 per fret a fretted note lies outside
+  one 5-fret window; the window is the user's or, by default, the one with the lowest total
+  (the search is run per window). Open shapes: −8 per open string, 4 per fret the hand sits
+  above the capo. As chosen searches nothing: the locked shape, else the generator's best.
+- **A lock that is not a voicing of its chord on this neck** (another tuning's string count, a
+  changed chord, frets under a new capo) is dropped for this call and the chord is chosen like
+  the others; the result says which chords are locked. The progression is not changed.
+- **A chord with no shape** (unknown id, nothing playable) gets none; the chords around it are
+  searched as separate parts.
+- **Between two shapes** the result gives the pitch classes both sound (notes kept), the strings
+  whose note stays on the same fret, the frets moved and the change's cost.
+- **Speed is tested twice:** natively (32 chords in every mode on 4, 6 and 9 strings, 50 ms in
+  release, 1 s unoptimised) and in WASM by the app's tests (the fastest of three runs under
+  50 ms, up to 9 strings). Measured: about 10–25 ms in WASM, mostly in the generator.
+- Rejected: greedy choice chord by chord (a lock can't pull earlier chords); a fixed shape
+  library (ADR-8); counting common pitch classes in the cost (they are the chords', not the
+  shapes'; held notes on the same fret are what the hand feels).
+
+**Consequences.**
+- `voiceLead(progression, tuning, frets, capo, options)` is the WASM call for the shapes strip
+  (M13.5); the capo helper (M12.8) can compare `cost` across capos.
+- The cost's weights are a first tuning, set by tests of familiar cases (G–D–Em–C in open
+  shapes); changing them changes choices but not the API.
+
+## ADR-80: Harmonic analysis in the core: functions by degree, chromatic chords by sound in a fixed order, the analysed place, patterns by root and quality
 
 **Context.** The Progressions page's bars (ADR-71, M13.2) show each chord's function, why a
 chord is outside the key and brackets for cadences and patterns; a progression typed as

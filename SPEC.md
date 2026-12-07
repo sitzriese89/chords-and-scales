@@ -377,8 +377,41 @@ The model behind the Progressions page (ADR-71, ADR-76); the page itself is not 
   seventh chord on its degree becomes the new key's (`vi` → `VI`, `V7` → `v7`, `Imaj7` → `i7`);
   other chords on a natural degree stay (`II7` stays D7); a raised or lowered degree keeps its
   pitch (`♭VI` in C major is `VI` in C minor). Shapes are dropped where the notes change.
+- **Built-in progressions** (ADR-78) are `crates/theory/data/progressions.toml`, by group, each
+  with a default key and mode, its chords as Roman numerals with their lengths in beats, optional
+  slash basses as degrees, and mood tags (§5.7):
+  - **Pop:** I–V–vi–IV, vi–IV–I–V, Fifties (I–vi–IV–V), I–IV–vi–V.
+  - **Jazz:** ii–V–I, I–vi–ii–V turnaround, minor iiø–V–i, rhythm changes (A section).
+  - **Blues:** 12-bar, quick-change, minor, jazz blues.
+  - **Rock and modal:** I–♭VII–IV, Aeolian vamp (i–♭VII–♭VI–♭VII), Andalusian cadence
+    (i–♭VII–♭VI–V), Aeolian cadence (♭VI–♭VII–I).
+  - **Classical:** Pachelbel's Canon, vi–ii–V–I, lament bass.
 
-**Harmonic analysis** (ADR-78). The core analyses a progression in its key; a chord's notes are
+  A test checks the file: every numeral parses and is written as the app writes it, the beats
+  fill the bars exactly, ids are unique and tags are tags of the built-in rules. Minor-key
+  built-ins count the key's own degrees like everything else (the Andalusian cadence in A minor
+  is `i VII VI V`). The user's `progressions.toml` (§3.2) loads beside them, apart: a broken
+  item is skipped and listed, a file that can't be used leaves the built-ins (ADR-23).
+
+- **Voice leading** (ADR-79) gives one shape per chord on the current instrument, tuning, fret
+  count and capo, with the voicing constraints (§5.6). Each chord's candidates are its best
+  shapes from the voicing generator (50 by default); a **locked** shape is the chord's only
+  candidate, in every mode, and the others are chosen around it by an exact search over all
+  chords (dynamic programming), not chord by chord. A lock that is not a voicing of its chord on
+  this neck is ignored; a chord with no shape splits the search. The modes:
+  - *Smoothest*: the lowest total cost. Each shape costs 2 per point it ranks below the chord's
+    best shape; each change costs 2 per fret a note moves on a string both shapes play, −4 per
+    string whose note stays on the same fret, 2 per string that starts or stops sounding and 3
+    per fret the hand (its lowest fretted note) moves.
+  - *Stay in position*: Smoothest, plus 30 per fret a fretted note lies outside one 5-fret
+    window, the user's or the one with the lowest total.
+  - *Open shapes*: Smoothest, minus 8 per open string (the capo fret), plus 4 per fret the hand
+    sits above the nut (the capo).
+  - *As chosen*: each chord's locked shape, or its best-ranked one.
+  Between two chords the result gives the notes kept (pitch classes both shapes sound), the
+  strings held (same fret), the frets moved and the change's cost. 16 bars take under 50 ms.
+
+**Harmonic analysis** (ADR-80). The core analyses a progression in its key; a chord's notes are
 its chord tones and its slash bass, and a chord the catalog doesn't have counts as its root.
 
 - **Function** by degree: 1, 3, 6 tonic (I iii vi); 2, 4 subdominant (ii IV); 5, 7 dominant

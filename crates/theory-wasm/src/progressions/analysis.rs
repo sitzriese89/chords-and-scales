@@ -1,4 +1,4 @@
-//! Harmonic analysis of a progression (`theory::progressions::analyze`, ADR-78).
+//! Harmonic analysis of a progression (`theory::progressions::analyze`, ADR-80).
 //!
 //! Places cross as the `ChordPlace` objects `spellChordInKey` takes (degrees in ASCII),
 //! numerals and key names as Unicode display text. Chords are looked up in the current chord

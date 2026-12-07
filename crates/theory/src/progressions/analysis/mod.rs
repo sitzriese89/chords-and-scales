@@ -1,4 +1,4 @@
-//! Harmonic analysis of a progression (SPEC §4.5, ADR-71, ADR-78).
+//! Harmonic analysis of a progression (SPEC §4.5, ADR-71, ADR-80).
 //!
 //! For each chord, [`analyze`] gives its **function** in the key (tonic, subdominant, dominant
 //! or none), **why it is outside the key** if it is (a secondary chord, borrowed from a

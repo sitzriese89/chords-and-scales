@@ -12,10 +12,13 @@
 //!
 //! Files here: the model (this file), transposition and the parallel key (`transpose`), the
 //! file format (`file`). Later items add their own: analysis, voice leading, suggestions.
+//! The built-in progressions, and the catalog that lists the user's beside them: `catalog`.
 
 mod analysis;
+mod catalog;
 mod file;
 mod transpose;
+pub mod voice_leading;
 
 #[cfg(test)]
 mod tests;
@@ -30,6 +33,11 @@ pub use analysis::{
 pub use file::{
     PROGRESSIONS_VERSION, ParsedProgressions, ProgressionFileError, ProgressionWarning,
     ProgressionWriteError, new_progression_id, parse_progressions, write_progressions,
+};
+
+pub use catalog::{
+    BuiltinProgression, BuiltinProgressionError, LoadedProgressions, ProgressionCatalog,
+    ProgressionGroup, builtin_progressions,
 };
 
 use crate::chords::{ChordCatalog, SymbolStyle, format_symbol};

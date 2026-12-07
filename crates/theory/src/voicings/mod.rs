@@ -29,6 +29,9 @@
 //! Every played note carries its degree (semitones above the root) and the finger that plays
 //! it, by the rule in [`fingers`] (ADR-69); finding them changes no shape and no rank. Frets are
 //! absolute, as on the fretboard (ADR-18): a capo renumbers nothing.
+//!
+//! [`shape_voicing`] measures a shape given rather than searched for (a progression's locked
+//! shape): the same voicing, score and fingers, if the shape is a voicing of the chord at all.
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -218,6 +221,49 @@ pub fn voicings(
         return Err(VoicingError::Span(options.max_span));
     }
     Ok(Search::new(tuning, frets, capo, chord, root, options).run())
+}
+
+/// The voicing of a given shape (`shape`: frets lowest string first, `None` for a muted string)
+/// of `chord` on `root`, with its measures and score as [`voicings`] would give them, or `None`
+/// if the shape is not a voicing of the chord on this neck: a different number of strings, a
+/// fret off the neck or under the capo, a note outside the chord, a required tone missing, or
+/// beyond the hand ([`MAX_SPAN`], [`MAX_FINGERS`]).
+///
+/// The user's constraints don't apply: a shape the user chose (a locked shape of a progression)
+/// stays playable when they change. Inversions and muted and open strings are allowed.
+pub fn shape_voicing(
+    tuning: &Tuning,
+    frets: u8,
+    capo: u8,
+    chord: &Chord,
+    root: PitchClass,
+    shape: &[Option<u8>],
+) -> Option<Voicing> {
+    check_neck(frets, capo).ok()?;
+    if shape.len() != tuning.string_count() {
+        return None;
+    }
+    let options = VoicingOptions {
+        max_span: MAX_SPAN,
+        inversions: true,
+        ..VoicingOptions::default()
+    };
+    let search = Search::new(tuning, frets, capo, chord, root, &options);
+    let raw = shape
+        .iter()
+        .enumerate()
+        .map(|(string, &fret)| match fret {
+            None => Some(MUTED),
+            Some(fret) if fret < capo || fret > frets => None,
+            Some(fret) => {
+                let pc = search.pitch_class(string, fret);
+                search.tone[usize::from(pc.value())].map(|_| fret)
+            }
+        })
+        .collect::<Option<Vec<u8>>>()?;
+    // `shape` checks the tones, the span and, past four fretted notes, the barre.
+    search.shape(&raw)?;
+    Some(search.voicing(&raw))
 }
 
 /// A muted string in a fret list.

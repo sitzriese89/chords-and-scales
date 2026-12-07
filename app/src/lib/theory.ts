@@ -152,7 +152,17 @@ export {
   writeProgressions,
 } from './wasm/theory_wasm.js';
 
-// Harmonic analysis (crates/theory-wasm/src/progressions/analysis.rs, ADR-78):
+// The built-in progressions (crates/theory/data/progressions.toml, ADR-78) by group, with the
+// user's `progressions.toml` beside them: `progressionCatalog(userToml?)` never throws for a bad
+// file. A built-in is a `ProgressionData` with its group and mood tags.
+export type {
+  BuiltinProgressionData,
+  ProgressionCatalogData,
+  ProgressionGroupData,
+} from './wasm/theory_wasm.js';
+export { progressionCatalog } from './wasm/theory_wasm.js';
+
+// Harmonic analysis (crates/theory-wasm/src/progressions/analysis.rs, ADR-80):
 // `analyzeProgression` gives each chord's function (T, S, D or none), the place it is heard at
 // (D7 in C major as V7/V) and why it is outside the key, and the cadences and patterns with
 // the chords and bars they span. `keysThatFit` ranks the major and minor keys for chords typed
@@ -215,6 +225,19 @@ export type {
   VoicingOptions,
 } from './wasm/theory_wasm.js';
 export { chordVoicings } from './wasm/theory_wasm.js';
+
+// Voice leading (crates/theory-wasm/src/voice_leading.rs, ADR-79): one shape per chord of a
+// `ProgressionData` on the neck, chosen by how it follows the last (Smoothest, Stay in position,
+// Open shapes, As chosen). Locked shapes stay; each chord carries the change from the one before
+// (notes kept, strings held, frets moved).
+export type {
+  VoiceLedChord,
+  VoiceLeading,
+  VoiceLeadingMode,
+  VoiceLeadingOptions,
+  VoiceLeadingStep,
+} from './wasm/theory_wasm.js';
+export { voiceLead } from './wasm/theory_wasm.js';
 
 // Mood tags (crates/theory-wasm/src/tags.rs, ADR-39, docs/tag-rules.md): derived from a scale's
 // or chord's intervals by weighted rules, so user scales and chords get them too. `scaleTags` /
