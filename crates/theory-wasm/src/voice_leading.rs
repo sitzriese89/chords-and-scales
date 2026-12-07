@@ -1,4 +1,4 @@
-//! Voice leading across a progression (`theory::progressions::voice_leading`, ADR-71, ADR-78).
+//! Voice leading across a progression (`theory::progressions::voice_leading`, ADR-71, ADR-79).
 //!
 //! Takes a `ProgressionData` (`progressions.rs`), the neck as `chordVoicings` does (a `Tuning`
 //! object, fret count, capo) and optional `VoiceLeadingOptions`: the voicing constraints of
@@ -21,7 +21,7 @@ use crate::voicings::{OptionsRecord, VoicingRecord, VoicingTuning};
 #[wasm_bindgen(typescript_custom_section)]
 const TS_TYPES: &str = r#"
 /**
- * How `voiceLead` chooses shapes (ADR-78): `smoothest` (fewest frets moved, notes held),
+ * How `voiceLead` chooses shapes (ADR-79): `smoothest` (fewest frets moved, notes held),
  * `stay-in-position` (every shape in one fret window), `open-shapes` (open strings low on the
  * neck), `as-chosen` (each chord's locked shape, or its best-ranked one).
  */
@@ -48,7 +48,7 @@ export interface VoiceLeadingStep {
   held: number[];
   /** Frets the notes move, summed over the strings both shapes play. */
   fretsMoved: number;
-  /** What the change costs (ADR-78); lower is smoother, may be negative. */
+  /** What the change costs (ADR-79); lower is smoother, may be negative. */
   cost: number;
 }
 
@@ -65,7 +65,7 @@ export interface VoiceLedChord {
 /** A `voiceLead` result: one entry per chord, in order. */
 export interface VoiceLeading {
   chords: VoiceLedChord[];
-  /** The total cost of the choice (ADR-78). */
+  /** The total cost of the choice (ADR-79). */
   cost: number;
   /** Stay in position: the window's first fret; null in the other modes. */
   window: number | null;
@@ -164,7 +164,7 @@ fn options_arg(options: Option<VoiceLeadingOptionsArg>) -> Result<VoiceLeadingOp
 }
 
 /// One shape per chord of `progression` on a neck of `frets` frets (12 to 27) in `tuning` with
-/// a capo on fret `capo` (0 = none), chosen by voice leading (ADR-78): locked shapes stay and
+/// a capo on fret `capo` (0 = none), chosen by voice leading (ADR-79): locked shapes stay and
 /// the others are chosen around them.
 #[wasm_bindgen(js_name = voiceLead, unchecked_return_type = "VoiceLeading")]
 pub fn voice_lead(

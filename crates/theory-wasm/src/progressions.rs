@@ -10,6 +10,7 @@
 //! Later M12 items add their own functions here (built-ins, analysis, voice leading).
 
 use serde::{Deserialize, Serialize};
+use theory::progressions::ProgressionCatalog;
 use theory::{
     ChordBass, ChordRoot, Glyphs, Key, NashvilleNumber, Numeral, NumeralError, Progression,
     ProgressionChord, Spelled, TimeSignature, parse_progressions, progressions::parse_shape,
@@ -521,5 +522,106 @@ pub fn format_nashville(
             .nashville(key)
             .format(catalog, Glyphs::Unicode)
             .ok_or_else(|| JsError::new(&format!("no chord with id {chord_id:?}")))
+    })
+}
+
+// --- Built-in progressions and the catalog beside the user's (M12.3, ADR-78) ---------------
+
+#[wasm_bindgen(typescript_custom_section)]
+const CATALOG_TYPES: &'static str = r#"
+/**
+ * A built-in progression: a `ProgressionData` (so it can be passed wherever one is taken)
+ * with the group it is listed under and its mood tags.
+ */
+export interface BuiltinProgressionData extends ProgressionData {
+  /** `Pop`, `Jazz`, `Blues`, `Rock and modal`, `Classical`. */
+  group: string;
+  /** Mood tag names of the tag rules: `happy`, `jazzy`, `bluesy`, … */
+  tags: string[];
+}
+
+/** A group of built-in progressions, in the order of the built-in file. */
+export interface ProgressionGroupData {
+  name: string;
+  progressions: BuiltinProgressionData[];
+}
+
+/** What `progressionCatalog` read: the built-ins by group and the user's beside them. */
+export interface ProgressionCatalogData {
+  groups: ProgressionGroupData[];
+  /** The user's progressions from `progressions.toml`, in file order. */
+  user: ProgressionData[];
+  /** User progressions and chords that were skipped, and values replaced by their default. */
+  warnings: ProgressionWarning[];
+  /** Why the user's file can't be used at all (the built-ins are still there); null if it can. */
+  error: string | null;
+}
+"#;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BuiltinRecord {
+    #[serde(flatten)]
+    progression: ProgressionRecord,
+    group: String,
+    tags: Vec<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GroupRecord {
+    name: String,
+    progressions: Vec<BuiltinRecord>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CatalogRecord {
+    groups: Vec<GroupRecord>,
+    user: Vec<ProgressionRecord>,
+    warnings: Vec<WarningRecord>,
+    error: Option<String>,
+}
+
+/// The built-in progressions by group, with the user's `progressions.toml` (its text, or
+/// nothing) beside them. Never throws for a bad file: skipped items are in `warnings`, a file
+/// that can't be used at all is `error` and leaves the built-ins.
+#[wasm_bindgen(
+    js_name = progressionCatalog,
+    unchecked_return_type = "ProgressionCatalogData"
+)]
+pub fn progression_catalog(user_toml: Option<String>) -> Result<JsValue, JsError> {
+    let loaded = ProgressionCatalog::with_user_file(user_toml.as_deref().unwrap_or(""));
+    let groups = loaded
+        .catalog
+        .groups()
+        .into_iter()
+        .map(|group| GroupRecord {
+            name: group.name.to_owned(),
+            progressions: group
+                .progressions
+                .into_iter()
+                .map(|builtin| BuiltinRecord {
+                    progression: (&builtin.progression).into(),
+                    group: builtin.group.clone(),
+                    tags: builtin.tags.clone(),
+                })
+                .collect(),
+        })
+        .collect();
+    to_js(&CatalogRecord {
+        groups,
+        user: loaded.catalog.user().iter().map(Into::into).collect(),
+        warnings: loaded
+            .warnings
+            .iter()
+            .map(|warning| WarningRecord {
+                progression: warning.progression,
+                id: warning.id.clone(),
+                chord: warning.chord,
+                message: warning.to_string(),
+            })
+            .collect(),
+        error: loaded.error.map(|error| error.to_string()),
     })
 }

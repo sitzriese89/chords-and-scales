@@ -1,5 +1,5 @@
 //! Voice leading: one shape per chord of a progression, each chosen by how it follows the last
-//! (SPEC §4.5, ADR-71, ADR-78).
+//! (SPEC §4.5, ADR-71, ADR-79).
 //!
 //! Every chord's **candidates** come from the voicing generator ([`voicings`]) with the user's
 //! constraints (ADR-37); `limit` is how many each chord gets. A chord with a **locked** shape

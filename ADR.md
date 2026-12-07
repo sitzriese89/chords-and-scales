@@ -88,6 +88,8 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 75 | [Spelling by key in the core: a `Key` value, letters counted by interval labels, chromatic notes by one table, chord roots by their place, a flagged fallback per note](#adr-75-spelling-by-key-in-the-core-a-key-value-letters-counted-by-interval-labels-chromatic-notes-by-one-table-chord-roots-by-their-place-a-flagged-fallback-per-note) | Accepted |
 | 76 | [Progressions in the core: places, not names; one numeral writer; the quality from the chord's symbol; minor keys count their own degrees](#adr-76-progressions-in-the-core-places-not-names-one-numeral-writer-the-quality-from-the-chords-symbol-minor-keys-count-their-own-degrees) | Accepted |
 | 77 | [Key relationships in the core: the circle by signature, related keys named within seven accidentals, chords from Harmonize spelled by key, pivots by sound](#adr-77-key-relationships-in-the-core-the-circle-by-signature-related-keys-named-within-seven-accidentals-chords-from-harmonize-spelled-by-key-pivots-by-sound) | Accepted |
+| 78 | [Built-in progressions: numerals and beats in TOML, checked whole; the user's file beside them, apart](#adr-78-built-in-progressions-numerals-and-beats-in-toml-checked-whole-the-users-file-beside-them-apart) | Accepted |
+| 79 | [Voice leading in the core: the generator's shapes as candidates, one cost, an exact search](#adr-79-voice-leading-in-the-core-the-generators-shapes-as-candidates-one-cost-an-exact-search) | Accepted |
 
 ---
 
@@ -3364,7 +3366,49 @@ borrowed from.
 - Keys far out on the line of fifths can have secondary dominants that fall back; the 15 listed
   major and minor keys never do (tested).
 
-## ADR-78: Voice leading in the core: the generator's shapes as candidates, one cost, an exact search
+## ADR-78: Built-in progressions: numerals and beats in TOML, checked whole; the user's file beside them, apart
+
+**Context.** M12.3 (#149) adds the well-known progressions the Choose progression drawer (ADR-71,
+M13.1) starts from, kept as data (ADR-5). ADR-76 made a progression places and chord ids, and the
+user's `progressions.toml` writes each chord as a table of `root`, `chord` and `beats`. Built-ins
+also need a group and mood tags, and someone adding one should write it as players read it.
+
+**Decision.**
+- **`crates/theory/data/progressions.toml`, one `[[progression]]` each:** `id`, `name`, `group`,
+  `key` (the default key and mode, `A minor`), `time` (default `4/4`), `bars`, `numerals`, `beats`
+  (one length per numeral), an optional `bass` table by chord number (`bass = { 2 = "7" }`,
+  degrees of the key) and `tags`. The numerals are read by ADR-76's parser against the built-in
+  chords and become the same `Progression` as the user's; nothing else is stored.
+- **The numerals are written as the app writes them** (`#iv°7`, `iiø7`, `V7/ii`, the
+  `format(Glyphs::Ascii)` text): a numeral spelt any other way is an error, so the file reads as the
+  app shows it. Degrees count the key's own scale (ADR-76): the Andalusian cadence in A minor is
+  `i VII VI V`, so names of minor-key progressions are words ("Andalusian cadence"), not `♭VII`
+  numerals the page would contradict.
+- **The file is checked whole**, by a test and at first use (a panic, as for the chord catalog):
+  unknown fields, ids not kebab-case or used twice, a blank name or group, a bad key or time, a
+  numeral that doesn't parse, as many beats as numerals, each 1–256, beats that add up to exactly
+  `bars` bars, a bass number or degree that isn't one, tags that aren't tags of the built-in rules
+  or are given twice. Groups appear in file order: Pop, Jazz, Blues, Rock and modal, Classical.
+- **The user's file loads beside them, apart.** `ProgressionCatalog::with_user_file` reads it
+  with `parse_progressions` (ADR-76): skipped items and replaced values are listed, a file that
+  can't be used at all is an error that leaves the built-ins, blank text is no file. A user
+  progression may have a built-in's id; the two lists are never merged, as the drawer lists the
+  user's above the built-ins. The user's file gains no group or tags here.
+- **In WASM, one call:** `progressionCatalog(userToml?)` gives `{ groups, user, warnings, error }`;
+  a built-in is a `ProgressionData` with `group` and `tags`, so `progressionView` and the
+  transpose functions take it as it is.
+- Rejected: built-ins as `[[progression.chord]]` tables like the user's file (19 progressions of
+  up to 15 chords, unreadable as numerals); bars as strings (`"| I | V |"`), which hide lengths the
+  issue asked to check; tags derived by rules (a progression's mood isn't in its intervals alone).
+
+**Consequences.**
+- Adding a progression is a data change with the validation test as its net, as for scales.
+- Tags of built-ins are chosen by hand and use the built-in tag names only; a tag the user adds in
+  `tags.toml` can't be used on them.
+- Built-ins have no locked shapes; saving one as the user's writes it in the user format, which
+  reads back the same (tested).
+
+## ADR-79: Voice leading in the core: the generator's shapes as candidates, one cost, an exact search
 
 **Context.** M12.5 (#151) chooses one shape per chord of a progression for the shapes strip
 (ADR-71): Smoothest, Stay in position, Open shapes and As chosen, with locked shapes kept and

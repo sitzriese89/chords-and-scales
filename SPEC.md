@@ -377,7 +377,23 @@ The model behind the Progressions page (ADR-71, ADR-76); the page itself is not 
   seventh chord on its degree becomes the new key's (`vi` → `VI`, `V7` → `v7`, `Imaj7` → `i7`);
   other chords on a natural degree stay (`II7` stays D7); a raised or lowered degree keeps its
   pitch (`♭VI` in C major is `VI` in C minor). Shapes are dropped where the notes change.
-- **Voice leading** (ADR-78) gives one shape per chord on the current instrument, tuning, fret
+- **Built-in progressions** (ADR-78) are `crates/theory/data/progressions.toml`, by group, each
+  with a default key and mode, its chords as Roman numerals with their lengths in beats, optional
+  slash basses as degrees, and mood tags (§5.7):
+  - **Pop:** I–V–vi–IV, vi–IV–I–V, Fifties (I–vi–IV–V), I–IV–vi–V.
+  - **Jazz:** ii–V–I, I–vi–ii–V turnaround, minor iiø–V–i, rhythm changes (A section).
+  - **Blues:** 12-bar, quick-change, minor, jazz blues.
+  - **Rock and modal:** I–♭VII–IV, Aeolian vamp (i–♭VII–♭VI–♭VII), Andalusian cadence
+    (i–♭VII–♭VI–V), Aeolian cadence (♭VI–♭VII–I).
+  - **Classical:** Pachelbel's Canon, vi–ii–V–I, lament bass.
+
+  A test checks the file: every numeral parses and is written as the app writes it, the beats
+  fill the bars exactly, ids are unique and tags are tags of the built-in rules. Minor-key
+  built-ins count the key's own degrees like everything else (the Andalusian cadence in A minor
+  is `i VII VI V`). The user's `progressions.toml` (§3.2) loads beside them, apart: a broken
+  item is skipped and listed, a file that can't be used leaves the built-ins (ADR-23).
+
+- **Voice leading** (ADR-79) gives one shape per chord on the current instrument, tuning, fret
   count and capo, with the voicing constraints (§5.6). Each chord's candidates are its best
   shapes from the voicing generator (50 by default); a **locked** shape is the chord's only
   candidate, in every mode, and the others are chosen around it by an exact search over all
