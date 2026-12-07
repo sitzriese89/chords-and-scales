@@ -13,6 +13,7 @@
 //! Files here: the model (this file), transposition and the parallel key (`transpose`), the
 //! file format (`file`). Later items add their own: analysis, voice leading, suggestions.
 
+mod analysis;
 mod file;
 mod transpose;
 
@@ -22,6 +23,10 @@ mod tests;
 use std::fmt;
 use std::str::FromStr;
 
+pub use analysis::{
+    Analysis, ChordAnalysis, DEFAULT_KEY_LIMIT, HarmonicFunction, KeyFit, Outside, Pattern,
+    PatternKind, analyze, analyze_chord, borrowing_modes, keys_that_fit,
+};
 pub use file::{
     PROGRESSIONS_VERSION, ParsedProgressions, ProgressionFileError, ProgressionWarning,
     ProgressionWriteError, new_progression_id, parse_progressions, write_progressions,

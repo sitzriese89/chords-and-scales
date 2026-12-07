@@ -99,7 +99,7 @@ impl From<RelatedKey> for RelatedKeyRecord {
 /// A `ChordPlace` object, degrees as ASCII text (`b6`).
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
-enum PlaceRecord {
+pub(crate) enum PlaceRecord {
     Degree { degree: String },
     Secondary { degree: String, target: String },
     TritoneSubstitute { target: String },

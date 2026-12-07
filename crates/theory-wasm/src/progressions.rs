@@ -9,6 +9,10 @@
 //!
 //! Later M12 items add their own functions here (built-ins, analysis, voice leading).
 
+mod analysis;
+
+pub use analysis::{analyze_progression, keys_that_fit_js};
+
 use serde::{Deserialize, Serialize};
 use theory::{
     ChordBass, ChordRoot, Glyphs, Key, NashvilleNumber, Numeral, NumeralError, Progression,
