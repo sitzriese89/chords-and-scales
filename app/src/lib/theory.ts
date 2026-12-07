@@ -162,6 +162,22 @@ export type {
 } from './wasm/theory_wasm.js';
 export { progressionCatalog } from './wasm/theory_wasm.js';
 
+// Harmonic analysis (crates/theory-wasm/src/progressions/analysis.rs, ADR-80):
+// `analyzeProgression` gives each chord's function (T, S, D or none), the place it is heard at
+// (D7 in C major as V7/V) and why it is outside the key, and the cadences and patterns with
+// the chords and bars they span. `keysThatFit` ranks the major and minor keys for chords typed
+// as symbols by how many are diatonic.
+export type {
+  ChordAnalysis,
+  HarmonicFunction,
+  KeyFit,
+  OutsideKey,
+  ProgressionAnalysis,
+  ProgressionPattern,
+  ProgressionPatternKind,
+} from './wasm/theory_wasm.js';
+export { analyzeProgression, keysThatFit } from './wasm/theory_wasm.js';
+
 // Reverse lookup and the scale finder (crates/theory-wasm/src/lookup.rs, ADR-31): clicked
 // pitch classes (0 … 11) plus an optional bass note give ranked chords (slash chords and
 // omitted 5ths included) and the scales/modes that contain them. They search the current

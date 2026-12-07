@@ -90,6 +90,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 77 | [Key relationships in the core: the circle by signature, related keys named within seven accidentals, chords from Harmonize spelled by key, pivots by sound](#adr-77-key-relationships-in-the-core-the-circle-by-signature-related-keys-named-within-seven-accidentals-chords-from-harmonize-spelled-by-key-pivots-by-sound) | Accepted |
 | 78 | [Built-in progressions: numerals and beats in TOML, checked whole; the user's file beside them, apart](#adr-78-built-in-progressions-numerals-and-beats-in-toml-checked-whole-the-users-file-beside-them-apart) | Accepted |
 | 79 | [Voice leading in the core: the generator's shapes as candidates, one cost, an exact search](#adr-79-voice-leading-in-the-core-the-generators-shapes-as-candidates-one-cost-an-exact-search) | Accepted |
+| 80 | [Harmonic analysis in the core: functions by degree, chromatic chords by sound in a fixed order, the analysed place, patterns by root and quality](#adr-80-harmonic-analysis-in-the-core-functions-by-degree-chromatic-chords-by-sound-in-a-fixed-order-the-analysed-place-patterns-by-root-and-quality) | Accepted |
 
 ---
 
@@ -3453,3 +3454,71 @@ search works, what each mode adds, and what happens to a lock that no longer fit
   (M13.5); the capo helper (M12.8) can compare `cost` across capos.
 - The cost's weights are a first tuning, set by tests of familiar cases (G–D–Em–C in open
   shapes); changing them changes choices but not the API.
+
+## ADR-80: Harmonic analysis in the core: functions by degree, chromatic chords by sound in a fixed order, the analysed place, patterns by root and quality
+
+**Context.** The Progressions page's bars (ADR-71, M13.2) show each chord's function, why a
+chord is outside the key and brackets for cadences and patterns; a progression typed as
+symbols needs a key. M12.4 puts that in the core on top of the progression model (ADR-76). Left
+open: the function rules, how a chord outside the key is told apart when several readings fit
+(D7 in C is both V7/V and a Lydian II7; A major in A minor is V/iv or a Picardy third), what
+counts as V for a cadence, where a phrase ends, and how keys that fit are ranked and named.
+
+**Decision.**
+- **A module of its own,** `progressions::analysis` (`mod.rs` chords, `patterns.rs`, `fit.rs`),
+  re-exported from `progressions`: `analyze(progression, catalog) -> Analysis { chords,
+  patterns }`, `analyze_chord(key, chord, next, catalog)` for one chord with the next as
+  context (the suggestions of M12.6 analyse palette chords with it), `HarmonicFunction::
+  of_degree`, `borrowing_modes` and `keys_that_fit`. Everything works on pitch classes and
+  places; nothing is spelled, so the analysis is the same in every key (a property test).
+- **Function by degree number** of the key's own scale (ADR-76): 1 3 6 tonic, 2 4 subdominant,
+  5 7 dominant, as the issue asked. Lowered 2, 6 and 7 are subdominant: ♭II, ♭VI and ♭VII are
+  predominants in mixture, and the backdoor pattern says where ♭VII7 goes. A secondary chord
+  takes its degree's function towards its target (V/x dominant, ii/x subdominant), a tritone
+  substitute is dominant, a chromatic chord has none.
+- **The analysed place.** A `ChordAnalysis` carries a `ChordPlace`: the chord's own, or the
+  secondary or tritone-substitute place it is heard at, so D7 typed in C comes back as the 5
+  of 5 and its numeral reads `V7/V` through the one numeral writer (ADR-76). `Outside` then
+  only says which kind (`Secondary`, `Borrowed { mode }`, `TritoneSubstitute`, `Chromatic`);
+  the place holds degree and target.
+- **Written places win:** a chord the user wrote as `V/IV` or `subV7` stays that, outside the
+  key only if a note is, even when it sounds diatonic (V/IV as a triad is still the dominant of
+  IV).
+- **A chord on a degree with a note outside the key is read by sound, first fit wins:**
+  tritone substitute (dominant 7th, resolving down a semitone to a degree), secondary dominant
+  that resolves, the ii of a secondary ii–V, borrowed, secondary dominant that doesn't resolve,
+  chromatic. Resolution first keeps V/iv (A7 → Dm in A minor) apart from a Picardy A major at
+  the end; borrowed before unresolved keeps blues I7 as Mixolydian until it moves to IV.
+  Targets are degrees 2–7 with a major or minor triad, so the tonic's dominant is the key's own
+  V and in minor E7 is borrowed from harmonic minor, not a secondary.
+- **Borrowing modes in a fixed order,** by the key's 3rd: major-3rd keys try minor, harmonic
+  minor, Dorian, Phrygian, Mixolydian, major, melodic minor; minor-3rd keys harmonic minor,
+  Dorian, major, minor, Phrygian, melodic minor, Mixolydian. Lydian and Locrian are never
+  sources: their ♯4 and ♭5 chords are more often secondary dominants or chromatic.
+- **Patterns by root and quality,** not by numeral text: V is a chord with a major 3rd on the
+  5th above the tonic, vii° a diminished or half-diminished chord a semitone below, I any chord
+  on the tonic. A half cadence is a V that ends the progression or a four-bar phrase without
+  going on to I or vi: the model has no phrase marks, and four bars is the common phrase. A ii–V
+  is a minor-3rd chord a 5th above a dominant chord, on any degree; iv–♭VII7–I is only a
+  backdoor, not also a ii–V of ♭III. Patterns overlap and are sorted by first chord, then
+  length; each has chords and bars (both ends included) and the degree it arrives at.
+- **Keys that fit** reuse the scale finder (ADR-31) with the built-in major and natural-minor
+  scales and every note of the chords, missing notes allowed, then count diatonic chords.
+  Ranked by diatonic chords, the tonic chord last (2) and first (1), notes outside, fewer
+  accidentals, major first. A pitch class with two key names takes the one that names more of
+  the typed roots and basses as typed, then the one with fewer accidentals.
+- **WASM:** `analyzeProgression(progression)` and `keysThatFit(symbols, limit?)`, in
+  `progressions/analysis.rs` under `progressions.rs`, places as `spellChordInKey`'s objects,
+  numerals and key names in Unicode.
+- Rejected: functions from the chord's quality (a minor v in major would turn tonic); trying
+  borrowed modes before secondary dominants (D7 → G would be "from C Lydian"); requiring every
+  secondary dominant to resolve (D7 → C is still heard as V7/V); modes other than major and
+  minor in keys that fit (every scale would come seven times, tied).
+
+**Consequences.**
+- The bars can show T/S/D, "from C minor", "secondary dominant of vi" and the brackets from one
+  call; a typed chord's numeral may read differently from the one the model would write for its
+  root (`II7` in the model, `V7/V` in the analysis), and the page chooses which to show.
+- The rules are heuristics with a fixed order; a different reading needs the user to write the
+  place (`V/iv`, `sub`), which always wins.
+- Loops are not analysed across the end: a turnaround's last V → first I is not a cadence.

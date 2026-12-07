@@ -411,6 +411,36 @@ The model behind the Progressions page (ADR-71, ADR-76); the page itself is not 
   Between two chords the result gives the notes kept (pitch classes both shapes sound), the
   strings held (same fret), the frets moved and the change's cost. 16 bars take under 50 ms.
 
+**Harmonic analysis** (ADR-80). The core analyses a progression in its key; a chord's notes are
+its chord tones and its slash bass, and a chord the catalog doesn't have counts as its root.
+
+- **Function** by degree: 1, 3, 6 tonic (I iii vi); 2, 4 subdominant (ii IV); 5, 7 dominant
+  (V vii°); a lowered 2, 6 or 7 (♭II, ♭VI, ♭VII) subdominant; other altered degrees as their
+  number. A secondary chord has the function its degree has towards its target (V/vi is
+  dominant, ii/V subdominant); a tritone substitute is dominant; a chromatic chord has none.
+- **Outside the key** when a note isn't in the key's scale. A chord written as a secondary
+  chord or tritone substitute stays one. A chord on a degree is read by sound, the first rule
+  that fits: a **tritone substitute** (a dominant 7th a semitone above the next chord, on a
+  degree of the key); a **secondary dominant** that resolves (a major-3rd chord without a major
+  7th a 5th above, or a diminished chord a semitone below, the next chord's root, which is
+  degree 2–7 with a major or minor triad: D7 → G in C is V7/V, F♯°7 → G vii°7/V); the **ii of
+  a secondary ii–V** (Bm7 before E7 in C is ii7/vi); **borrowed** from a parallel mode, tried in
+  a fixed order (major keys: minor, harmonic minor, Dorian, Phrygian, Mixolydian, melodic
+  minor; minor keys: harmonic minor, Dorian, major, Phrygian, melodic minor, Mixolydian), so iv
+  and ♭VI in C are from C minor, ♭II from C Phrygian, E7 in A minor from A harmonic minor; a
+  **secondary dominant** that doesn't resolve (D7 → C is still V7/V); else **chromatic**. A
+  chord heard as a secondary chord or substitute is placed as one, so its numeral says so.
+- **Cadences and patterns,** each with the chords and bars it spans and the degree it arrives
+  at: authentic (V or vii° → I), plagal (IV → I; iv → i in minor), minor plagal (iv → I), half
+  (a V that ends the progression or a four-bar phrase, not followed by I or vi), deceptive
+  (V → a chord on the 6th degree), ii–V and ii–V–I on any degree, V/x → x, and backdoor
+  (♭VII7 → I, from iv when it comes first). V is a major-3rd chord on the 5th; brackets may
+  overlap (a ii–V–I holds an authentic cadence).
+- **Keys that fit** chords typed as symbols: the major and natural minor keys, found with the
+  scale finder (§5.4) over all the chords' notes, ranked by how many chords are diatonic, then
+  the tonic chord last (and first), then notes outside, then fewer sharps or flats. A key with
+  two names is named as the chords are spelled (G♭ for `Gb Cb Db`).
+
 ---
 
 ## 5. Features
