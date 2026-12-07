@@ -1,0 +1,244 @@
+# Built-in progressions (SPEC §4.5, ADR-5, ADR-71, ADR-78). Embedded into the binary at build
+# time. The Choose progression drawer lists them by group; the user's own progressions are
+# `progressions.toml` in the app-data folder, in the format of SPEC §3.2, and load beside these.
+#
+# One [[progression]] table per progression:
+#   id        lowercase kebab-case, unique
+#   name      display name
+#   group     the group it is listed under; groups appear in file order
+#   key       the default key and mode, as SPEC §4.1 writes it ("C major", "A minor", "D Dorian")
+#   time      time signature; default "4/4"
+#   bars      how many bars the chords fill
+#   numerals  the chords as Roman numerals (SPEC §4.5), written as the app writes them in a
+#             file: "b" and "#" for accidentals, "°" and "ø" for the marks ("#iv°7", "iiø7",
+#             "V7b9", "V7/ii"). Degrees count the key's own scale, so in A minor F is "VI" and
+#             G is "VII"; the bass is not part of a numeral.
+#   beats     how long each chord lasts, in beats of the time signature; one per numeral, and
+#             together exactly `bars` bars
+#   bass      optional: slash basses as degrees of the key, by chord number from 1
+#             (bass = { 2 = "7" } puts the 7th degree under the second chord)
+#   tags      mood tags, from the tag rules (SPEC §5.7, crates/theory/data/tags.toml)
+#
+# `cargo test -p theory` checks every entry (builtin_progressions_are_valid): every numeral
+# parses and is written as the app writes it, the beats fill the bars, ids are unique and tags
+# are known.
+
+# --- Pop --------------------------------------------------------------------------------
+
+[[progression]]
+id = "pop-1-5-6-4"
+name = "I–V–vi–IV"
+group = "Pop"
+key = "C major"
+bars = 4
+numerals = ["I", "V", "vi", "IV"]
+beats = [4, 4, 4, 4]
+tags = ["happy", "bright"]
+
+[[progression]]
+id = "pop-6-4-1-5"
+name = "vi–IV–I–V"
+group = "Pop"
+key = "C major"
+bars = 4
+numerals = ["vi", "IV", "I", "V"]
+beats = [4, 4, 4, 4]
+tags = ["melancholic", "happy"]
+
+[[progression]]
+id = "pop-fifties"
+name = "Fifties: I–vi–IV–V"
+group = "Pop"
+key = "C major"
+bars = 4
+numerals = ["I", "vi", "IV", "V"]
+beats = [4, 4, 4, 4]
+tags = ["happy"]
+
+[[progression]]
+id = "pop-1-4-6-5"
+name = "I–IV–vi–V"
+group = "Pop"
+key = "G major"
+bars = 4
+numerals = ["I", "IV", "vi", "V"]
+beats = [4, 4, 4, 4]
+tags = ["happy", "bright"]
+
+# --- Jazz -------------------------------------------------------------------------------
+
+[[progression]]
+id = "jazz-2-5-1"
+name = "ii–V–I"
+group = "Jazz"
+key = "C major"
+bars = 4
+numerals = ["ii7", "V7", "Imaj7"]
+beats = [4, 4, 8]
+tags = ["jazzy"]
+
+[[progression]]
+id = "jazz-1-6-2-5"
+name = "I–vi–ii–V turnaround"
+group = "Jazz"
+key = "C major"
+bars = 4
+numerals = ["Imaj7", "vi7", "ii7", "V7"]
+beats = [4, 4, 4, 4]
+tags = ["jazzy"]
+
+[[progression]]
+id = "jazz-minor-2-5-1"
+name = "Minor iiø–V–i"
+group = "Jazz"
+key = "C minor"
+bars = 4
+numerals = ["iiø7", "V7b9", "i6"]
+beats = [4, 4, 8]
+tags = ["jazzy", "melancholic"]
+
+[[progression]]
+id = "jazz-rhythm-changes-a"
+name = "Rhythm changes, A section"
+group = "Jazz"
+key = "Bb major"
+bars = 8
+numerals = [
+  "I6", "V7/ii", "ii7", "V7",
+  "I6", "V7/ii", "ii7", "V7",
+  "I", "V7/IV", "IV", "iv",
+  "I", "V7", "I6",
+]
+beats = [
+  2, 2, 2, 2,
+  2, 2, 2, 2,
+  2, 2, 2, 2,
+  2, 2, 4,
+]
+bass = { 13 = "5" }
+tags = ["jazzy"]
+
+# --- Blues ------------------------------------------------------------------------------
+
+[[progression]]
+id = "blues-12-bar"
+name = "12-bar blues"
+group = "Blues"
+key = "A major"
+bars = 12
+numerals = ["I7", "IV7", "I7", "V7", "IV7", "I7", "V7"]
+beats = [16, 8, 8, 4, 4, 4, 4]
+tags = ["bluesy"]
+
+[[progression]]
+id = "blues-quick-change"
+name = "Quick-change blues"
+group = "Blues"
+key = "E major"
+bars = 12
+numerals = ["I7", "IV7", "I7", "IV7", "I7", "V7", "IV7", "I7", "V7"]
+beats = [4, 4, 8, 8, 8, 4, 4, 4, 4]
+tags = ["bluesy"]
+
+[[progression]]
+id = "blues-minor"
+name = "Minor blues"
+group = "Blues"
+key = "A minor"
+bars = 12
+numerals = ["i7", "iv7", "i7", "VI7", "V7", "i7", "V7"]
+beats = [16, 8, 8, 4, 4, 4, 4]
+tags = ["bluesy", "sad"]
+
+[[progression]]
+id = "blues-jazz"
+name = "Jazz blues"
+group = "Blues"
+key = "F major"
+bars = 12
+numerals = [
+  "I7", "IV7", "I7", "v7", "V7/IV",
+  "IV7", "#iv°7", "I7", "V7/ii",
+  "ii7", "V7", "I7", "V7/ii", "ii7", "V7",
+]
+beats = [
+  4, 4, 4, 2, 2,
+  4, 4, 4, 4,
+  4, 4, 2, 2, 2, 2,
+]
+tags = ["bluesy", "jazzy"]
+
+# --- Rock and modal ---------------------------------------------------------------------
+
+[[progression]]
+id = "rock-1-b7-4"
+name = "I–♭VII–IV"
+group = "Rock and modal"
+key = "D major"
+bars = 4
+numerals = ["I", "bVII", "IV"]
+beats = [4, 4, 8]
+tags = ["bright", "open"]
+
+[[progression]]
+id = "rock-aeolian-vamp"
+name = "Aeolian vamp"
+group = "Rock and modal"
+key = "A minor"
+bars = 4
+numerals = ["i", "VII", "VI", "VII"]
+beats = [4, 4, 4, 4]
+tags = ["dark", "sad"]
+
+[[progression]]
+id = "rock-andalusian"
+name = "Andalusian cadence"
+group = "Rock and modal"
+key = "A minor"
+bars = 4
+numerals = ["i", "VII", "VI", "V"]
+beats = [4, 4, 4, 4]
+tags = ["exotic", "melancholic"]
+
+[[progression]]
+id = "rock-aeolian-cadence"
+name = "Aeolian cadence: ♭VI–♭VII–I"
+group = "Rock and modal"
+key = "C major"
+bars = 4
+numerals = ["bVI", "bVII", "I"]
+beats = [4, 4, 8]
+tags = ["bright", "open"]
+
+# --- Classical --------------------------------------------------------------------------
+
+[[progression]]
+id = "classical-canon"
+name = "Pachelbel's Canon"
+group = "Classical"
+key = "D major"
+bars = 4
+numerals = ["I", "V", "vi", "iii", "IV", "I", "IV", "V"]
+beats = [2, 2, 2, 2, 2, 2, 2, 2]
+tags = ["happy"]
+
+[[progression]]
+id = "classical-6-2-5-1"
+name = "vi–ii–V–I"
+group = "Classical"
+key = "C major"
+bars = 4
+numerals = ["vi", "ii", "V", "I"]
+beats = [4, 4, 4, 4]
+tags = ["happy"]
+
+[[progression]]
+id = "classical-lament-bass"
+name = "Lament bass"
+group = "Classical"
+key = "A minor"
+bars = 4
+numerals = ["i", "v", "iv", "V"]
+beats = [4, 4, 4, 4]
+bass = { 2 = "7", 3 = "6" }
+tags = ["sad", "melancholic"]
