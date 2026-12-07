@@ -104,7 +104,7 @@ extern "C" {
 /// A `VoicingOptions` object; absent fields take the core's defaults, unknown ones are ignored.
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
-struct OptionsRecord {
+pub(crate) struct OptionsRecord {
     max_span: Option<u32>,
     open_strings: Option<bool>,
     muted_strings: Option<bool>,
@@ -114,7 +114,7 @@ struct OptionsRecord {
 }
 
 impl OptionsRecord {
-    fn into_options(self) -> Result<VoicingOptions, String> {
+    pub(crate) fn into_options(self) -> Result<VoicingOptions, String> {
         let defaults = VoicingOptions::default();
         let max_span = match self.max_span {
             Some(span) => u8::try_from(span)
@@ -184,7 +184,7 @@ impl From<Barre> for BarreRecord {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct VoicingRecord {
+pub(crate) struct VoicingRecord {
     strings: Vec<Option<StringRecord>>,
     bass: String,
     omitted: Vec<String>,

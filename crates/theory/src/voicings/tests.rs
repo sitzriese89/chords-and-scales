@@ -1081,3 +1081,61 @@ proptest! {
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// A given shape
+
+/// Every generated shape, given back, is the same voicing: measures, score and fingers.
+#[test]
+fn a_generated_shape_given_back_is_the_same_voicing() {
+    for (tuning_id, capo) in [
+        ("guitar-6-standard", 0),
+        ("guitar-6-standard", 3),
+        ("bass-4-standard", 0),
+        ("guitar-9-standard", 0),
+    ] {
+        let tuning = tuning(tuning_id);
+        for chord_id in ["major", "min7", "dom9", "sus4", "power"] {
+            let options = VoicingOptions {
+                inversions: true,
+                ..VoicingOptions::default()
+            };
+            let chord = chord(chord_id);
+            for found in voicings(&tuning, 22, capo, chord, pc("A"), &options).unwrap() {
+                let given = shape_voicing(&tuning, 22, capo, chord, pc("A"), &found.frets());
+                assert_eq!(given.as_ref(), Some(&found), "{tuning_id} {chord_id}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_shape_that_is_not_a_voicing_of_the_chord_is_none() {
+    let six = tuning("guitar-6-standard");
+    let given = |chord_id: &str, root: &str, capo: u8, shape: &[Option<u8>]| {
+        shape_voicing(&six, 22, capo, chord(chord_id), pc(root), shape)
+    };
+    let open_c = [None, Some(3), Some(2), Some(0), Some(1), Some(0)];
+    assert!(given("major", "C", 0, &open_c).is_some());
+    // A note outside the chord, a missing 3rd, five strings, under the capo, off the neck.
+    assert!(given("minor", "C", 0, &open_c).is_none());
+    assert!(given("major", "C", 0, &[None, Some(3), None, Some(0), None, None]).is_none());
+    assert!(given("major", "C", 0, &open_c[1..]).is_none());
+    assert!(given("major", "C", 2, &open_c).is_none());
+    assert!(given("major", "C", 0, &[None, Some(27), None, None, None, None]).is_none());
+    // Beyond the hand: seven frets wide, or five fretted notes and no barre.
+    assert!(given("major", "C", 0, &[None, Some(3), Some(9), None, None, None]).is_none());
+    assert!(
+        given(
+            "major",
+            "G",
+            0,
+            &[Some(3), Some(5), Some(5), Some(4), Some(8), None]
+        )
+        .is_none()
+    );
+    // An inversion is fine, whatever the generator's options.
+    let c_over_e = [Some(0), Some(3), Some(2), Some(0), Some(1), Some(0)];
+    let inverted = given("major", "C", 0, &c_over_e).unwrap();
+    assert_eq!(inverted.bass.semitones(), 4);
+}

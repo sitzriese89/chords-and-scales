@@ -17,6 +17,7 @@
 mod catalog;
 mod file;
 mod transpose;
+pub mod voice_leading;
 
 #[cfg(test)]
 mod tests;

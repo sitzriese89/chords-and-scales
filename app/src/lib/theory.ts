@@ -210,6 +210,19 @@ export type {
 } from './wasm/theory_wasm.js';
 export { chordVoicings } from './wasm/theory_wasm.js';
 
+// Voice leading (crates/theory-wasm/src/voice_leading.rs, ADR-79): one shape per chord of a
+// `ProgressionData` on the neck, chosen by how it follows the last (Smoothest, Stay in position,
+// Open shapes, As chosen). Locked shapes stay; each chord carries the change from the one before
+// (notes kept, strings held, frets moved).
+export type {
+  VoiceLedChord,
+  VoiceLeading,
+  VoiceLeadingMode,
+  VoiceLeadingOptions,
+  VoiceLeadingStep,
+} from './wasm/theory_wasm.js';
+export { voiceLead } from './wasm/theory_wasm.js';
+
 // Mood tags (crates/theory-wasm/src/tags.rs, ADR-39, docs/tag-rules.md): derived from a scale's
 // or chord's intervals by weighted rules, so user scales and chords get them too. `scaleTags` /
 // `chordTags` look the id up in the current catalogs. `setUserTagRules(toml)` merges a user
