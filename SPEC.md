@@ -377,6 +377,23 @@ The model behind the Progressions page (ADR-71, ADR-76); the page itself is not 
   seventh chord on its degree becomes the new key's (`vi` → `VI`, `V7` → `v7`, `Imaj7` → `i7`);
   other chords on a natural degree stay (`II7` stays D7); a raised or lowered degree keeps its
   pitch (`♭VI` in C major is `VI` in C minor). Shapes are dropped where the notes change.
+- **Voice leading** (ADR-78) gives one shape per chord on the current instrument, tuning, fret
+  count and capo, with the voicing constraints (§5.6). Each chord's candidates are its best
+  shapes from the voicing generator (50 by default); a **locked** shape is the chord's only
+  candidate, in every mode, and the others are chosen around it by an exact search over all
+  chords (dynamic programming), not chord by chord. A lock that is not a voicing of its chord on
+  this neck is ignored; a chord with no shape splits the search. The modes:
+  - *Smoothest*: the lowest total cost. Each shape costs 2 per point it ranks below the chord's
+    best shape; each change costs 2 per fret a note moves on a string both shapes play, −4 per
+    string whose note stays on the same fret, 2 per string that starts or stops sounding and 3
+    per fret the hand (its lowest fretted note) moves.
+  - *Stay in position*: Smoothest, plus 30 per fret a fretted note lies outside one 5-fret
+    window, the user's or the one with the lowest total.
+  - *Open shapes*: Smoothest, minus 8 per open string (the capo fret), plus 4 per fret the hand
+    sits above the nut (the capo).
+  - *As chosen*: each chord's locked shape, or its best-ranked one.
+  Between two chords the result gives the notes kept (pitch classes both shapes sound), the
+  strings held (same fret), the frets moved and the change's cost. 16 bars take under 50 ms.
 
 ---
 

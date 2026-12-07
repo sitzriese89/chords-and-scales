@@ -238,7 +238,7 @@ impl ProgressionRecord {
     }
 }
 
-fn progression_arg(value: JsValue) -> Result<Progression, JsError> {
+pub(crate) fn progression_arg(value: JsValue) -> Result<Progression, JsError> {
     let record: ProgressionRecord = serde_wasm_bindgen::from_value(value)
         .map_err(|err| JsError::new(&format!("not a progression: {err}")))?;
     record.into_progression()

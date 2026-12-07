@@ -17,6 +17,7 @@ mod scales;
 mod symbols;
 mod tags;
 mod user_files;
+mod voice_leading;
 mod voicings;
 
 pub use chords::{
@@ -50,4 +51,5 @@ pub use scales::{
 };
 pub use symbols::{SymbolStyle, format_chord_symbol, parse_chord_symbol};
 pub use tags::{chord_tags, list_tags, scale_tags, set_user_tag_rules};
+pub use voice_leading::voice_lead;
 pub use voicings::chord_voicings;
