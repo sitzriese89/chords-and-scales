@@ -178,6 +178,21 @@ export type {
 } from './wasm/theory_wasm.js';
 export { analyzeProgression, keysThatFit } from './wasm/theory_wasm.js';
 
+// Suggestions (crates/theory-wasm/src/progressions/suggest.rs, ADR-81): for chord `index` of a
+// `ProgressionData`, read as the analysis hears it, `chordSubstitutes` gives what can replace it
+// and `nextChords` what tends to follow, each with its reason, an optional mood tag and the
+// cadences and patterns it makes; suggested chords come as `ProgressionChordData` at the analysed
+// place. `chordScales` ranks the scales to play over it (Mixolydian for V7). The rules are
+// crates/theory/data/progression-rules.toml.
+export type {
+  ChordScaleSuggestion,
+  ChordSubstitute,
+  NextChordSuggestion,
+  SubstituteKind,
+  SuggestedChord,
+} from './wasm/theory_wasm.js';
+export { chordScales, chordSubstitutes, nextChords } from './wasm/theory_wasm.js';
+
 // Reverse lookup and the scale finder (crates/theory-wasm/src/lookup.rs, ADR-31): clicked
 // pitch classes (0 … 11) plus an optional bass note give ranked chords (slash chords and
 // omitted 5ths included) and the scales/modes that contain them. They search the current

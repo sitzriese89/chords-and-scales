@@ -457,6 +457,36 @@ its chord tones and its slash bass, and a chord the catalog doesn't have counts 
   the tonic chord last (and first), then notes outside, then fewer sharps or flats. A key with
   two names is named as the chords are spelled (G♭ for `Gb Cb Db`).
 
+**Suggestions** (ADR-81) for a chord of a progression, read as the analysis hears it in its
+place (D7 in C major is V7/V whether typed as D7 or II7). The rules are
+`crates/theory/data/progression-rules.toml`: conditions on the chord (quality, function,
+degree, root above the tonic, analysed place, the target it resolves to as a dominant and that
+target's 3rd, diatonic or not) and the chords they give (a degree of the key, an interval above
+the chord's root or above its target's, with a chord id, the chord's own, or the key's chord
+there). A test checks that every value parses, every rule applies to some chord, and
+same-function substitutes share two notes and the function. Suggested chords are placed where
+the analysis hears them (D♭7 before C is `subV7`), each with its reason and, where the rule
+gives one, a mood tag.
+
+- **Substitutes:** a tritone substitute for a dominant 7th (and V7 for a subV7); the relative
+  minor of a major chord and the relative major of a minor one; a diatonic chord of the same
+  function that shares two notes (I ↔ iii, vi; ii ↔ IV; V ↔ vii°); a split into ii–V of the
+  same target (iiø7 for a minor target), the two sharing the beats; backdoor iv7 or ♭VII7 for V;
+  an altered dominant (7♭9 before a minor target, 7alt). A dominant is substituted towards its
+  target even where it doesn't resolve. Each names the cadences and patterns the progression has
+  with it in place (a split into ii–V before I makes a ii–V–I).
+- **Next chords:** a dominant's target, the deceptive 6th degree after V, and common moves by
+  degree (I → IV, V, vi, ii; ii → V; IV → V, I, iv; vi → ii, IV; ♭VII → I; ♭VI → ♭VII, V; …),
+  each as long as the chord and naming the cadences and patterns it ends (V → I authentic,
+  after ii a ii–V–I too).
+- **Chord-scales:** the catalog scales on the chord's root that hold all its notes, from the
+  scale finder (§5.4), best first: those the rules prefer (Lydian dominant for a tritone
+  substitute), then by fit to the key's scale (a borrowed chord's mode's) with the chord's notes
+  in place of the notes on their letters: fewest notes outside it, then fewest of its notes
+  left out. V7 gets Mixolydian, V7/V Mixolydian, V7/vi Phrygian dominant, V7/ii Mixolydian ♭6,
+  IVmaj7 Lydian, iv in major Dorian, ♭VI Lydian. Each lists its notes from the root and those
+  outside the key.
+
 ---
 
 ## 5. Features

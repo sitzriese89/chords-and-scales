@@ -91,6 +91,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 78 | [Built-in progressions: numerals and beats in TOML, checked whole; the user's file beside them, apart](#adr-78-built-in-progressions-numerals-and-beats-in-toml-checked-whole-the-users-file-beside-them-apart) | Accepted |
 | 79 | [Voice leading in the core: the generator's shapes as candidates, one cost, an exact search](#adr-79-voice-leading-in-the-core-the-generators-shapes-as-candidates-one-cost-an-exact-search) | Accepted; the capo helper ranks capos by its own cost, not `cost` (ADR-82) |
 | 80 | [Harmonic analysis in the core: functions by degree, chromatic chords by sound in a fixed order, the analysed place, patterns by root and quality](#adr-80-harmonic-analysis-in-the-core-functions-by-degree-chromatic-chords-by-sound-in-a-fixed-order-the-analysed-place-patterns-by-root-and-quality) | Accepted |
+| 81 | [Suggestions in the core: rules as conditions and chords in TOML, the analysed chord, patterns from the analysis, chord-scales by fit to the key](#adr-81-suggestions-in-the-core-rules-as-conditions-and-chords-in-toml-the-analysed-chord-patterns-from-the-analysis-chord-scales-by-fit-to-the-key) | Accepted |
 | 82 | [Capo helper: Open shapes at every capo from 0 to 7, ranked by a cost comparable across capos, shapes named as played](#adr-82-capo-helper-open-shapes-at-every-capo-from-0-to-7-ranked-by-a-cost-comparable-across-capos-shapes-named-as-played) | Accepted |
 
 ---
@@ -3523,6 +3524,85 @@ counts as V for a cadence, where a phrase ends, and how keys that fit are ranked
 - The rules are heuristics with a fixed order; a different reading needs the user to write the
   place (`V/iv`, `sub`), which always wins.
 - Loops are not analysed across the end: a turnaround's last V → first I is not a cadence.
+
+## ADR-81: Suggestions in the core: rules as conditions and chords in TOML, the analysed chord, patterns from the analysis, chord-scales by fit to the key
+
+**Context.** The suggestions card (M13.4) needs what can replace the chosen chord and what tends
+to follow it, each with a reason; the neck (M13.6) needs a chord-scale to show under the chord.
+ADR-71 asked for the substitution and next-chord rules as data (ADR-5). M12.6 puts that in the
+core on top of the analysis (ADR-80) and the scale finder (ADR-31). Left open: what the rules
+can say, which reading of a chord they match (the model writes a typed D7 in C as `II7`, the
+analysis as `V7/V`), how a suggested chord is placed and how its cadence is named, and how
+chord-scales are ranked.
+
+**Decision.**
+- **A module of its own,** `progressions::suggest` (`mod.rs`, `rules.rs`), re-exported from
+  `progressions`: `substitutes(progression, index, catalog)`, `next_chords(progression, index,
+  catalog)` and `chord_scales(progression, index, chords, scales, fallback, limit)`. They take the
+  progression and an index, not a lone chord, because the reading of a chord depends on the chord
+  after it and the patterns on the chords around it.
+- **The chord as the analysis reads it:** `analyze_chord` with the next chord as context, so D7
+  in C is matched as V7/V however it was typed. A chord "resolves as a dominant" (the `target`
+  condition) when it is V (a major-3rd chord without a major 7th on the 5th), vii° (a diminished
+  chord a semitone below the tonic), V/x, vii°/x or subV.
+- **Rules are conditions and chords,** in `crates/theory/data/progression-rules.toml`, three
+  lists applied in file order: `[[substitute]]` (a kind, a reason, an optional mood tag, `when`,
+  one or more chords), `[[next]]` (a reason, a tag, `when`, one chord) and `[[chord-scale]]`
+  (`when`, preferred scale ids). `when` holds any of quality (by 3rd, 5th and 7th), function,
+  analysed degree, root above the tonic by sound, analysed place, target (any, tonic, other), the
+  target's 3rd and diatonic. A chord is a root (a degree of the key, an interval above the
+  chord's root, or above its target's) and a chord id, `same`, or nothing for the key's own chord
+  there (triad or seventh as the chord is), with an optional id for when the chord has a 7th. The
+  file is read whole and checked by a test (values, built-in chord and scale ids, known tags,
+  every rule applying to some chord, same-function substitutes sharing two notes and the
+  function); a broken built-in file panics, as the built-in progressions do. There is no user
+  rules file yet.
+- **Substitute kinds are a fixed enum** (tritone, same-function, relative, two-five, backdoor,
+  altered) so the UI can group and label them; the reason is the rule's text. Same-function
+  substitutes are written per degree rather than computed, so the data says exactly which
+  chords swap.
+- **Suggested chords are placed where the analysis hears them:** the rule gives a root and a
+  chord, the root is placed on the key's degree by its name in the key, and `analyze_chord`
+  decides the place, so D♭7 before C comes back as `subV7` and Am7 before D7 in a split as
+  `vi7`. A substitute chord is analysed with the chord after it: the next substitute chord, then
+  the original's next chord, except that a dominant whose next chord is not its target is
+  followed by the target (the key's triad there), so a tritone substitute reads as `subV7` even
+  at the end of a progression. A split shares the original's beats (the last chord takes the
+  remainder; a one-beat chord isn't split). A suggestion that sounds like the original or an
+  earlier one is dropped.
+- **Cadences and patterns come from the analysis,** not from the rules: a substitute's are the
+  patterns of the whole progression with it in place that take in one of its chords; a next
+  chord's are those that end on it after the progression up to the chord. So a split into ii–V
+  before I names a ii–V–I and an authentic cadence, ♭VII7 → I the backdoor, iv → I the minor
+  plagal cadence, without the rules repeating the analysis.
+- **Chord-scales through the scale finder:** the scales of the current catalog on the chord's
+  root holding all its notes and its bass (max_missing 0, the root as bass). Those a
+  `[[chord-scale]]` rule names come first (Lydian dominant for a tritone substitute); the rest
+  are ranked by fit: the key's scale (or a borrowed chord's mode on the tonic) with each chord
+  note outside it in place of the scale note on its letter (D7 in C: C D E F♯ G A B), then fewest
+  scale notes outside that set, fewest of its notes left out, and the finder's order. That gives
+  Mixolydian for V7 and V7/V, Phrygian dominant for V7/vi, Mixolydian ♭6 for V7/ii, Lydian for
+  IVmaj7 and ♭VI, Dorian for a borrowed iv, and puts 7-note scales from the key before bebop
+  scales and pentatonics with notes outside. Notes are named from the root's letter; `outside`
+  lists those not in the key.
+- **WASM:** `chordSubstitutes(progression, index)`, `nextChords(progression, index)` and
+  `chordScales(progression, index, accidentals, limit?)` in `progressions/suggest.rs`; suggested
+  chords as `ProgressionChordData` at the analysed place with numeral, function and why they are
+  outside the key; an index with no chord throws.
+- Rejected: matching rules on numeral text (`V7` would miss V9, and minor keys count their own
+  degrees); writing the cadence each next chord makes into the rules (it would repeat, and
+  drift from, the analysis); ranking chord-scales by plain fit to the key (D bebop Dorian, which
+  holds both F and F♯, beat D Mixolydian for V7/V) or with no key at all (every scale holding the
+  chord tones would tie).
+
+**Consequences.**
+- The suggestions card gets substitutes and next chords with reasons, tags and patterns from
+  two calls, and can insert or replace with the `ProgressionChordData` given; the neck gets a
+  ranked chord-scale from a third.
+- Rules can be added without code as long as they fit the conditions and chord forms; a new kind
+  of condition or substitute kind needs code.
+- Suggestions are the same in every key (a property test); the suggested chord's numeral is the
+  analysis's reading (`vi7` in a split of V7/V), which may not be the textbook name (ii7/V).
 
 ## ADR-82: Capo helper: Open shapes at every capo from 0 to 7, ranked by a cost comparable across capos, shapes named as played
 
