@@ -10,8 +10,10 @@
 //! Later M12 items add their own functions here (built-ins, analysis, voice leading).
 
 mod analysis;
+mod capo;
 
 pub use analysis::{analyze_progression, keys_that_fit_js};
+pub use capo::capo_options_js;
 
 use serde::{Deserialize, Serialize};
 use theory::progressions::ProgressionCatalog;

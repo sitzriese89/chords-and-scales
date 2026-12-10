@@ -9,7 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 use theory::progressions::voice_leading::{
-    Transition, VoiceLeadingMode, VoiceLeadingOptions, voice_lead as lead,
+    Transition, VoiceLeading, VoiceLeadingMode, VoiceLeadingOptions, voice_lead as lead,
 };
 use wasm_bindgen::prelude::*;
 
@@ -135,11 +135,30 @@ struct ChordRecord {
     from_previous: Option<StepRecord>,
 }
 
+/// A `VoiceLeading` object (also part of `capoOptions`' results).
 #[derive(Serialize)]
-struct LeadRecord {
+pub(crate) struct LeadRecord {
     chords: Vec<ChordRecord>,
     cost: i32,
     window: Option<u8>,
+}
+
+impl From<&VoiceLeading> for LeadRecord {
+    fn from(led: &VoiceLeading) -> Self {
+        Self {
+            chords: led
+                .chords
+                .iter()
+                .map(|chord| ChordRecord {
+                    voicing: chord.voicing.as_ref().map(VoicingRecord::from),
+                    locked: chord.locked,
+                    from_previous: chord.from_previous.as_ref().map(StepRecord::from),
+                })
+                .collect(),
+            cost: led.cost,
+            window: led.window,
+        }
+    }
 }
 
 fn options_arg(options: Option<VoiceLeadingOptionsArg>) -> Result<VoiceLeadingOptions, JsError> {
@@ -181,17 +200,5 @@ pub fn voice_lead(
     let options = options_arg(options)?;
     let led = with_catalog(|catalog| lead(&progression, catalog, &tuning, frets, capo, &options))
         .map_err(|err| JsError::new(&err.to_string()))?;
-    to_js(&LeadRecord {
-        chords: led
-            .chords
-            .iter()
-            .map(|chord| ChordRecord {
-                voicing: chord.voicing.as_ref().map(VoicingRecord::from),
-                locked: chord.locked,
-                from_previous: chord.from_previous.as_ref().map(StepRecord::from),
-            })
-            .collect(),
-        cost: led.cost,
-        window: led.window,
-    })
+    to_js(&LeadRecord::from(&led))
 }

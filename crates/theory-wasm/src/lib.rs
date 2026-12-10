@@ -41,6 +41,7 @@ pub use notes::{
     pitch_class_of, relative_key, spell_chord_in_key, spell_in_key, spell_pitch_class,
 };
 pub use positions::{fret_window_positions, three_nps_patterns};
+pub use progressions::capo_options_js;
 pub use progressions::progression_catalog;
 pub use progressions::{analyze_progression, keys_that_fit_js};
 pub use progressions::{
