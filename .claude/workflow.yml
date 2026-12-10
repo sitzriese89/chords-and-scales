@@ -1,0 +1,42 @@
+# Configuration for the `implement` skill (agent-playbook).
+# Claude reads this file as text; comments are fine. Leave a key out when it doesn't apply.
+
+repo: sitzriese89/chords-and-scales
+summary: a Rust + Tauri 2 + Svelte app that shows scales and chords on a guitar/bass fretboard
+
+worker:
+  # Model for the background workers: inherit (= coordinator's model) | opus | sonnet | haiku | fable
+  model: inherit
+  # Reasoning effort for workers: inherit | low | medium | high | xhigh | max
+  effort: inherit
+  target_dir: 'C:\t\c{n}'
+  setup:
+    - pnpm --dir app install
+  tests:
+    - "Core: unit tests, property tests where an invariant exists."
+    - "Catalog data: passes the catalog validation tests."
+    - "WASM exports: a TS-side test calling them."
+    - "UI: vitest component tests."
+
+shared_files:
+  - path: crates/theory/src/lib.rs, crates/theory-wasm/src/lib.rs
+    parallel_ok: one-line mod / pub use additions (resolved at merge)
+  - path: app/src/App.svelte and the app layout
+  - path: the settings schema
+  - path: app/package.json, Cargo.toml (dependency lists)
+
+review:
+  checks:
+    - No theory logic in theory-wasm or the frontend.
+    - No IO in crates/theory.
+    - Catalog changes are TOML, not code.
+    - Stored data goes through Storage and works in both implementations.
+  run: pnpm --dir app dev in the PR's worktree, open http://localhost:1420
+  post_comment: false
+
+after_merge: []
+
+cleanup:
+  stop: [node]
+
+report_hint: anything worth trying by hand in the app
