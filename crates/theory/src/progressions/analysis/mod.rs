@@ -233,16 +233,20 @@ pub fn borrowing_modes(key: Key) -> Vec<Mode> {
 
 /// A chord as heard: root, intervals and bass as pitch classes, with its place in the key.
 #[derive(Debug, Clone, Copy)]
-struct Sound {
-    place: ChordPlace,
-    root: PitchClass,
+pub(in crate::progressions) struct Sound {
+    pub(in crate::progressions) place: ChordPlace,
+    pub(in crate::progressions) root: PitchClass,
     /// Bit `n` set for a chord tone `n` semitones above the root (within the octave).
-    intervals: u16,
-    bass: Option<PitchClass>,
+    pub(in crate::progressions) intervals: u16,
+    pub(in crate::progressions) bass: Option<PitchClass>,
 }
 
 impl Sound {
-    fn of(chord: &ProgressionChord, key: Key, catalog: &ChordCatalog) -> Self {
+    pub(in crate::progressions) fn of(
+        chord: &ProgressionChord,
+        key: Key,
+        catalog: &ChordCatalog,
+    ) -> Self {
         let root = chord.root_name(key, Accidentals::Sharps).name.pitch_class();
         let intervals = catalog.get(&chord.chord_id).map_or(1, |found| {
             found
@@ -260,20 +264,20 @@ impl Sound {
         }
     }
 
-    fn has(&self, semitones: u8) -> bool {
+    pub(in crate::progressions) fn has(&self, semitones: u8) -> bool {
         self.intervals & 1 << semitones != 0
     }
 
-    fn major_third(&self) -> bool {
+    pub(in crate::progressions) fn major_third(&self) -> bool {
         self.has(4)
     }
 
-    fn minor_third(&self) -> bool {
+    pub(in crate::progressions) fn minor_third(&self) -> bool {
         self.has(3) && !self.has(4)
     }
 
     /// A major 3rd and no major 7th: a major triad or a dominant chord (7, 9, 13, altered).
-    fn dominant(&self) -> bool {
+    pub(in crate::progressions) fn dominant(&self) -> bool {
         self.has(4) && !self.has(11)
     }
 
@@ -283,7 +287,7 @@ impl Sound {
     }
 
     /// A minor 3rd and a diminished 5th: diminished, diminished 7th, half-diminished.
-    fn diminished(&self) -> bool {
+    pub(in crate::progressions) fn diminished(&self) -> bool {
         self.minor_third() && self.has(6) && !self.has(7)
     }
 
@@ -293,7 +297,7 @@ impl Sound {
     }
 
     /// Whether every note (chord tones and bass) is in the scale of `mode` on `tonic`.
-    fn fits(&self, tonic: PitchClass, mode: Mode) -> bool {
+    pub(in crate::progressions) fn fits(&self, tonic: PitchClass, mode: Mode) -> bool {
         let scale = mode.semitones();
         let in_scale = |pc: PitchClass| scale.contains(&tonic.interval_to(pc).semitones());
         (0..12u8)

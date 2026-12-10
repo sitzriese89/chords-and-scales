@@ -96,7 +96,7 @@ export interface KeyFit {
 
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
-enum OutsideRecord {
+pub(super) enum OutsideRecord {
     Secondary,
     Borrowed {
         mode: &'static str,
@@ -107,7 +107,7 @@ enum OutsideRecord {
 }
 
 impl OutsideRecord {
-    fn new(outside: Outside, key: Key) -> Self {
+    pub(super) fn new(outside: Outside, key: Key) -> Self {
         match outside {
             Outside::Secondary => Self::Secondary,
             Outside::Borrowed { mode } => Self::Borrowed {
