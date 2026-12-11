@@ -6,9 +6,9 @@ summary: a Rust + Tauri 2 + Svelte app that shows scales and chords on a guitar/
 
 worker:
   # Model for the background workers: inherit (= coordinator's model) | opus | sonnet | haiku | fable
-  model: inherit
+  model: sonnet
   # Reasoning effort for workers: inherit | low | medium | high | xhigh | max
-  effort: inherit
+  effort: medium
   target_dir: 'C:\t\c{n}'
   setup:
     - pnpm --dir app install
