@@ -11,7 +11,7 @@
  * - `strum(midis)`: the notes of a chord, string by string, lowest string first (or last with
  *   `direction: 'up'`). Replaces what was playing.
  * - `stop()`: fades out everything.
- * - `transportSink()`: what the Progressions page's playback needs (ADR-85): the context's
+ * - `transportSink()`: what the Progressions page's playback needs (ADR-87): the context's
  *   clock, and chords and clicks started at a time on it, without replacing what rings.
  *
  * The browser only lets a page make sound after a user gesture, and the engine holds to that
@@ -193,7 +193,7 @@ export class AudioEngine {
   }
 
   /**
-   * What the transport (ADR-85) plays through, or null when nothing can sound: muted, volume 0,
+   * What the transport (ADR-87) plays through, or null when nothing can sound: muted, volume 0,
    * no gesture yet or no Web Audio. `now` is the context's clock in seconds; `chord` starts the
    * events and `click` a metronome tick at a time on that clock. They add to what rings, and
    * `stop` fades all of it. Take one when playback starts: unmuting later does not change it.

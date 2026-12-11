@@ -43,7 +43,14 @@ export const THEMES = ['system', 'light', 'dark'] as const;
 export const CHORD_SYMBOL_STYLES = ['standard', 'jazz'] as const;
 /** What a chord card of the Progressions page leads with (SPEC §5.12): numerals, symbols or Nashville numbers. */
 export const PROGRESSION_SHOWS = ['roman', 'symbols', 'nashville'] as const;
-/** The playback row of the Progressions page (SPEC §5.12, ADR-85): what Loop plays, how chords sound. */
+/** How the shapes strip picks a shape per chord (SPEC §5.12, ADR-79): the core's voice-leading modes. */
+export const VOICE_LEADING_MODES = [
+  'smoothest',
+  'stay-in-position',
+  'open-shapes',
+  'as-chosen',
+] as const;
+/** The playback row of the Progressions page (SPEC §5.12, ADR-87): what Loop plays, how chords sound. */
 export const LOOPS = ['off', 'all', 'bars'] as const;
 export const PLAY_AS = ['block', 'strum', 'arpeggio', 'pattern'] as const;
 export const PLAY_PATTERNS = ['down', 'eighths', 'folk', 'pop', 'waltz', 'bass-chord'] as const;
@@ -77,6 +84,7 @@ export type Accidentals = (typeof ACCIDENTALS)[number];
 export type LabelMode = (typeof LABEL_MODES)[number];
 export type Theme = (typeof THEMES)[number];
 export type ProgressionShow = (typeof PROGRESSION_SHOWS)[number];
+export type VoiceLeadingMode = (typeof VOICE_LEADING_MODES)[number];
 export type Loop = (typeof LOOPS)[number];
 export type PlayAs = (typeof PLAY_AS)[number];
 export type PlayPattern = (typeof PLAY_PATTERNS)[number];
@@ -174,7 +182,11 @@ export interface Settings {
     builtIn: boolean;
     /** What the chord cards lead with (ADR-84). */
     show: ProgressionShow;
-    /** The playback row (ADR-85). */
+    /** How the shapes strip chooses a shape for each chord (ADR-86); settable from outside it. */
+    voiceLeading: VoiceLeadingMode;
+    /** Stay in position: the first fret of the 5-fret window; 0 lets the search choose. */
+    window: number;
+    /** The playback row (ADR-87). */
     tempo: number;
     loop: Loop;
     playAs: PlayAs;
@@ -222,6 +234,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
     id: '',
     builtIn: true,
     show: 'roman',
+    voiceLeading: 'smoothest',
+    window: 0,
     tempo: 100,
     loop: 'all',
     playAs: 'strum',
@@ -494,6 +508,12 @@ export function parseSettings(text: string): ParsedSettings {
     id: progressionsTable.has('id') ? progressionsTable.text('id', d.progressions.id) : '',
     builtIn: progressionsTable.boolean('built_in', d.progressions.builtIn),
     show: progressionsTable.oneOf('show', PROGRESSION_SHOWS, d.progressions.show),
+    voiceLeading: progressionsTable.oneOf(
+      'voice_leading',
+      VOICE_LEADING_MODES,
+      d.progressions.voiceLeading,
+    ),
+    window: progressionsTable.integer('window', 0, MAX_FRETS, d.progressions.window),
     tempo: progressionsTable.integer('tempo', MIN_TEMPO, MAX_TEMPO, d.progressions.tempo),
     loop: progressionsTable.oneOf('loop', LOOPS, d.progressions.loop),
     playAs: progressionsTable.oneOf('play_as', PLAY_AS, d.progressions.playAs),
@@ -569,6 +589,8 @@ export function serializeSettings(settings: Settings): string {
       ...(settings.progressions.id ? { id: settings.progressions.id } : {}),
       built_in: settings.progressions.builtIn,
       show: settings.progressions.show,
+      voice_leading: settings.progressions.voiceLeading,
+      window: settings.progressions.window,
       tempo: settings.progressions.tempo,
       loop: settings.progressions.loop,
       play_as: settings.progressions.playAs,

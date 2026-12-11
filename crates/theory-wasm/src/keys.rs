@@ -7,7 +7,7 @@
 //! chords count). Invalid input throws a JS `Error`.
 
 use serde::Serialize;
-use theory::{ChordPlace, Glyphs, Key, KeyChord, RelatedKey};
+use theory::{ChordPlace, ChordRoot, Glyphs, Key, KeyChord, RelatedKey};
 use wasm_bindgen::prelude::*;
 
 use crate::chords;
@@ -48,6 +48,8 @@ export interface KeyChordTone {
 export interface KeyChord {
   /** Where its root sits in the key, as `spellChordInKey` takes it. */
   place: ChordPlace;
+  /** The place as a progression chord's `root` (`b6`, `5/2`): with `chordId` it makes a `ProgressionChordData`. */
+  root: string;
   /** The chord's numeral; for a secondary chord its numeral in its target's key (`V7`). */
   numeral: RomanNumeralParts;
   /** A secondary chord's target: the key's triad on that degree (`ii`); null otherwise. */
@@ -135,6 +137,7 @@ struct ToneRecord {
 #[serde(rename_all = "camelCase")]
 struct ChordRecord {
     place: PlaceRecord,
+    root: String,
     numeral: Numeral,
     target: Option<Numeral>,
     numeral_text: String,
@@ -147,6 +150,7 @@ impl From<KeyChord> for ChordRecord {
     fn from(chord: KeyChord) -> Self {
         Self {
             numeral_text: chord.format_numeral(Glyphs::Unicode),
+            root: ChordRoot::Place(chord.place).to_string(),
             place: chord.place.into(),
             numeral: chord.numeral.into(),
             target: chord.target.map(Numeral::from),

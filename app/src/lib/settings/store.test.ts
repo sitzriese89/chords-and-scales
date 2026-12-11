@@ -179,7 +179,13 @@ describe('audio and chord panel settings in both Storage implementations (ADR-4)
       const first = new SettingsStore(open());
       await first.load();
       expect(first.warning).toBeNull();
-      expect(first.current.progressions).toMatchObject({ id: '', builtIn: true, show: 'roman' });
+      expect(first.current.progressions).toMatchObject({
+        id: '',
+        builtIn: true,
+        show: 'roman',
+        voiceLeading: 'smoothest',
+        window: 0,
+      });
       await first.update({ page: 'progressions' });
       await first.update({ progressions: { id: 'turnaround', builtIn: false, show: 'symbols' } });
 
@@ -191,6 +197,8 @@ describe('audio and chord panel settings in both Storage implementations (ADR-4)
         id: 'turnaround',
         builtIn: false,
         show: 'symbols',
+        voiceLeading: 'smoothest',
+        window: 0,
       });
       expect(await open().read(SETTINGS_DOCUMENT)).toMatch(
         /\[progressions\]\nid = "turnaround"\nbuilt_in = false\nshow = "symbols"/,

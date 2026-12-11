@@ -17,7 +17,7 @@
   undo and redo; the buttons above the bars do the same. With a mouse a card is dragged to
   move it and its right edge dragged to change its length.
 
-  While the progression plays (ADR-85) the card of the chord playing is tinted and has a bar under
+  While the progression plays (ADR-87) the card of the chord playing is tinted and has a bar under
   it (`aria-current="step"`), the beat is marked on the ruler, the bars of a Loop of "Bars" are
   shaded there, and the bars scroll to keep the beat in view.
 -->
@@ -55,7 +55,7 @@
   const perBar = $derived(beatsPerBar(draft?.time ?? '4/4'));
   const totalBeats = $derived(view?.totalBeats ?? 0);
 
-  // Playback (ADR-85): the chord and the beat playing, and the bars a Loop of "Bars" repeats.
+  // Playback (ADR-87): the chord and the beat playing, and the bars a Loop of "Bars" repeats.
   const playingChord = $derived(prog.playingChord);
   const playBeat = $derived(prog.playhead && !prog.playhead.countIn ? prog.playhead.beat : null);
   const loop = $derived(

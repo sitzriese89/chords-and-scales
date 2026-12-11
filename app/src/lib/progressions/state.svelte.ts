@@ -10,6 +10,7 @@
  */
 import { createContext } from 'svelte';
 import type { Playhead } from '../audio';
+import { instrumentTuning } from '../instrument/tuning';
 import type { SettingsStore } from '../settings';
 import type { UserFiles } from '../storage';
 import {
@@ -19,9 +20,12 @@ import {
   parseProgressions,
   transposeProgression,
   transposeProgressionTo,
+  voiceLead,
   writeProgressions,
   type KeyMode,
+  type ProgressionChordData,
   type ProgressionData,
+  type VoiceLeading,
 } from '../theory';
 import type { UserCatalogs } from '../user-catalogs.svelte';
 
@@ -61,6 +65,9 @@ export function beatsPerBar(time: string): number {
   const beats = Number.parseInt(time, 10);
   return beats >= 1 ? beats : 4;
 }
+
+/** A shape as a progression stores it (ADR-86): frets lowest string first, null for a muted one. */
+export type ChordShape = (number | null)[];
 
 /** The progression without what only a built-in has (its group and tags). */
 function plain(progression: ProgressionData): ProgressionData {
@@ -106,7 +113,7 @@ export class ProgressionState {
    */
   chosen = $state<number | null>(null);
 
-  // Playback (M13.3, ADR-85). The playback row sets these; the bars mark them, and the shapes and
+  // Playback (M13.3, ADR-87). The playback row sets these; the bars mark them, and the shapes and
   // the neck follow `playingChord`.
   /** Playback is running, from Play until Stop or the end of a play-once run. */
   playing = $state(false);
@@ -175,6 +182,58 @@ export class ProgressionState {
     );
     return [...TIME_SIGNATURES, ...extra];
   });
+
+  /**
+   * The shapes of the draft's chords, voice-led by the core on the current instrument, the
+   * voicing constraints and the voice-leading settings (`[progressions]`, ADR-79, ADR-86); `led`
+   * is null with no chords or when the core refuses (then `shapesProblem` says why).
+   */
+  private readonly leading = $derived.by(
+    (): { led: VoiceLeading | null; problem: string | null } => {
+      const draft = this.draft;
+      if (!draft || draft.chords.length === 0) return { led: null, problem: null };
+      // The user's tunings and chords can change under the shapes (ADR-24).
+      void this.catalogs.revision;
+      const { instrument, voicings, progressions } = this.settings.current;
+      // A window that no longer fits the capo or the neck is left to the search.
+      const fits = progressions.window > instrument.capo && progressions.window <= instrument.frets;
+      try {
+        const led = voiceLead(
+          $state.snapshot(draft),
+          instrumentTuning(instrument),
+          instrument.frets,
+          instrument.capo,
+          {
+            ...voicings,
+            mode: progressions.voiceLeading,
+            window: fits ? progressions.window : null,
+          },
+        );
+        return { led, problem: null };
+      } catch (error) {
+        return { led: null, problem: message(error) };
+      }
+    },
+  );
+
+  /** The core's voice-leading result for the draft: shapes, locks and the change between them. */
+  readonly led = $derived(this.leading.led);
+
+  /** Why the shapes could not be chosen, in the core's words; null when they could. */
+  readonly shapesProblem = $derived(this.leading.problem);
+
+  /**
+   * The one accessor for what is played: the current shape of every chord, frets lowest string
+   * first with null for a muted string (the form `ProgressionChordData.shape` locks), or null
+   * for a chord with no playable shape. Empty while the core gives none. Playback (M13.3) and
+   * the neck (M13.6) read this; the mode behind it is `settings.progressions.voiceLeading`.
+   */
+  readonly shapes = $derived.by(
+    (): (ChordShape | null)[] =>
+      this.led?.chords.map((chord) =>
+        chord.voicing ? chord.voicing.strings.map((string) => string?.fret ?? null) : null,
+      ) ?? [],
+  );
 
   /** Whether the draft is one of the user's saved progressions. */
   readonly isMine = $derived(this.source !== null && !this.source.builtIn);
@@ -399,6 +458,57 @@ export class ProgressionState {
     this.record();
     draft.chords.push({ root: '1', chord: tonic, beats: bar });
     this.chosen = 0;
+    return true;
+  }
+
+  /**
+   * Locks chord `index` to `shape` (frets lowest string first): the other chords' shapes are
+   * chosen around it, and it is kept when the progression is saved. False if there is no such
+   * chord or it already has this shape locked.
+   */
+  lockShape(index: number, shape: ChordShape): boolean {
+    const chord = this.draft?.chords[index];
+    if (!chord) return false;
+    if (chord.shape && chord.shape.join() === shape.join()) return false;
+    this.record();
+    chord.shape = [...shape];
+    return true;
+  }
+
+  /** Takes the lock off chord `index`; its shape is chosen with the others again. */
+  unlockShape(index: number): boolean {
+    const chord = this.draft?.chords[index];
+    if (!chord || !chord.shape) return false;
+    this.record();
+    delete chord.shape;
+    return true;
+  }
+
+  /**
+   * Inserts `chord` after the chosen chord (at the start of an empty progression) and chooses
+   * it: the one path the palette and the suggestions add chords by. `chord` is a
+   * `ProgressionChordData` as the core gives it; it is copied. False if there is no draft.
+   */
+  insertAfter(chord: ProgressionChordData): boolean {
+    const list = this.draft?.chords;
+    if (!list) return false;
+    this.record();
+    const place = Math.min(list.length, (this.chosen ?? list.length - 1) + 1);
+    list.splice(place, 0, structuredClone($state.snapshot(chord)));
+    this.chosen = place;
+    return true;
+  }
+
+  /**
+   * Replaces chord `index` with `chords` (one, or two for a split into ii–V) and chooses the
+   * first of them. False if there is no such chord or nothing to put in its place.
+   */
+  replaceChord(index: number, chords: readonly ProgressionChordData[]): boolean {
+    const list = this.draft?.chords;
+    if (!list?.[index] || chords.length === 0) return false;
+    this.record();
+    list.splice(index, 1, ...chords.map((chord) => structuredClone($state.snapshot(chord))));
+    this.chosen = index;
     return true;
   }
 

@@ -107,7 +107,7 @@ export function renderPluck(
   return out;
 }
 
-/** The metronome click (ADR-85): a short sine blip, higher on the first beat of a bar. */
+/** The metronome click (ADR-87): a short sine blip, higher on the first beat of a bar. */
 export const CLICK_HZ = 1000;
 export const CLICK_ACCENT_HZ = 1600;
 const CLICK_SECONDS = 0.03;

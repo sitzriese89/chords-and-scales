@@ -95,6 +95,8 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 82 | [Capo helper: Open shapes at every capo from 0 to 7, ranked by a cost comparable across capos, shapes named as played](#adr-82-capo-helper-open-shapes-at-every-capo-from-0-to-7-ranked-by-a-cost-comparable-across-capos-shapes-named-as-played) | Accepted |
 | 83 | [The Progressions page's shell: a working copy saved as the user's, tags only on built-ins, `progressions.toml` through `UserCatalogs`](#adr-83-the-progressions-pages-shell-a-working-copy-saved-as-the-users-tags-only-on-built-ins-progressionstoml-through-usercatalogs) | Accepted |
 | 84 | [The bars: one card per chord, the model's numeral on it, the analysis in the note, edits recorded as whole drafts](#adr-84-the-bars-one-card-per-chord-the-models-numeral-on-it-the-analysis-in-the-note-edits-recorded-as-whole-drafts) | Accepted |
+| 85 | [The chord palette and suggestions: the core names the chords, one insert path, a symbol or a numeral typed, Use acts at once](#adr-85-the-chord-palette-and-suggestions-the-core-names-the-chords-one-insert-path-a-symbol-or-a-numeral-typed-use-acts-at-once) | Accepted |
+| 86 | [The shapes strip: the core's voice leading on the working copy, the lock stored on the chord, the mode a setting](#adr-86-the-shapes-strip-the-cores-voice-leading-on-the-working-copy-the-lock-stored-on-the-chord-the-mode-a-setting) | Accepted |
 
 ---
 
@@ -3757,7 +3759,104 @@ path, and where the chosen chord lives.
   based drag is worth its code.
 - M13.3's playhead can use the same beat widths; M13.4 adds chords through the same methods.
 
-## ADR-85: Playback of a progression: scheduled ahead on the audio clock, beats not seconds, the shape lookup in one place
+## ADR-85: The chord palette and suggestions: the core names the chords, one insert path, a symbol or a numeral typed, Use acts at once
+
+**Context.** M13.4 (#158) adds to the Progressions page (ADR-71) the palette that puts chords in
+without typing and the suggestions for the chosen chord, on the key relationships (ADR-77), the
+suggestion rules (ADR-81) and the bars' editing (ADR-84). Left open: where a palette chord's
+`root` comes from, how typed text is read, what a click and Use do to the draft, and how the two
+cards share the row.
+
+**Decision.**
+- **The core lists the chords.** The palette's rows come from `keyChords`, `borrowedChords`
+  (from the mode `borrowedFrom` names) and `secondaryDominants`, as triads or 7th chords; the page
+  filters nothing and works out nothing. `KeyChord` gains `root`, the chord's place written as a
+  progression chord's `root` (`b6`, `5/2`), so TypeScript never turns a place object into text;
+  `root` with `chordId` is a `ProgressionChordData`. A chord the catalog has no id for is left
+  out. Triads or 7th chords is a choice of the card (not a setting): it starts at triads.
+- **One insert path.** `ProgressionState.insertAfter(chord)` puts a chord after the chosen one
+  (first in an empty progression) and chooses it; `replaceChord(index, chords)` swaps one chord for
+  one or two. Both record one undo step, like the bars' edits. A palette chord is a bar long
+  (the time signature's beats); a suggested chord keeps the length the core gave it (as long as
+  the chord it follows or replaces, halves for a split).
+- **Typed text is read by the core:** as a chord symbol (`parseChordSymbol`: the root stays a
+  note name, a slash bass is kept), else as a Roman numeral (`parseNumeral`: a place in the key).
+  If neither reads, the message of the reading that got further is shown, in an alert tied to the
+  field; the text stays.
+- **Suggestions** are the core's `nextChords` (insert after) and `chordSubstitutes` (replace), for
+  the chosen chord, with the rule's reason and, where it has one, its mood tag. Their symbols come
+  from `progressionView` on the suggested chords in the draft's key, so spelling and the symbol
+  style are the page's. Use acts at once and is one undo step; the chosen chord moves to the new
+  chord, so the suggestions follow. Cadence patterns the core returns are not shown here.
+- **Layout:** the two cards are a grid of auto-fitting columns with a minimum width, side by side
+  where there is room and stacked where not, with no breakpoint. Added chords are announced in a
+  polite status line under each card, since the buttons stay where they are.
+- Rejected: a place-to-text helper in TypeScript (theory in the UI); separate insert code for the
+  palette and Use (two paths to keep equal); a Triads/7ths setting in `settings.toml` for one
+  toggle (it can be added if wanted).
+
+**Consequences.**
+- The circle picker (M14.3) can add chords through `insertAfter` with the same `root` from
+  `KeyChord`.
+- A replace drops a locked shape of the chord it replaces; the new chord has none.
+
+## ADR-86: The shapes strip: the core's voice leading on the working copy, the lock stored on the chord, the mode a setting
+
+**Context.** M13.5 (#159) puts the shapes ADR-71 described under the bars: one diagram per chord,
+chosen by voice leading (ADR-79), lockable, with the change between two shapes written out and a
+way to play them. Left open: where the shapes are computed and kept, what a lock is and how it
+is set, where the mode lives so the capo helper (M13.7) can switch it, how to browse a chord's
+other shapes, and what "Strum shapes" does before the playback row (M13.3) exists.
+
+**Decision.**
+- **One accessor.** `ProgressionState.shapes` is the current shape of every chord of the draft:
+  frets lowest string first, `null` for a muted string, the form `ProgressionChordData.shape`
+  stores, or `null` for a chord with no shape. It is derived from `voiceLead` (ADR-79) on the
+  draft, the instrument, tuning, fret count and capo, the Chords page's voicing constraints
+  (ADR-37) and the voice-leading settings, so every edit, lock and setting re-chooses the shapes
+  by itself. The whole result (`led`: the voicings, which are locked, the change between each
+  pair) and the core's refusal, if any (`shapesProblem`), are beside it. Playback (M13.3) and the
+  neck (M13.6) read these, and no theory is done in TypeScript.
+- **The mode and window are settings** under `[progressions]`: `voice_leading` (`smoothest`
+  default, `stay-in-position`, `open-shapes`, `as-chosen`) and `window` (the first fret of Stay
+  in position's window, `0` for the search's choice; 0 rather than a missing key, as
+  `start_fret`). The strip's controls and any other part of the app change them the same way,
+  `settings.update({ progressions: { voiceLeading } })`; the capo helper uses it to switch to
+  Open shapes. A stored window that no longer lies above the capo and on the neck is left to
+  the search instead of failing.
+- **A lock is the chord's `shape`** (the model has it, ADR-76): **Lock shape** stores the
+  chosen chord's current frets, **unlock** deletes the key, so a draft that was locked and
+  unlocked is the saved one again and is clean. Both are undo steps (ADR-84). Locks are saved
+  with the progression; the core drops one that doesn't fit (ADR-79) and the strip says so for
+  the chord instead of rewriting the progression.
+- **Browsing is the Voicings list for one chord:** **Browse shapes** opens the generator's best
+  shapes of the chosen chord (`voicingList`, the same constraints and 50 at most) as small
+  diagrams; picking one **locks** it and plays it. There is no separate "preview": a chord with
+  a shape the user picked is a chord with a locked shape, so what is shown is what is saved,
+  and unlocking is how the choice is given back to the search.
+- **The strip** is a sideways-scrolling row of diagrams in the neck's look (ADR-61, ADR-70),
+  each a button with `aria-pressed` for the chosen chord, a tick and an accent ring so colour
+  isn't the only mark, and one tab stop (Left, Right, Home, End move it, as the bars do). Between
+  two diagrams: "n notes kept" (the pitch classes both shapes sound) and "n frets moved", the
+  core's numbers, also in the diagram's accessible name. No new theme tokens.
+- **Strum shapes** strums chord after chord through the existing synth (ADR-28) at a fixed gap
+  of 1.1 s and outlines the one playing. It has no tempo, loop or count-in: those are the
+  playback row's (M13.3), which will play `shapes` on its own schedule; this button is the
+  shapes strip's own quick listen and stops if the progression is replaced.
+- Rejected: a preview of a browsed shape without locking it (two states for one chord, and the
+  user would have to lock it anyway to keep it); the shapes in `ProgressionState` as a stored
+  field (they would go stale on every edit and setting); the mode as strip-local state (the
+  capo helper and the sheet could not reach it); a window of `null` in the settings file (the
+  settings reader has no null).
+
+**Consequences.**
+- Every edit runs `voiceLead` (10–25 ms in WASM for 16 bars, ADR-79) in the derived value; a
+  page with very long progressions would want it debounced, which is not needed at the 50 ms
+  target.
+- M13.3 plays `ProgressionState.shapes`; M13.6 draws the chosen chord's and the next's shapes;
+  M13.7 sets `voiceLeading` to `open-shapes`; M13.8 can snapshot the strip from `led`.
+
+## ADR-87: Playback of a progression: scheduled ahead on the audio clock, beats not seconds, the shape lookup in one place
 
 **Context.** M13.3 (#157) adds the playback row ADR-71 described: Play/Stop, Loop, tempo and Tap,
 Play as, count-in and click, through the synth of ADR-28. It has to keep time over a long loop (a
@@ -3796,11 +3895,11 @@ built in parallel.
   notes again and again. It returns nothing while muted, at volume 0 or before a gesture (ADR-28:
   no context then). In that case playback still runs on the wall clock with a silent sink, so a
   muted player can follow the bars; unmuting during a run takes effect at the next Play.
-- **Which notes to play for chord i is `progressions/playback.ts`,** `playbackPitches`: the
-  core's `voiceLead` in `as-chosen` mode (a locked shape, else the chord's best-ranked one) on
-  the current instrument and voicing constraints, as MIDI numbers lowest string first. M13.5 sets
-  the mode and window the user picked there at this one call, and the shapes it shows are the ones
-  played. A chord with no playable shape is silent.
+- **Playback plays the shapes strip's shapes.** The one place shapes are chosen is
+  `ProgressionState.led` (ADR-86: the core's voice leading in the mode, window and locks the
+  user set); `progressions/playback.ts` only turns its voicings into MIDI numbers, lowest string
+  first (`playbackPitches`). Strip and playback cannot disagree, and changing the mode changes
+  what is played from the next pass. A chord with no playable shape is silent.
 - **The page state gains the playhead** (`ProgressionState.playing`, `playhead`, `loopBars`,
   `playingChord`), which the bars mark (a tint and a bar under the playing card, `aria-current`,
   the beat on the ruler, the looped bars) and the shapes and neck will follow. The bars scroll to

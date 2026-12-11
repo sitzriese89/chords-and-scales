@@ -3,7 +3,7 @@
  * timed events; the engine plays the events. Which notes to play, and in what order, is the
  * caller's business (the core gives the pitches; the tab's `playingOrder` gives the order).
  *
- * The second half is the timing of the Progressions page's playback (ADR-85): how one chord is
+ * The second half is the timing of the Progressions page's playback (ADR-87): how one chord is
  * played in a number of beats (`chordEvents`), which part of the progression a pass plays
  * (`loopRange`, `planPass`) and tap tempo. Timing is not music theory (ADR-2): it never looks at
  * what a chord is, only at the pitches and the beats it is given.
@@ -69,7 +69,7 @@ export function strumEvents(
   return ordered.map((midi, i) => ({ midi, at: i * spread, velocity }));
 }
 
-// --- Playback of a progression (ADR-85) ---------------------------------------------------
+// --- Playback of a progression (ADR-87) ---------------------------------------------------
 
 /**
  * The built-in strumming patterns. A pattern is a string of eighth-note steps, repeated from

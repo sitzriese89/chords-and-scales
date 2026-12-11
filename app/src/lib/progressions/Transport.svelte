@@ -1,12 +1,12 @@
 <!--
   @component
-  The playback row of the Progressions page (SPEC §5.12, ADR-71, ADR-85), docked under the
+  The playback row of the Progressions page (SPEC §5.12, ADR-71, ADR-87), docked under the
   heading card: **Play**/**Stop**, **Loop** (Off, All, or the bars From to To), **Tempo** (40 to
   240 BPM, − and + and **Tap**), **Play as** (Block, Strum, Arpeggio, or a built-in Pattern),
   **Count-in** (Off or 1 bar) and **Click** (Off or On). All of them are saved settings
   (`[progressions]`) and apply to a run in progress, Loop from the next pass.
 
-  The chords sound as the shape the core picks for each (`playback.ts`) through the synth
+  The chords sound as the shapes of the shapes strip (`ProgressionState.led`, `playback.ts`) through the synth
   (ADR-28); the timing is the transport's (`audio/transport.ts`). The playing bar and beat go to
   `ProgressionState.playhead`, which the bars mark and the shapes and neck follow. With sound
   muted it still runs, silently, so the bars can be followed.
@@ -53,8 +53,8 @@
   );
   const empty = $derived((draft?.chords.length ?? 0) === 0);
 
-  // The shapes to play, worked out when playback asks for them, and again when they change.
-  const pitches = $derived(draft ? playbackPitches($state.snapshot(draft), settings.current) : []);
+  // The shapes to play are the strip's: the core's voice leading in the mode the user picked.
+  const pitches = $derived(playbackPitches(prog.led));
 
   let transport: Transport | null = null;
 

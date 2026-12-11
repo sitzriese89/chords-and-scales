@@ -1,5 +1,5 @@
 /**
- * The transport of the Progressions page's playback (SPEC §5.12, ADR-85): plays a progression's
+ * The transport of the Progressions page's playback (SPEC §5.12, ADR-87): plays a progression's
  * chords in time, once or round a loop, with a count-in and a click.
  *
  * Sound is scheduled ahead on the audio clock, not started from timers: a timer wakes every

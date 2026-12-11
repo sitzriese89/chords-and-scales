@@ -23,8 +23,10 @@
     ProgressionPicker,
     ProgressionState,
     Bars,
+    ChordTools,
     ProgressionSummary,
     setProgressionState,
+    Shapes,
     Transport,
   } from './lib/progressions';
   import { SettingsStore, setSettings, type Page } from './lib/settings';
@@ -185,7 +187,7 @@
     shapes, with the chosen one in a panel beside them that stays in view under the toolbar
     (ADR-73).
   - Progressions: the chosen progression's heading card (ADR-71, ADR-83), the playback row
-    under it (ADR-85) and the bars (ADR-84).
+    under it (ADR-87) and the bars (ADR-84).
   - Circle: an empty state until the circle of fifths is built (ADR-71).
   - Sheet: the export sheet (ADR-43).
   The scale and chord editors are modal and live outside the pages, so they open from
@@ -301,6 +303,8 @@
       <ProgressionSummary onchoose={openProgressionPicker} />
       <Transport />
       <Bars />
+      <ChordTools />
+      <Shapes />
     </main>
     <main class="page circle" aria-label="Circle" hidden={page !== 'circle'}>
       <EmptyState

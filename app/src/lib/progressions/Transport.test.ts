@@ -1,4 +1,4 @@
-// The playback row of the Progressions page in the real app (ADR-85): the real WASM core, settings
+// The playback row of the Progressions page in the real app (ADR-87): the real WASM core, settings
 // and browser storage, and the engine on a fake AudioContext whose clock the test moves.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
@@ -10,10 +10,16 @@ import { START_LEAD } from '../audio/transport';
 import { shapePitches } from '../chords/strum';
 import { goTo } from '../../test-shell';
 import { appReady, progressionsPage } from '../../test-shell';
-import { defaultSettings, SETTINGS_DOCUMENT, serializeSettings, type Settings } from '../settings';
+import {
+  defaultSettings,
+  SETTINGS_DOCUMENT,
+  serializeSettings,
+  type Settings,
+  type VoiceLeadingMode,
+} from '../settings';
 import { BrowserStorage, type UserFiles } from '../storage';
-import { keyChords } from '../theory';
-import { voicingList } from '../voicings/list';
+import { instrumentTuning } from '../instrument/tuning';
+import { progressionCatalog, voiceLead } from '../theory';
 import { midiToHz } from '../audio/synth';
 
 const files: UserFiles = { save: async () => true, open: async () => null };
@@ -54,6 +60,46 @@ async function startApp(audio: AudioEngine, change: (s: Settings) => void = () =
 }
 
 const row = () => within(progressionsPage().getByRole('region', { name: 'Playback' }));
+/** Every pitch the shapes of I–V–vi–IV sound in a voice-leading mode, lowest first, once each. */
+function pitchesOf(mode: VoiceLeadingMode, id = 'pop-1-5-6-4'): number[] {
+  const settings = defaultSettings();
+  const pop = progressionCatalog()
+    .groups.flatMap((g) => g.progressions)
+    .find((p) => p.id === id)!;
+  const led = voiceLead(
+    pop,
+    instrumentTuning(settings.instrument),
+    settings.instrument.frets,
+    settings.instrument.capo,
+    { ...settings.voicings, mode, window: null },
+  );
+  const all = led.chords.flatMap((chord) => (chord.voicing ? shapePitches(chord.voicing) : []));
+  return [...new Set(all)].sort((x, y) => x - y);
+}
+
+/** The pitches of the first chord of I–V–vi–IV in the default mode, in string order. */
+function firstChord(mode: VoiceLeadingMode): number[] {
+  const settings = defaultSettings();
+  const pop = progressionCatalog()
+    .groups.flatMap((g) => g.progressions)
+    .find((p) => p.id === 'pop-1-5-6-4')!;
+  const led = voiceLead(
+    pop,
+    instrumentTuning(settings.instrument),
+    settings.instrument.frets,
+    settings.instrument.capo,
+    { ...settings.voicings, mode, window: null },
+  );
+  return shapePitches(led.chords[0].voicing!);
+}
+
+const VARIED = 'pop-6-4-1-5';
+const MODE_NAMES: Record<VoiceLeadingMode, string> = {
+  smoothest: 'Smoothest',
+  'stay-in-position': 'Stay in position',
+  'open-shapes': 'Open shapes',
+  'as-chosen': 'As chosen',
+};
 const group = (name: string) => within(row().getByRole('group', { name }));
 const play = () => row().getByRole('button', { name: /^(Play|Stop)$/ });
 const cards = () =>
@@ -204,7 +250,7 @@ describe('playing', () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(cleanup);
 
-  it('plays the best shape of every chord at its time, and marks the bar and beat', async () => {
+  it('plays the shapes of the strip at their time, and marks the bar and beat', async () => {
     const { audio, context, frequencies } = setup();
     const storage = await startApp(audio, (s) => {
       s.progressions.tempo = 120;
@@ -214,10 +260,8 @@ describe('playing', () => {
     expect(play()).toHaveTextContent('Stop');
     expect(play()).toHaveAttribute('aria-pressed', 'true');
 
-    // The first chord, C, is scheduled ahead for its place on the clock: the core's best shape.
-    const settings = defaultSettings();
-    const tonic = keyChords('C major', 'triads')[0].chordId!;
-    const best = shapePitches(voicingList(settings, { root: 'C', chordId: tonic })[0]);
+    // The first chord, C, is scheduled ahead for its place on the clock: the strip's shape.
+    const best = firstChord('smoothest');
     expect(frequencies).toEqual(best.map(midiToHz));
     expect(context.sources.map((s) => s.starts[0])).toEqual(best.map(() => START_LEAD));
     // A block rings until the chord ends: four beats of half a second.
@@ -245,6 +289,42 @@ describe('playing', () => {
     expect(
       context.gains.slice(1).every((g) => g.gain.targets.some(([target]) => target === 0)),
     ).toBe(true);
+  });
+
+  it('plays what the voice-leading mode picks: changing it changes the notes', async () => {
+    const { audio, context, frequencies } = setup();
+    await startApp(audio, (s) => {
+      s.progressions.id = VARIED;
+      s.progressions.tempo = 240;
+    });
+    const smooth = pitchesOf('smoothest', VARIED);
+    // A mode whose shapes sound other notes than the default's for this progression.
+    const other = (['stay-in-position', 'open-shapes', 'as-chosen'] as const).find(
+      (mode) => pitchesOf(mode, VARIED).join() !== smooth.join(),
+    )!;
+    expect(other).toBeDefined();
+    const open = pitchesOf(other, VARIED);
+
+    /** Plays one pass, the clock moved in small steps for the timer to schedule each. */
+    const playPass = async (from: number) => {
+      frequencies.length = 0;
+      await fireEvent.click(play());
+      for (let t = from; t < from + 4.3; t += 0.15) {
+        at(context, t);
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      await fireEvent.click(play());
+      return [...new Set(frequencies.map((hz) => Math.round(69 + 12 * Math.log2(hz / 440))))].sort(
+        (x, y) => x - y,
+      );
+    };
+    expect(await playPass(0)).toEqual(smooth);
+
+    const strip = within(progressionsPage().getByRole('region', { name: 'Shapes' }));
+    await fireEvent.click(strip.getByRole('radio', { name: MODE_NAMES[other] }));
+    const again = await playPass(100);
+    // Pitches already rendered are reused, so what is heard anew is what the first pass lacked.
+    expect(again).toEqual(open.filter((m) => !smooth.includes(m)));
   });
 
   it('counts in a bar, and clicks while the click is on', async () => {

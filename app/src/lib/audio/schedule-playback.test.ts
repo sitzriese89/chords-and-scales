@@ -1,4 +1,4 @@
-// The timing of the Progressions page's playback (ADR-85): how a chord is played, which beats a
+// The timing of the Progressions page's playback (ADR-87): how a chord is played, which beats a
 // pass covers, tap tempo. The running transport is in transport.test.ts.
 import { describe, expect, it } from 'vitest';
 import { MAX_TEMPO, MIN_TEMPO, PLAY_PATTERNS } from '../settings/schema';
