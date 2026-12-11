@@ -91,9 +91,10 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   last view (root, scale) and the tab view's position (system, 3NPS pattern, fret window,
   direction, highlight; ADR-25), the sound (volume 0–100, mute; ADR-28), the voicing
   browser's constraints (`[voicings]`; ADR-37), the neck's look (`[neck]`, §5.1; ADR-61), whether the
-  Chords page's neck is shown (`[chords]`: `show_neck`, §5.3; ADR-68) and the
-  page shown (`page = "scales" |
-  "chords" | "sheet"` at the top; ADR-51). It is created with
+  Chords page's neck is shown (`[chords]`: `show_neck`, §5.3; ADR-68), the progression the
+  Progressions page shows (`[progressions]`: `id`, left out while none is chosen, and
+  `built_in`; §5.12, ADR-83) and the page shown (`page = "scales" | "chords" | "progressions" |
+  "circle" | "sheet"` at the top; ADR-51, ADR-71). It is created with
   the defaults on first start, read once at start and saved on every change. A file without
   `page` opens on Scales. The `[scale_picker]` and `[settings_panel]` tables (ADR-50) and the
   `[chord_panel]` table (ADR-32) of older versions are skipped without a warning and left
@@ -104,7 +105,8 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   load (ADR-23). The tuning, scale and chord editors rewrite `tunings.toml`, `scales.toml` and
   `chords.toml` when they save (comments are not kept); if the file had items that didn't
   load, the old file is first kept as `tunings-backup.toml`, `scales-backup.toml` or
-  `chords-backup.toml` (ADR-24, ADR-26, ADR-36).
+  `chords-backup.toml`; the same for `progressions.toml` and `progressions-backup.toml`
+  (ADR-24, ADR-26, ADR-36, ADR-83).
 - User themes are `theme-<id>.css` files, read at start (§5.11, ADR-40).
 - The user's progressions are `progressions.toml` (§4.5, ADR-71, ADR-76), read and written by
   the core:
@@ -340,7 +342,7 @@ intervals = ["1", "b3", "b5", "b7"]
 
 ### 4.5 Progressions, Roman numerals and Nashville numbers
 
-The model behind the Progressions page (ADR-71, ADR-76); the page itself is not built yet.
+The model behind the Progressions page (ADR-71, ADR-76; the page is §5.12).
 
 - A **progression** has an id, a name, a key (§4.1), a time signature (`4/4`, `3/4`, `6/8`) and
   chords in order. Each chord lasts a number of beats and may run over a bar line; the bars
@@ -609,12 +611,14 @@ gives one, a mood tag.
     controls on the left, the tab on the right; one column on a narrow window.
 - **Layout** (ADR-51, ADR-53): one toolbar, which stays at the top while the page scrolls,
   and the page under it at the full width of the window. The toolbar holds, left to right:
-  the title; the page tabs **Scales**, **Chords** and **Sheet (n)** (n items on the sheet);
-  **☰ Choose scale** on the Scales page or **☰ Choose chord** on the Chords page; a gap; the
+  the title; the page tabs **Scales**, **Chords**, **Progressions**, **Circle** and **Sheet (n)** (n items
+  on the sheet); **☰ Choose scale**, **☰ Choose chord** or **☰ Choose progression** on the page
+  of that name (the Circle page has none); a gap; the
   instrument button; **⚙ Settings**. On a narrow window it wraps.
   - **Pages.** Scales: the scale explorer, its neck first (ADR-55); its neck shows the scale
     only, never a chord. Chords: the chosen chord's heading card with a neck of the chord's notes,
-    the chosen shape marked on it, and its shapes (§5.3, §5.6; ADR-68). Sheet: the export sheet (§5.10). The tabs are buttons;
+    the chosen shape marked on it, and its shapes (§5.3, §5.6; ADR-68). Sheet: the export sheet (§5.10). Progressions: the chosen progression's heading card (§5.12).
+    Circle: an empty state until the circle of fifths is built. The tabs are buttons;
     the current one has `aria-current="page"`. The page shown is saved (`page` in
     `settings.toml`, §3.2) and the app opens on it; a file without it opens on Scales.
     Scales and Chords keep their state while another page is shown.
@@ -1135,6 +1139,43 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   [docs/theme-tokens.md](docs/theme-tokens.md) (ADR-19, ADR-40). Every built-in theme passes
   every contrast rule in every scheme.
 - An export looks like what is on screen in the chosen theme.
+
+### 5.12 Progressions page (ADR-71, ADR-72, ADR-83)
+
+The page for chords in a row. This part is the page's shell; the bars, playback, palette,
+shapes and neck join it (docs/roadmap.md, M13).
+
+- **Heading card.** The progression's **name**, editable, with ✕ (Clear progression); its length
+  in bars and its time signature (`4/4`, `3/4`, `6/8`), with "unsaved changes" while it differs
+  from what was chosen or saved; its mood tags as chips (a built-in's; the user's progressions
+  have none, since `progressions.toml` has no tags, §3.2); the **Key** (the 15 key names of its
+  mode, F♯ and G♭, C♯ and D♭, C♭ and B among them), the **Mode** (Major, Minor, Dorian, Phrygian,
+  Lydian, Mixolydian, Locrian, Harmonic minor, Melodic minor), the **Time signature** and
+  **Transpose − +** by a semitone. Choosing a key moves the progression there, the numerals
+  staying; choosing a mode moves it to the parallel key on the same tonic, keeping the degrees
+  (§4.5); a move that would need more than a double sharp or flat is refused with a message.
+  Chords are named and spelled by the key (§4.1, ADR-72); where the Sharps/Flats toggle is on
+  the other pages, a note says it does not apply here. Until the bars are built the chords are
+  listed as numeral over symbol. **Save** writes `progressions.toml` (§3.2): one of the user's
+  progressions is replaced, a built-in or a new one is added to the user's under a new id made
+  from its name; the button reads "Save to my progressions" for those and is off while a saved
+  progression has no changes.
+- **No progression chosen** shows an empty state with **☰ Choose progression**. The chosen
+  progression is saved (`[progressions]`, §3.2) and shown again at the next start; changes not
+  saved are not.
+- **Choose progression drawer** (a drawer as the scale picker's, §5.1): a search by name,
+  numerals or chords (`bVII` finds ♭VII, `Dm7` finds the chord as the page shows it); tag chips
+  over the built-ins' tags (§5.7; they hide the user's progressions, which have none); the list
+  — **Your progressions**, then the built-ins by group (§4.5) — each as name and numerals;
+  **Random progression** (from what the list shows, never the one shown while there is
+  another); **New progression** (an empty one in C major, named "New progression"); **Import
+  progressions** (adds the progressions of a `progressions.toml` to the user's, each under a free
+  id; says how many, and how many problems the file had); **Export progressions** (all of the
+  user's, as `progressions.toml`); **Delete progression** for one of the user's, after asking.
+  Choosing another progression, New or Random while there are unsaved changes asks to discard
+  them first.
+- **Circle** (ADR-71): its tab shows an empty state until the circle of fifths page is built
+  (M14.1).
 
 ---
 

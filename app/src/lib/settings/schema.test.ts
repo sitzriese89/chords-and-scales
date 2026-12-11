@@ -37,6 +37,7 @@ const custom: Settings = {
     position: 'ribbons',
   },
   chords: { showNeck: false },
+  progressions: { id: 'turnaround', builtIn: false },
 };
 
 function parsed(text: string) {
@@ -104,6 +105,7 @@ describe('serializeSettings', () => {
         position: 'ribbons',
       },
       chords: { show_neck: false },
+      progressions: { id: 'turnaround', built_in: false },
     });
   });
 
@@ -165,6 +167,26 @@ bord = "clean"
       'chords.show_neck should be true or false, not "no"',
       'chords.neck is not a known setting',
     ]);
+  });
+
+  it('reads the Progressions page, none chosen when it is missing (ADR-83)', () => {
+    // An additive table: a file of the same version without it shows no progression.
+    expect(SETTINGS_VERSION).toBe(1);
+    expect(parsed('version = 1\n').settings.progressions).toEqual({ id: '', builtIn: true });
+    const chosen = parsed('version = 1\n[progressions]\nid = "blues-12-bar"\nbuilt_in = true\n');
+    expect(chosen.problems).toEqual([]);
+    expect(chosen.settings.progressions).toEqual({ id: 'blues-12-bar', builtIn: true });
+    const invalid = parsed('version = 1\n[progressions]\nid = ""\nbuilt_in = 1\nshow = "x"\n');
+    expect(invalid.settings.progressions).toEqual({ id: '', builtIn: true });
+    expect(invalid.problems).toEqual([
+      'progressions.id should be a text of 1 to 64 characters, not ""',
+      'progressions.built_in should be true or false, not 1',
+      'progressions.show is not a known setting',
+    ]);
+    // None chosen is written without an id, and reads back as none.
+    const none = serializeSettings(defaultSettings());
+    expect(none).toMatch(/\[progressions\]\nbuilt_in = true/);
+    expect(parsed(none).problems).toEqual([]);
   });
 
   it('reads the theme id, the Default theme when it is missing (ADR-40)', () => {
@@ -259,14 +281,16 @@ direction = "both"
   });
 
   it('reads the page and falls back to Scales for one it does not know (ADR-51)', () => {
-    expect(parsed('version = 1\npage = "sheet"\n')).toMatchObject({
-      settings: { page: 'sheet' },
-      problems: [],
-    });
+    for (const page of ['progressions', 'circle', 'sheet']) {
+      expect(parsed(`version = 1\npage = "${page}"\n`)).toMatchObject({
+        settings: { page },
+        problems: [],
+      });
+    }
     const result = parsed('version = 1\npage = "explorer"\n');
     expect(result.settings.page).toBe('scales');
     expect(result.problems).toEqual([
-      'page should be "scales" or "chords" or "sheet", not "explorer"',
+      'page should be "scales" or "chords" or "progressions" or "circle" or "sheet", not "explorer"',
     ]);
   });
 

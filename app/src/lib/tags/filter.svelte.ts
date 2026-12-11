@@ -18,6 +18,7 @@ import {
   listScales,
   listTags,
   scaleTags,
+  type BuiltinProgressionData,
   type ChordInfo,
   type ScaleInfo,
 } from '../theory';
@@ -37,8 +38,13 @@ export interface TaggedFamily<T> {
 
 /** Where a filter reads its catalog. */
 export interface TagSource<T> {
-  /** Which tags apply: those with a threshold for this kind. */
-  kind: 'scales' | 'chords';
+  /**
+   * Which tags apply: those with a threshold for this kind. Progressions have none (their tags
+   * are written in the built-in file, ADR-78): they list `names` instead.
+   */
+  kind?: 'scales' | 'chords';
+  /** The tags that can apply, by name, in the order the rules list them. */
+  names?: () => string[];
   /** The current catalog, by family. */
   families: () => { name: string; items: T[] }[];
   /** The core's tags for an item of the current catalog. */
@@ -57,8 +63,10 @@ export class TagFilter<T extends { id: string }> {
   /** The tags of the current rules that can apply to this kind, by name. */
   readonly available = $derived.by((): string[] => {
     void this.catalogs.revision;
+    const { kind, names } = this.source;
+    if (names) return names();
     return listTags()
-      .filter((tag) => tag[this.source.kind])
+      .filter((tag) => kind && tag[kind])
       .map((tag) => tag.name);
   });
 
@@ -137,10 +145,12 @@ export class TagFilter<T extends { id: string }> {
   }
 }
 
-/** The tag filters of the scale picker and the chord picker. */
+/** The tag filters of the scale, chord and progression pickers. */
 export class TagFilters {
   readonly scales: TagFilter<ScaleInfo>;
   readonly chords: TagFilter<ChordInfo>;
+  /** Over the built-in progressions; the user's carry no tags (ADR-83). */
+  readonly progressions: TagFilter<BuiltinProgressionData>;
 
   constructor(catalogs: UserCatalogs) {
     this.scales = new TagFilter(catalogs, {
@@ -152,6 +162,18 @@ export class TagFilters {
       kind: 'chords',
       families: () => listChords().map((f) => ({ name: f.name, items: f.chords })),
       tagsOf: chordTags,
+    });
+    const builtIns = () => catalogs.progressionGroups.flatMap((g) => g.progressions);
+    this.progressions = new TagFilter(catalogs, {
+      names: () => {
+        const used = builtIns().flatMap((p) => p.tags);
+        return listTags()
+          .map((tag) => tag.name)
+          .filter((name) => used.includes(name));
+      },
+      families: () =>
+        catalogs.progressionGroups.map((g) => ({ name: g.name, items: g.progressions })),
+      tagsOf: (id) => builtIns().find((p) => p.id === id)?.tags ?? [],
     });
   }
 }

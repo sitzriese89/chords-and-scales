@@ -172,6 +172,29 @@ describe('audio and chord panel settings in both Storage implementations (ADR-4)
   );
 
   it.each(implementations)(
+    'keeps the chosen progression and the Progressions page across a restart (ADR-83): %s',
+    async (_, make) => {
+      const open = make();
+      await open().write(SETTINGS_DOCUMENT, 'version = 1\n');
+      const first = new SettingsStore(open());
+      await first.load();
+      expect(first.warning).toBeNull();
+      expect(first.current.progressions).toEqual({ id: '', builtIn: true });
+      await first.update({ page: 'progressions' });
+      await first.update({ progressions: { id: 'turnaround', builtIn: false } });
+
+      const second = new SettingsStore(open());
+      await second.load();
+      expect(second.warning).toBeNull();
+      expect(second.current.page).toBe('progressions');
+      expect(second.current.progressions).toEqual({ id: 'turnaround', builtIn: false });
+      expect(await open().read(SETTINGS_DOCUMENT)).toMatch(
+        /\[progressions\]\nid = "turnaround"\nbuilt_in = false/,
+      );
+    },
+  );
+
+  it.each(implementations)(
     'opens an old file with the side panel tables on Scales, without a warning, and drops them on the next save: %s',
     async (_, make) => {
       const open = make();
