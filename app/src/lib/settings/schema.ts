@@ -43,6 +43,13 @@ export const THEMES = ['system', 'light', 'dark'] as const;
 export const CHORD_SYMBOL_STYLES = ['standard', 'jazz'] as const;
 /** What a chord card of the Progressions page leads with (SPEC §5.12): numerals, symbols or Nashville numbers. */
 export const PROGRESSION_SHOWS = ['roman', 'symbols', 'nashville'] as const;
+/** How the shapes strip picks a shape per chord (SPEC §5.12, ADR-79): the core's voice-leading modes. */
+export const VOICE_LEADING_MODES = [
+  'smoothest',
+  'stay-in-position',
+  'open-shapes',
+  'as-chosen',
+] as const;
 export const INSTRUMENT_KINDS = ['guitar', 'bass'] as const;
 /** Tab positions (ADR-7): a 3-notes-per-string pattern or a fret window. */
 export const POSITION_SYSTEMS = ['3nps', 'window'] as const;
@@ -70,6 +77,7 @@ export type Accidentals = (typeof ACCIDENTALS)[number];
 export type LabelMode = (typeof LABEL_MODES)[number];
 export type Theme = (typeof THEMES)[number];
 export type ProgressionShow = (typeof PROGRESSION_SHOWS)[number];
+export type VoiceLeadingMode = (typeof VOICE_LEADING_MODES)[number];
 export type ChordSymbolStyle = (typeof CHORD_SYMBOL_STYLES)[number];
 export type InstrumentKind = (typeof INSTRUMENT_KINDS)[number];
 export type PositionSystem = (typeof POSITION_SYSTEMS)[number];
@@ -164,6 +172,10 @@ export interface Settings {
     builtIn: boolean;
     /** What the chord cards lead with (ADR-84). */
     show: ProgressionShow;
+    /** How the shapes strip chooses a shape for each chord (ADR-86); settable from outside it. */
+    voiceLeading: VoiceLeadingMode;
+    /** Stay in position: the first fret of the 5-fret window; 0 lets the search choose. */
+    window: number;
   };
 }
 
@@ -201,7 +213,13 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   }),
   neck: DEFAULT_LOOK,
   chords: Object.freeze({ showNeck: true }),
-  progressions: Object.freeze({ id: '', builtIn: true, show: 'roman' }),
+  progressions: Object.freeze({
+    id: '',
+    builtIn: true,
+    show: 'roman',
+    voiceLeading: 'smoothest',
+    window: 0,
+  }),
 });
 
 export function defaultSettings(): Settings {
@@ -467,6 +485,12 @@ export function parseSettings(text: string): ParsedSettings {
     id: progressionsTable.has('id') ? progressionsTable.text('id', d.progressions.id) : '',
     builtIn: progressionsTable.boolean('built_in', d.progressions.builtIn),
     show: progressionsTable.oneOf('show', PROGRESSION_SHOWS, d.progressions.show),
+    voiceLeading: progressionsTable.oneOf(
+      'voice_leading',
+      VOICE_LEADING_MODES,
+      d.progressions.voiceLeading,
+    ),
+    window: progressionsTable.integer('window', 0, MAX_FRETS, d.progressions.window),
   };
   progressionsTable.unknownKeys();
 
@@ -536,6 +560,8 @@ export function serializeSettings(settings: Settings): string {
       ...(settings.progressions.id ? { id: settings.progressions.id } : {}),
       built_in: settings.progressions.builtIn,
       show: settings.progressions.show,
+      voice_leading: settings.progressions.voiceLeading,
+      window: settings.progressions.window,
     },
   };
   return `${HEADER}\n${stringify(doc).trimEnd()}\n`;

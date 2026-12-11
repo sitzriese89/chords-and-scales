@@ -96,6 +96,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 83 | [The Progressions page's shell: a working copy saved as the user's, tags only on built-ins, `progressions.toml` through `UserCatalogs`](#adr-83-the-progressions-pages-shell-a-working-copy-saved-as-the-users-tags-only-on-built-ins-progressionstoml-through-usercatalogs) | Accepted |
 | 84 | [The bars: one card per chord, the model's numeral on it, the analysis in the note, edits recorded as whole drafts](#adr-84-the-bars-one-card-per-chord-the-models-numeral-on-it-the-analysis-in-the-note-edits-recorded-as-whole-drafts) | Accepted |
 | 85 | [The chord palette and suggestions: the core names the chords, one insert path, a symbol or a numeral typed, Use acts at once](#adr-85-the-chord-palette-and-suggestions-the-core-names-the-chords-one-insert-path-a-symbol-or-a-numeral-typed-use-acts-at-once) | Accepted |
+| 86 | [The shapes strip: the core's voice leading on the working copy, the lock stored on the chord, the mode a setting](#adr-86-the-shapes-strip-the-cores-voice-leading-on-the-working-copy-the-lock-stored-on-the-chord-the-mode-a-setting) | Accepted |
 
 ---
 
@@ -3798,3 +3799,59 @@ cards share the row.
 - The circle picker (M14.3) can add chords through `insertAfter` with the same `root` from
   `KeyChord`.
 - A replace drops a locked shape of the chord it replaces; the new chord has none.
+
+## ADR-86: The shapes strip: the core's voice leading on the working copy, the lock stored on the chord, the mode a setting
+
+**Context.** M13.5 (#159) puts the shapes ADR-71 described under the bars: one diagram per chord,
+chosen by voice leading (ADR-79), lockable, with the change between two shapes written out and a
+way to play them. Left open: where the shapes are computed and kept, what a lock is and how it
+is set, where the mode lives so the capo helper (M13.7) can switch it, how to browse a chord's
+other shapes, and what "Strum shapes" does before the playback row (M13.3) exists.
+
+**Decision.**
+- **One accessor.** `ProgressionState.shapes` is the current shape of every chord of the draft:
+  frets lowest string first, `null` for a muted string, the form `ProgressionChordData.shape`
+  stores, or `null` for a chord with no shape. It is derived from `voiceLead` (ADR-79) on the
+  draft, the instrument, tuning, fret count and capo, the Chords page's voicing constraints
+  (ADR-37) and the voice-leading settings, so every edit, lock and setting re-chooses the shapes
+  by itself. The whole result (`led`: the voicings, which are locked, the change between each
+  pair) and the core's refusal, if any (`shapesProblem`), are beside it. Playback (M13.3) and the
+  neck (M13.6) read these, and no theory is done in TypeScript.
+- **The mode and window are settings** under `[progressions]`: `voice_leading` (`smoothest`
+  default, `stay-in-position`, `open-shapes`, `as-chosen`) and `window` (the first fret of Stay
+  in position's window, `0` for the search's choice; 0 rather than a missing key, as
+  `start_fret`). The strip's controls and any other part of the app change them the same way,
+  `settings.update({ progressions: { voiceLeading } })`; the capo helper uses it to switch to
+  Open shapes. A stored window that no longer lies above the capo and on the neck is left to
+  the search instead of failing.
+- **A lock is the chord's `shape`** (the model has it, ADR-76): **Lock shape** stores the
+  chosen chord's current frets, **unlock** deletes the key, so a draft that was locked and
+  unlocked is the saved one again and is clean. Both are undo steps (ADR-84). Locks are saved
+  with the progression; the core drops one that doesn't fit (ADR-79) and the strip says so for
+  the chord instead of rewriting the progression.
+- **Browsing is the Voicings list for one chord:** **Browse shapes** opens the generator's best
+  shapes of the chosen chord (`voicingList`, the same constraints and 50 at most) as small
+  diagrams; picking one **locks** it and plays it. There is no separate "preview": a chord with
+  a shape the user picked is a chord with a locked shape, so what is shown is what is saved,
+  and unlocking is how the choice is given back to the search.
+- **The strip** is a sideways-scrolling row of diagrams in the neck's look (ADR-61, ADR-70),
+  each a button with `aria-pressed` for the chosen chord, a tick and an accent ring so colour
+  isn't the only mark, and one tab stop (Left, Right, Home, End move it, as the bars do). Between
+  two diagrams: "n notes kept" (the pitch classes both shapes sound) and "n frets moved", the
+  core's numbers, also in the diagram's accessible name. No new theme tokens.
+- **Strum shapes** strums chord after chord through the existing synth (ADR-28) at a fixed gap
+  of 1.1 s and outlines the one playing. It has no tempo, loop or count-in: those are the
+  playback row's (M13.3), which will play `shapes` on its own schedule; this button is the
+  shapes strip's own quick listen and stops if the progression is replaced.
+- Rejected: a preview of a browsed shape without locking it (two states for one chord, and the
+  user would have to lock it anyway to keep it); the shapes in `ProgressionState` as a stored
+  field (they would go stale on every edit and setting); the mode as strip-local state (the
+  capo helper and the sheet could not reach it); a window of `null` in the settings file (the
+  settings reader has no null).
+
+**Consequences.**
+- Every edit runs `voiceLead` (10–25 ms in WASM for 16 bars, ADR-79) in the derived value; a
+  page with very long progressions would want it debounced, which is not needed at the 50 ms
+  target.
+- M13.3 plays `ProgressionState.shapes`; M13.6 draws the chosen chord's and the next's shapes;
+  M13.7 sets `voiceLeading` to `open-shapes`; M13.8 can snapshot the strip from `led`.

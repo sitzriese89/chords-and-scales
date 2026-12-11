@@ -26,6 +26,7 @@
     ChordTools,
     ProgressionSummary,
     setProgressionState,
+    Shapes,
   } from './lib/progressions';
   import { SettingsStore, setSettings, type Page } from './lib/settings';
   import type { Random } from './lib/random';
@@ -300,6 +301,7 @@
       <ProgressionSummary onchoose={openProgressionPicker} />
       <Bars />
       <ChordTools />
+      <Shapes />
     </main>
     <main class="page circle" aria-label="Circle" hidden={page !== 'circle'}>
       <EmptyState
