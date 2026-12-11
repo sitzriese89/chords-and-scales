@@ -18,7 +18,13 @@
   } from './lib/explorer';
   import { createPrinter, svgToPng, type Printer, type Rasterize } from './lib/export';
   import { InstrumentButton } from './lib/instrument';
-  import { Drawer } from './lib/panels';
+  import { Drawer, EmptyState } from './lib/panels';
+  import {
+    ProgressionPicker,
+    ProgressionState,
+    ProgressionSummary,
+    setProgressionState,
+  } from './lib/progressions';
   import { SettingsStore, setSettings, type Page } from './lib/settings';
   import type { Random } from './lib/random';
   import { setSheet, SheetStore, SheetView } from './lib/sheet';
@@ -80,6 +86,9 @@
   // shows it with its shapes (ADR-32, ADR-54).
   // svelte-ignore state_referenced_locally
   setChordState(new ChordState(settings, harmonizer, catalogs));
+  // The progression the Progressions page shows and edits (ADR-71, ADR-83).
+  const progression = new ProgressionState(settings, catalogs);
+  setProgressionState(progression);
   // Whether the scale editor is open: the picker opens it, reverse lookup too (ADR-38).
   setScaleEditor(new ScaleEditorState());
 
@@ -97,6 +106,7 @@
   // appears at once instead of after a flash of the defaults.
   let ready = $state(false);
   Promise.all([settings.load(), catalogs.load(), themes.load(), sheet.load()]).then(() => {
+    progression.restore();
     ready = true;
   });
   const fileProblems = $derived(catalogs.problems);
@@ -111,17 +121,21 @@
   const pages: { id: Page; label: () => string }[] = [
     { id: 'scales', label: () => 'Scales' },
     { id: 'chords', label: () => 'Chords' },
+    { id: 'progressions', label: () => 'Progressions' },
+    { id: 'circle', label: () => 'Circle' },
     { id: 'sheet', label: () => `Sheet (${sheet.items.length})` },
   ];
   function show(next: Page) {
     if (next !== page) settings.update({ page: next }).catch(() => {});
   }
 
-  // The page's picker in a drawer: the scale picker on Scales, the chord picker on Chords.
+  // The page's picker in a drawer: the scale picker on Scales, the chord picker on Chords, the
+  // progression picker on Progressions.
   // Closed at start and on every page switch, also one made by Harmonize; not saved (ADR-51).
   const pickers: Partial<Record<Page, { id: string; title: string }>> = {
     scales: { id: 'scale-drawer', title: 'Choose scale' },
     chords: { id: 'chord-drawer', title: 'Choose chord' },
+    progressions: { id: 'progression-drawer', title: 'Choose progression' },
   };
   const picker = $derived(pickers[page]);
   let openPicker = $state<Page | null>(null);
@@ -137,6 +151,8 @@
   // The Chords page's empty state opens the same drawer as the toolbar button, and closing it
   // returns focus to that button, as after the button opened it (ADR-53).
   const openChordPicker = () => (openPicker = 'chords');
+  // The same for the Progressions page's empty state.
+  const openProgressionPicker = () => (openPicker = 'progressions');
   // The sticky toolbar's height, which wraps on a narrow window: what stays in view under it
   // (the chosen shape's panel, ADR-73) is placed below it.
   // jsdom has no ResizeObserver: there the height stays 0.
@@ -154,9 +170,10 @@
 <!--
   The app shell (ADR-51, ADR-53): one toolbar, sticky at the top, and the page under it at the
   full width.
-  - Toolbar, left to right: the title; the page tabs (Scales, Chords, Sheet with its item
-    count); the page's picker button, "Choose scale" on Scales and "Choose chord" on Chords,
-    which opens the scale or the chord picker in a drawer from the left; a gap; the instrument
+  - Toolbar, left to right: the title; the page tabs (Scales, Chords, Progressions, Circle,
+    Sheet with its item count); the page's picker button, "Choose scale" on Scales, "Choose
+    chord" on Chords and "Choose progression" on Progressions, which opens that picker in a
+    drawer from the left; a gap; the instrument
     button, a summary of the neck that opens the instrument settings (ADR-24) in a popover;
     ⚙ Settings, a dialog with Sound (ADR-28) and Appearance (ADR-40). On a narrow window it
     wraps.
@@ -165,6 +182,8 @@
     on it (ADR-68), and the constraints docked under it; then the voicing browser (ADR-37): the
     shapes, with the chosen one in a panel beside them that stays in view under the toolbar
     (ADR-73).
+  - Progressions: the chosen progression's heading card (ADR-71, ADR-83).
+  - Circle: an empty state until the circle of fifths is built (ADR-71).
   - Sheet: the export sheet (ADR-43).
   The scale and chord editors are modal and live outside the pages, so they open from
   anywhere: reverse lookup on the Scales page opens both (ADR-38). A degree chord in
@@ -218,6 +237,15 @@
       >
         <ChordPicker {random} />
       </Drawer>
+      <Drawer
+        id="progression-drawer"
+        title="Choose progression"
+        open={openPicker === 'progressions' && page === 'progressions'}
+        onclose={closePicker}
+        opener={pickerButton}
+      >
+        <ProgressionPicker {random} {files} />
+      </Drawer>
     {/if}
   </div>
 
@@ -265,6 +293,19 @@
         {/snippet}
       </ChordSummary>
       <VoicingBrowser />
+    </main>
+    <main class="page progressions" aria-label="Progressions" hidden={page !== 'progressions'}>
+      <ProgressionSummary onchoose={openProgressionPicker} />
+    </main>
+    <main class="page circle" aria-label="Circle" hidden={page !== 'circle'}>
+      <EmptyState
+        title="The circle of fifths is coming"
+        action="Go to Progressions"
+        onaction={() => show('progressions')}
+      >
+        Keys, their chords and how they relate will be drawn here. Until then, the Progressions page
+        spells every chord by its key.
+      </EmptyState>
     </main>
     <!-- The sheet is mounted only while shown: its print styles print the sheet alone whenever
          it is on the page (ADR-45). -->

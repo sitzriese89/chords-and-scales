@@ -93,6 +93,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 80 | [Harmonic analysis in the core: functions by degree, chromatic chords by sound in a fixed order, the analysed place, patterns by root and quality](#adr-80-harmonic-analysis-in-the-core-functions-by-degree-chromatic-chords-by-sound-in-a-fixed-order-the-analysed-place-patterns-by-root-and-quality) | Accepted |
 | 81 | [Suggestions in the core: rules as conditions and chords in TOML, the analysed chord, patterns from the analysis, chord-scales by fit to the key](#adr-81-suggestions-in-the-core-rules-as-conditions-and-chords-in-toml-the-analysed-chord-patterns-from-the-analysis-chord-scales-by-fit-to-the-key) | Accepted |
 | 82 | [Capo helper: Open shapes at every capo from 0 to 7, ranked by a cost comparable across capos, shapes named as played](#adr-82-capo-helper-open-shapes-at-every-capo-from-0-to-7-ranked-by-a-cost-comparable-across-capos-shapes-named-as-played) | Accepted |
+| 83 | [The Progressions page's shell: a working copy saved as the user's, tags only on built-ins, `progressions.toml` through `UserCatalogs`](#adr-83-the-progressions-pages-shell-a-working-copy-saved-as-the-users-tags-only-on-built-ins-progressionstoml-through-usercatalogs) | Accepted |
 
 ---
 
@@ -3656,3 +3657,54 @@ are fast enough.
   (locks that fit the new capo then stay, as voice leading keeps them).
 - The weights are a first tuning, set by familiar cases (G–D–Em–C needs no capo, E♭ is best
   with C shapes on 3, B♭ with G shapes on 3); changing them changes the ranking, not the API.
+
+---
+
+## ADR-83: The Progressions page's shell: a working copy saved as the user's, tags only on built-ins, `progressions.toml` through `UserCatalogs`
+
+**Context.** M13.1 (#155) builds the Progressions page ADR-71 decided on: its tab, the heading
+card and the Choose progression drawer, on the progressions core (ADR-76, ADR-78). ADR-71 left
+open how a built-in becomes the user's, what the card does with tags a user progression doesn't
+have, where the file's code lives and what the `[progressions]` settings hold.
+
+**Decision.**
+- **A working copy.** The page edits a copy (`ProgressionState`) of the chosen built-in or user
+  progression. **Save** writes it to `progressions.toml`: a user's progression replaces itself
+  under its id, a built-in or a new one is added to the user's under a new id made from its name
+  (`progressionId`: lowercase kebab-case, `-2`, `-3` … when taken). A built-in is never changed.
+  Changes not saved are not kept over a restart; choosing another progression, New or Random
+  asks before it drops them.
+- **The file goes through `UserCatalogs`,** next to `scales.toml`, `chords.toml` and
+  `tunings.toml` (ADR-24): `progressions.toml` is read with the core's `progressionCatalog`
+  (built-ins by group, the user's, what was skipped), written with `writeProgressions` after
+  the core checked it, and a file with skipped items or an unusable one is kept as
+  `progressions-backup.toml` before the first save. It is a named document, so both `Storage`
+  implementations carry it and the contract tests need nothing new; its tests run on both.
+- **Tags belong to built-ins.** The file has no tags (ADR-76), so the card shows a built-in's
+  tags, the user's progressions show none, and the drawer's chips (which list the tags the
+  built-ins carry) hide the user's group while one is on. A progression's tags are not derived
+  by the app: that would be music theory in TypeScript. Tagging the user's own is left to a later
+  change of the file format.
+- **Key and mode in the card** call the core: the key list is `listKeys(mode)` (15 names, both
+  spellings at F♯/G♭), picking one is `transposeProgressionTo`, picking a mode is
+  `parallelProgression` (tonic and degrees stay), Transpose − + is `transposeProgression` by a
+  semitone. A move the core refuses (past a double sharp or flat) says so and changes nothing.
+- **Import adds, Export writes the user's.** Import reads a `progressions.toml` with
+  `parseProgressions`, gives each progression a free id and appends them to the user's;
+  Export saves all of the user's progressions as one file. Neither replaces the user's file
+  wholesale, unlike dropping a file into the app-data folder.
+- **Settings.** `page` gains `progressions` and `circle`; `[progressions]` holds `id` (left out
+  while none is chosen) and `built_in`, the progression the page shows. Playback and display
+  keys join the table with their items (M13.3 and later). Both are additive: a file of the same
+  version without them loads with the defaults.
+- **Until the bars (M13.2) the card lists the chords** as numeral over symbol, as a plain list,
+  so what was chosen can be seen and tested. The Circle tab is an empty state until M14.1.
+- Rejected: editing a built-in in place or a "reset" for it (the built-ins are the core's data);
+  a second store for `progressions.toml` (more code, the same pattern); keeping unsaved changes
+  over a restart (a draft file and a recovery path for little gain).
+
+**Consequences.**
+- M13.2 replaces the chord list with the bars and edits `draft.chords` through `ProgressionState`.
+- The settings gain a table and two page values; `SettingsChange` merges the table like the others.
+- `TagFilter` can take its tag names from a list instead of the core's `scales`/`chords` flags;
+  the progression filter is the first to.

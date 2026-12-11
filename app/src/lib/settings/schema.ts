@@ -4,8 +4,9 @@
  * Tables: `display`, `instrument`, `last_view`, `tab` (the tab view's position, ADR-25),
  * `audio` (volume and mute, ADR-28), `voicings` (the voicing browser's constraints, ADR-37),
  * `neck` (how the neck is drawn, ADR-61), `chords` (the Chords page: whether its neck is shown,
- * ADR-68), and the top-level `page`: the page shown under the toolbar (Scales, Chords or Sheet,
- * ADR-51). The retired `scale_picker` and `settings_panel` tables (ADR-50) and `chord_panel`
+ * ADR-68), `progressions` (the Progressions page: the progression it shows, ADR-71, ADR-83), and the
+ * top-level `page`: the page shown under the toolbar (Scales, Chords, Progressions, Circle or
+ * Sheet, ADR-51, ADR-71). The retired `scale_picker` and `settings_panel` tables (ADR-50) and `chord_panel`
  * (ADR-32) are read without a warning and not written back (ADR-53, ADR-54).
  * `display.chord_symbols` is the style chord names are written in (ADR-33).
  * `display.theme` is the colour scheme (light, dark or the OS's) and `display.theme_id` the
@@ -46,7 +47,7 @@ export const POSITION_SYSTEMS = ['3nps', 'window'] as const;
 /** The order the tab plays a position in. */
 export const DIRECTIONS = ['ascending', 'descending', 'both'] as const;
 /** The app's pages under the toolbar (ADR-51). */
-export const PAGES = ['scales', 'chords', 'sheet'] as const;
+export const PAGES = ['scales', 'chords', 'progressions', 'circle', 'sheet'] as const;
 
 /** Volume is a whole percent. */
 export const MAX_VOLUME = 100;
@@ -150,6 +151,15 @@ export interface Settings {
     /** The neck in the chord's heading card is shown; collapsed, it isn't. */
     showNeck: boolean;
   };
+  /** The Progressions page (SPEC §5.12, ADR-71, ADR-83). */
+  progressions: {
+    /**
+     * The progression the page shows: its id, among the built-ins or the user's (`builtIn`).
+     * Empty: none chosen. One that no longer exists shows the empty state.
+     */
+    id: string;
+    builtIn: boolean;
+  };
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
@@ -186,6 +196,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   }),
   neck: DEFAULT_LOOK,
   chords: Object.freeze({ showNeck: true }),
+  progressions: Object.freeze({ id: '', builtIn: true }),
 });
 
 export function defaultSettings(): Settings {
@@ -445,6 +456,14 @@ export function parseSettings(text: string): ParsedSettings {
   };
   chordsTable.unknownKeys();
 
+  const progressionsTable = root.section('progressions');
+  const progressions: Settings['progressions'] = {
+    // An empty id is how "none chosen" is written: the key is left out (`text` refuses '').
+    id: progressionsTable.has('id') ? progressionsTable.text('id', d.progressions.id) : '',
+    builtIn: progressionsTable.boolean('built_in', d.progressions.builtIn),
+  };
+  progressionsTable.unknownKeys();
+
   root.unknownKeys();
 
   return {
@@ -464,6 +483,7 @@ export function parseSettings(text: string): ParsedSettings {
       voicings,
       neck,
       chords,
+      progressions,
     },
     problems,
   };
@@ -506,6 +526,10 @@ export function serializeSettings(settings: Settings): string {
     },
     neck: neckLookDoc(settings.neck),
     chords: { show_neck: settings.chords.showNeck },
+    progressions: {
+      ...(settings.progressions.id ? { id: settings.progressions.id } : {}),
+      built_in: settings.progressions.builtIn,
+    },
   };
   return `${HEADER}\n${stringify(doc).trimEnd()}\n`;
 }

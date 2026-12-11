@@ -16,6 +16,7 @@ import {
   setUserTagRules,
   setUserTunings,
   type ChordInput,
+  type ProgressionData,
   type ScaleInput,
   type Tuning,
 } from './theory';
@@ -23,6 +24,8 @@ import { importDocument, type UserFiles } from './storage/files';
 import {
   USER_CHORDS_BACKUP_DOCUMENT,
   USER_CHORDS_DOCUMENT,
+  USER_PROGRESSIONS_BACKUP_DOCUMENT,
+  USER_PROGRESSIONS_DOCUMENT,
   USER_SCALES_BACKUP_DOCUMENT,
   USER_SCALES_DOCUMENT,
   USER_TAG_RULES_DOCUMENT,
@@ -111,6 +114,91 @@ describe.each(implementations)('UserCatalogs scales (%s storage)', (_label, fixt
     // Only once: a later save leaves the backup alone.
     await catalogs.saveUserScales([]);
     expect(await open().read(USER_SCALES_BACKUP_DOCUMENT)).toBe(broken);
+  });
+});
+
+const turnaround: ProgressionData = {
+  id: 'turnaround',
+  name: 'Turnaround',
+  key: 'C major',
+  time: '4/4',
+  chords: [
+    { root: '1', chord: 'maj7', beats: 4 },
+    { root: '5/2', chord: 'dom7', beats: 4 },
+  ],
+};
+
+describe.each(implementations)('UserCatalogs progressions (%s storage)', (_label, fixture) => {
+  let open: () => Storage;
+
+  beforeEach(() => {
+    open = fixture();
+  });
+
+  it('lists the built-ins by group and no user progressions without a file', async () => {
+    const catalogs = new UserCatalogs(open());
+    await catalogs.load();
+    expect(catalogs.progressionGroups.map((g) => g.name)).toEqual([
+      'Pop',
+      'Jazz',
+      'Blues',
+      'Rock and modal',
+      'Classical',
+    ]);
+    expect(catalogs.userProgressions).toEqual([]);
+    expect(catalogs.problems).toEqual([]);
+  });
+
+  it('saves the user progressions, rewrites progressions.toml and keeps them over a restart', async () => {
+    const catalogs = new UserCatalogs(open());
+    await catalogs.load();
+    const revision = catalogs.revision;
+    await catalogs.saveUserProgressions([turnaround]);
+    expect(catalogs.userProgressions).toEqual([turnaround]);
+    expect(catalogs.revision).toBe(revision + 1);
+    expect(await open().read(USER_PROGRESSIONS_DOCUMENT)).toMatch(/^version = 1$/m);
+
+    const restarted = new UserCatalogs(open());
+    await restarted.load();
+    expect(restarted.userProgressions).toEqual([turnaround]);
+  });
+
+  it('changes nothing when the core refuses a progression', async () => {
+    const catalogs = new UserCatalogs(open());
+    await catalogs.load();
+    await expect(catalogs.saveUserProgressions([turnaround, turnaround])).rejects.toThrow(
+      /turnaround/,
+    );
+    expect(catalogs.userProgressions).toEqual([]);
+    expect(await open().read(USER_PROGRESSIONS_DOCUMENT)).toBeNull();
+  });
+
+  it('lists what was skipped and keeps the file as progressions-backup.toml before the first save', async () => {
+    const broken = 'version = 1\n[[progression]]\nname = "No id"\n';
+    await open().write(USER_PROGRESSIONS_DOCUMENT, broken);
+    const catalogs = new UserCatalogs(open());
+    await catalogs.load();
+    expect(catalogs.problems).toEqual(['progressions.toml: progression 1: no id; skipped']);
+    expect(catalogs.progressionGroups).toHaveLength(5);
+
+    await catalogs.saveUserProgressions([turnaround]);
+    expect(await open().read(USER_PROGRESSIONS_BACKUP_DOCUMENT)).toBe(broken);
+    expect(catalogs.problems).toEqual([
+      'progressions.toml had progressions that could not be loaded; the old file was kept as progressions-backup.toml.',
+    ]);
+    await catalogs.saveUserProgressions([]);
+    expect(await open().read(USER_PROGRESSIONS_BACKUP_DOCUMENT)).toBe(broken);
+  });
+
+  it('leaves the built-ins when the file cannot be used, and backs it up on save', async () => {
+    await open().write(USER_PROGRESSIONS_DOCUMENT, 'version = 9\n');
+    const catalogs = new UserCatalogs(open());
+    await catalogs.load();
+    expect(catalogs.problems).toEqual([expect.stringMatching(/^progressions\.toml: .*version 9/)]);
+    expect(catalogs.progressionGroups).toHaveLength(5);
+    expect(catalogs.userProgressions).toEqual([]);
+    await catalogs.saveUserProgressions([turnaround]);
+    expect(await open().read(USER_PROGRESSIONS_BACKUP_DOCUMENT)).toBe('version = 9\n');
   });
 });
 

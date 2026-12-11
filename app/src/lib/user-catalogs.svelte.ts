@@ -11,6 +11,11 @@
  * through `saveUserTunings`, the scale editor through `saveUserScales` and the chord editor
  * through `saveUserChords`; all write only what the core checked and wrote.
  *
+ * The user's progressions (`progressions.toml`, ADR-71, ADR-78, ADR-83) load beside the built-in
+ * ones through the core's `progressionCatalog`: the built-ins by group, the user's, and what was
+ * skipped. A broken item is skipped and reported, a broken file leaves the built-ins; saving
+ * keeps the old file as `progressions-backup.toml` first, as for the other files.
+ *
  * The mood-tag rules file `tags` (`tags.toml`, docs/tag-rules.md) is read at start too and merged
  * over the built-in rules (ADR-39, ADR-41). The app never writes it; a table that isn't a valid
  * tag is skipped and listed with the other problems. Tags change with the revision too.
@@ -21,15 +26,19 @@ import {
   getChord,
   getScale,
   getTuning,
+  progressionCatalog,
   setUserChords,
   setUserScales,
   setUserTagRules,
   setUserTunings,
   writeChords,
+  writeProgressions,
   writeScales,
   writeTunings,
   type ChordInfo,
   type ChordInput,
+  type ProgressionData,
+  type ProgressionGroupData,
   type ScaleInfo,
   type ScaleInput,
   type Tuning,
@@ -40,6 +49,10 @@ export const USER_CHORDS_DOCUMENT = 'chords';
 export const USER_TUNINGS_DOCUMENT = 'tunings';
 /** The user's mood-tag rules, merged over the built-in ones (docs/tag-rules.md). */
 export const USER_TAG_RULES_DOCUMENT = 'tags';
+/** The user's progressions (ADR-71, ADR-83). */
+export const USER_PROGRESSIONS_DOCUMENT = 'progressions';
+/** Where `progressions.toml` is kept before the app first rewrites a file with broken items. */
+export const USER_PROGRESSIONS_BACKUP_DOCUMENT = 'progressions-backup';
 /** Where `scales.toml` is kept before the app first rewrites a file with broken items. */
 export const USER_SCALES_BACKUP_DOCUMENT = 'scales-backup';
 /** Where `chords.toml` is kept before the app first rewrites a file with broken items. */
@@ -94,6 +107,10 @@ export class UserCatalogs {
   userChords = $state<ChordInfo[]>([]);
   /** The user's tunings as loaded from `tunings.toml`, in file order. */
   userTunings = $state<Tuning[]>([]);
+  /** The built-in progressions by group, from the core's catalog (ADR-78). */
+  progressionGroups = $state<ProgressionGroupData[]>([]);
+  /** The user's progressions as loaded from `progressions.toml`, in file order. */
+  userProgressions = $state<ProgressionData[]>([]);
   /** Readable problems per document, `tunings.toml: tuning 2 ("bass-3"): …`. */
   private problemsBy = $state<Record<string, string[]>>({});
 
@@ -102,14 +119,18 @@ export class UserCatalogs {
    * keeps it as `<name>-backup.toml`, since the app writes only the items it understood.
    */
   private unsavedText: Partial<Record<Kind, string>> = {};
+  /** The same for `progressions.toml`. */
+  private unsavedProgressions: string | undefined;
 
   constructor(private readonly storage: Storage) {}
 
   /** Every problem from loading or saving the user files, prefixed with the file name. */
   get problems(): string[] {
-    return [...kinds.map((kind) => documents[kind].name), USER_TAG_RULES_DOCUMENT].flatMap(
-      (name) => this.problemsBy[name] ?? [],
-    );
+    return [
+      ...kinds.map((kind) => documents[kind].name),
+      USER_PROGRESSIONS_DOCUMENT,
+      USER_TAG_RULES_DOCUMENT,
+    ].flatMap((name) => this.problemsBy[name] ?? []);
   }
 
   /** Loads the user documents into the core's catalogs. Never rejects. */
@@ -129,8 +150,31 @@ export class UserCatalogs {
       if (report.errors.length > 0 && text !== null) this.unsavedText[kind] = text;
       else delete this.unsavedText[kind];
     }
+    await this.loadProgressions();
     await this.loadTagRules();
     this.revision += 1;
+  }
+
+  /** Reads `progressions.toml` beside the built-in progressions; a missing file means none. */
+  private async loadProgressions(): Promise<void> {
+    const name = USER_PROGRESSIONS_DOCUMENT;
+    let text: string | null = null;
+    try {
+      text = await this.storage.read(name);
+    } catch (error) {
+      this.problemsBy[name] = [`${name}.toml could not be read: ${message(error)}`];
+    }
+    const catalog = progressionCatalog(text ?? undefined);
+    this.progressionGroups = catalog.groups;
+    this.userProgressions = catalog.user;
+    if (text !== null) {
+      this.problemsBy[name] = [
+        ...(catalog.error ? [`${name}.toml: ${catalog.error}`] : []),
+        ...catalog.warnings.map((w) => `${name}.toml: ${w.message}`),
+      ];
+    }
+    if (this.problemsBy[name]?.length && text !== null) this.unsavedProgressions = text;
+    else this.unsavedProgressions = undefined;
   }
 
   /** Hands `tags.toml` to the core's tag rules; a missing file means none. */
@@ -175,6 +219,29 @@ export class UserCatalogs {
    */
   async saveUserTunings(tunings: readonly Tuning[]): Promise<void> {
     await this.save('tunings', writeTunings($state.snapshot(tunings) as Tuning[]));
+  }
+
+  /**
+   * Replaces the user's progressions with `progressions`: checks them in the core (which also
+   * refuses a duplicate or bad id, a blank name and a chord it can't read back), writes
+   * `progressions.toml` and loads it. Rejects with the core's message for an invalid
+   * progression, or the storage's when writing fails; either way nothing changes.
+   */
+  async saveUserProgressions(progressions: readonly ProgressionData[]): Promise<void> {
+    const text = writeProgressions($state.snapshot(progressions) as ProgressionData[]);
+    const name = USER_PROGRESSIONS_DOCUMENT;
+    const old = this.unsavedProgressions;
+    if (old !== undefined) {
+      await this.storage.write(USER_PROGRESSIONS_BACKUP_DOCUMENT, old);
+      this.unsavedProgressions = undefined;
+      this.problemsBy[name] = [
+        `${name}.toml had progressions that could not be loaded; the old file was kept as ` +
+          `${USER_PROGRESSIONS_BACKUP_DOCUMENT}.toml.`,
+      ];
+    }
+    await this.storage.write(name, text);
+    this.userProgressions = progressionCatalog(text).user;
+    this.revision += 1;
   }
 
   /** Writes `text` (made by the core) as the user's document of `kind` and loads it. */

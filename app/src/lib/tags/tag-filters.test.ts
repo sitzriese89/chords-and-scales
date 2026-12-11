@@ -343,6 +343,29 @@ scale-threshold = 1000
   });
 });
 
+describe('the progression tag filter (ADR-83)', () => {
+  it('offers the tags the built-in progressions carry, and filters them by AND', async () => {
+    const storage = new BrowserStorage(window.localStorage);
+    const catalogs = new UserCatalogs(storage);
+    await catalogs.load();
+    const filter = new TagFilters(catalogs).progressions;
+    expect(filter.available).toContain('bluesy');
+    expect(filter.available).toContain('jazzy');
+    expect(filter.families.map((f) => f.name)).toHaveLength(5);
+
+    filter.toggle('bluesy');
+    expect(filter.families.map((f) => f.name)).toEqual(['Blues']);
+    expect(filter.items.every((p) => filter.tagsOf(p.id).includes('bluesy'))).toBe(true);
+    filter.toggle('happy');
+    expect(
+      filter.items.every((p) => ['bluesy', 'happy'].every((t) => filter.tagsOf(p.id).includes(t))),
+    ).toBe(true);
+    filter.clear();
+    expect(filter.items).toHaveLength(19);
+    expect(filter.tagsOf('no-such-progression')).toEqual([]);
+  });
+});
+
 describe('tag text', () => {
   it('writes tags after a name and lists them', () => {
     expect(withTags('Phrygian', ['dark', 'sad'])).toBe('Phrygian — dark, sad');

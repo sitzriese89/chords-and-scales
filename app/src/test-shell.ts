@@ -11,7 +11,7 @@
 import { screen, within } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 
-type PageName = 'Scales' | 'Chords' | 'Sheet';
+type PageName = 'Scales' | 'Chords' | 'Progressions' | 'Circle' | 'Sheet';
 
 function click(element: HTMLElement) {
   element.click();
@@ -92,6 +92,28 @@ export function shownChordTags(symbol: string): string[] {
         .getAllByRole('listitem')
         .map((item) => item.textContent ?? '')
     : [];
+}
+
+/**
+ * The "Choose progression" button in the toolbar (on the Progressions page). With none chosen
+ * the page's empty state has a button of the same name.
+ */
+export function progressionPickerButton(): HTMLElement {
+  goTo('Progressions');
+  return toolbar().getByRole('button', { name: 'Choose progression' });
+}
+
+/** The progression picker, in its drawer on the Progressions page, opened if it was closed. */
+export function progressionPicker() {
+  const button = progressionPickerButton();
+  if (button.getAttribute('aria-expanded') !== 'true') click(button);
+  return within(screen.getByRole('dialog', { name: 'Choose progression' }));
+}
+
+/** The Progressions page: the chosen progression's heading card. */
+export function progressionsPage() {
+  goTo('Progressions');
+  return within(screen.getByRole('main', { name: 'Progressions' }));
 }
 
 /** The toolbar's instrument button; its name is the neck's summary. */
