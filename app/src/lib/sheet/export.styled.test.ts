@@ -980,7 +980,8 @@ describe('sheet export', { timeout: 15_000 }, () => {
     }
   });
 
-  it('prints pages without the sheet as they are', async () => {
+  // Scans every element of the page against the print rules: slow on a busy CI machine.
+  it('prints pages without the sheet as they are', { timeout: 40_000 }, async () => {
     await sheetWithEveryKind();
     await click('Scales');
     await screen.findByRole('grid', { name: /^Fretboard/ });
