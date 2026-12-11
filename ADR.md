@@ -95,6 +95,8 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 82 | [Capo helper: Open shapes at every capo from 0 to 7, ranked by a cost comparable across capos, shapes named as played](#adr-82-capo-helper-open-shapes-at-every-capo-from-0-to-7-ranked-by-a-cost-comparable-across-capos-shapes-named-as-played) | Accepted |
 | 83 | [The Progressions page's shell: a working copy saved as the user's, tags only on built-ins, `progressions.toml` through `UserCatalogs`](#adr-83-the-progressions-pages-shell-a-working-copy-saved-as-the-users-tags-only-on-built-ins-progressionstoml-through-usercatalogs) | Accepted |
 | 84 | [The bars: one card per chord, the model's numeral on it, the analysis in the note, edits recorded as whole drafts](#adr-84-the-bars-one-card-per-chord-the-models-numeral-on-it-the-analysis-in-the-note-edits-recorded-as-whole-drafts) | Accepted |
+| 85 | [The chord palette and suggestions: the core names the chords, one insert path, a symbol or a numeral typed, Use acts at once](#adr-85-the-chord-palette-and-suggestions-the-core-names-the-chords-one-insert-path-a-symbol-or-a-numeral-typed-use-acts-at-once) | Accepted |
+| 86 | [The shapes strip: the core's voice leading on the working copy, the lock stored on the chord, the mode a setting](#adr-86-the-shapes-strip-the-cores-voice-leading-on-the-working-copy-the-lock-stored-on-the-chord-the-mode-a-setting) | Accepted |
 
 ---
 
@@ -3757,7 +3759,48 @@ path, and where the chosen chord lives.
   based drag is worth its code.
 - M13.3's playhead can use the same beat widths; M13.4 adds chords through the same methods.
 
-## ADR-85: The shapes strip: the core's voice leading on the working copy, the lock stored on the chord, the mode a setting
+## ADR-85: The chord palette and suggestions: the core names the chords, one insert path, a symbol or a numeral typed, Use acts at once
+
+**Context.** M13.4 (#158) adds to the Progressions page (ADR-71) the palette that puts chords in
+without typing and the suggestions for the chosen chord, on the key relationships (ADR-77), the
+suggestion rules (ADR-81) and the bars' editing (ADR-84). Left open: where a palette chord's
+`root` comes from, how typed text is read, what a click and Use do to the draft, and how the two
+cards share the row.
+
+**Decision.**
+- **The core lists the chords.** The palette's rows come from `keyChords`, `borrowedChords`
+  (from the mode `borrowedFrom` names) and `secondaryDominants`, as triads or 7th chords; the page
+  filters nothing and works out nothing. `KeyChord` gains `root`, the chord's place written as a
+  progression chord's `root` (`b6`, `5/2`), so TypeScript never turns a place object into text;
+  `root` with `chordId` is a `ProgressionChordData`. A chord the catalog has no id for is left
+  out. Triads or 7th chords is a choice of the card (not a setting): it starts at triads.
+- **One insert path.** `ProgressionState.insertAfter(chord)` puts a chord after the chosen one
+  (first in an empty progression) and chooses it; `replaceChord(index, chords)` swaps one chord for
+  one or two. Both record one undo step, like the bars' edits. A palette chord is a bar long
+  (the time signature's beats); a suggested chord keeps the length the core gave it (as long as
+  the chord it follows or replaces, halves for a split).
+- **Typed text is read by the core:** as a chord symbol (`parseChordSymbol`: the root stays a
+  note name, a slash bass is kept), else as a Roman numeral (`parseNumeral`: a place in the key).
+  If neither reads, the message of the reading that got further is shown, in an alert tied to the
+  field; the text stays.
+- **Suggestions** are the core's `nextChords` (insert after) and `chordSubstitutes` (replace), for
+  the chosen chord, with the rule's reason and, where it has one, its mood tag. Their symbols come
+  from `progressionView` on the suggested chords in the draft's key, so spelling and the symbol
+  style are the page's. Use acts at once and is one undo step; the chosen chord moves to the new
+  chord, so the suggestions follow. Cadence patterns the core returns are not shown here.
+- **Layout:** the two cards are a grid of auto-fitting columns with a minimum width, side by side
+  where there is room and stacked where not, with no breakpoint. Added chords are announced in a
+  polite status line under each card, since the buttons stay where they are.
+- Rejected: a place-to-text helper in TypeScript (theory in the UI); separate insert code for the
+  palette and Use (two paths to keep equal); a Triads/7ths setting in `settings.toml` for one
+  toggle (it can be added if wanted).
+
+**Consequences.**
+- The circle picker (M14.3) can add chords through `insertAfter` with the same `root` from
+  `KeyChord`.
+- A replace drops a locked shape of the chord it replaces; the new chord has none.
+
+## ADR-86: The shapes strip: the core's voice leading on the working copy, the lock stored on the chord, the mode a setting
 
 **Context.** M13.5 (#159) puts the shapes ADR-71 described under the bars: one diagram per chord,
 chosen by voice leading (ADR-79), lockable, with the change between two shapes written out and a

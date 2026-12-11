@@ -96,7 +96,7 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   `show`, what the bars lead with: `"roman"` (default), `"symbols"` or `"nashville"`; §5.12,
   ADR-83, ADR-84; `voice_leading`, how the shapes strip chooses shapes: `"smoothest"` (default),
   `"stay-in-position"`, `"open-shapes"` or `"as-chosen"`, and `window`, the first fret of Stay in
-  position's window, 0 (default) for the search to choose; §4.5, §5.12, ADR-85) and the page shown (`page = "scales" | "chords" | "progressions" |
+  position's window, 0 (default) for the search to choose; §4.5, §5.12, ADR-86) and the page shown (`page = "scales" | "chords" | "progressions" |
   "circle" | "sheet"` at the top; ADR-51, ADR-71). It is created with
   the defaults on first start, read once at start and saved on every change. A file without
   `page` opens on Scales. The `[scale_picker]` and `[settings_panel]` tables (ADR-50) and the
@@ -1143,10 +1143,10 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   every contrast rule in every scheme.
 - An export looks like what is on screen in the chosen theme.
 
-### 5.12 Progressions page (ADR-71, ADR-72, ADR-83, ADR-84)
+### 5.12 Progressions page (ADR-71, ADR-72, ADR-83, ADR-84, ADR-85, ADR-86)
 
-The page for chords in a row. This part is the page's shell, the bars and the shapes; playback,
-palette and neck join it (docs/roadmap.md, M13).
+The page for chords in a row. This part is the page's shell, the bars, the palette, the suggestions and the shapes; playback
+and neck join it (docs/roadmap.md, M13).
 
 - **Heading card.** The progression's **name**, editable, with ✕ (Clear progression); its length
   in bars and its time signature (`4/4`, `3/4`, `6/8`), with "unsaved changes" while it differs
@@ -1179,7 +1179,21 @@ palette and neck join it (docs/roadmap.md, M13).
   first or last), **Ctrl+Left**/**Ctrl+Right** move it, **Shift+Left**/**Shift+Right** shorten
   or lengthen it by a beat (1 to 256), **Delete** removes it, **Ctrl+D** duplicates it,
   **Ctrl+Z** undoes, **Ctrl+Shift+Z** or **Ctrl+Y** redoes; buttons above the bars do the same.
-- **Shapes** (a card under the bars; ADR-85). One chord diagram per chord, in the neck's look (§5.1)
+- **Add a chord** (palette, a card under the bars; ADR-85). **Triads** or **7th chords**, then
+  rows of buttons, each a chord's symbol over its numeral: **In <key>** (its seven chords),
+  **Borrowed from <parallel key>** (the chords of that key that are not in this one) and
+  **Secondary dominants**. A click inserts the chord, a bar long, after the chosen chord (first in
+  an empty progression) and chooses it; Undo takes it back. **Type a symbol…** takes a chord
+  symbol (`Dm7`, `F#m7b5/C`) or a Roman numeral (`bVII`, `V7/vi`), Enter or **Add**; text neither
+  reads is answered with why and kept. Everything is a button or a field, so Tab reaches it; what
+  was added is said in a status line.
+- **Suggestions** (beside the palette on a wide window, under it on a narrow one) for the chosen
+  chord: **Next**, the chords that tend to follow it, and **Replace**, chords that can stand in
+  its place (a tritone substitute, a same-function chord, a split into ii–V, …). Each has its
+  chord or chords with numerals, the reason, and a mood tag where the rules give one (§4.5).
+  **Use** adds a next chord after the chosen one or replaces the chosen chord, as one undo step,
+  and chooses it. With no chord chosen it says to choose one.
+- **Shapes** (a card under the bars; ADR-86). One chord diagram per chord, in the neck's look (§5.1)
   and as the Voicings list draws them (§5.6), in a row that scrolls sideways; under each the
   chord, its shape (`x32010`) and **Locked** where it is; the chosen chord's is ringed and ticked.
   Between two diagrams the change is written: the notes the two shapes both sound ("2 notes

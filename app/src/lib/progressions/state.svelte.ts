@@ -22,6 +22,7 @@ import {
   voiceLead,
   writeProgressions,
   type KeyMode,
+  type ProgressionChordData,
   type ProgressionData,
   type VoiceLeading,
 } from '../theory';
@@ -64,7 +65,7 @@ export function beatsPerBar(time: string): number {
   return beats >= 1 ? beats : 4;
 }
 
-/** A shape as a progression stores it (ADR-85): frets lowest string first, null for a muted one. */
+/** A shape as a progression stores it (ADR-86): frets lowest string first, null for a muted one. */
 export type ChordShape = (number | null)[];
 
 /** The progression without what only a built-in has (its group and tags). */
@@ -163,7 +164,7 @@ export class ProgressionState {
 
   /**
    * The shapes of the draft's chords, voice-led by the core on the current instrument, the
-   * voicing constraints and the voice-leading settings (`[progressions]`, ADR-79, ADR-85); `led`
+   * voicing constraints and the voice-leading settings (`[progressions]`, ADR-79, ADR-86); `led`
    * is null with no chords or when the core refuses (then `shapesProblem` says why).
    */
   private readonly leading = $derived.by(
@@ -459,6 +460,34 @@ export class ProgressionState {
     if (!chord || !chord.shape) return false;
     this.record();
     delete chord.shape;
+    return true;
+  }
+
+  /**
+   * Inserts `chord` after the chosen chord (at the start of an empty progression) and chooses
+   * it: the one path the palette and the suggestions add chords by. `chord` is a
+   * `ProgressionChordData` as the core gives it; it is copied. False if there is no draft.
+   */
+  insertAfter(chord: ProgressionChordData): boolean {
+    const list = this.draft?.chords;
+    if (!list) return false;
+    this.record();
+    const place = Math.min(list.length, (this.chosen ?? list.length - 1) + 1);
+    list.splice(place, 0, structuredClone($state.snapshot(chord)));
+    this.chosen = place;
+    return true;
+  }
+
+  /**
+   * Replaces chord `index` with `chords` (one, or two for a split into ii–V) and chooses the
+   * first of them. False if there is no such chord or nothing to put in its place.
+   */
+  replaceChord(index: number, chords: readonly ProgressionChordData[]): boolean {
+    const list = this.draft?.chords;
+    if (!list?.[index] || chords.length === 0) return false;
+    this.record();
+    list.splice(index, 1, ...chords.map((chord) => structuredClone($state.snapshot(chord))));
+    this.chosen = index;
     return true;
   }
 

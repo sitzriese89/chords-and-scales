@@ -41,7 +41,7 @@ describe('progressionId', () => {
   });
 });
 
-describe('the shapes (ADR-85)', () => {
+describe('the shapes (ADR-86)', () => {
   const pop: ProgressionData = {
     id: 'pop',
     name: 'Pop',

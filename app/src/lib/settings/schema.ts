@@ -172,7 +172,7 @@ export interface Settings {
     builtIn: boolean;
     /** What the chord cards lead with (ADR-84). */
     show: ProgressionShow;
-    /** How the shapes strip chooses a shape for each chord (ADR-85); settable from outside it. */
+    /** How the shapes strip chooses a shape for each chord (ADR-86); settable from outside it. */
     voiceLeading: VoiceLeadingMode;
     /** Stay in position: the first fret of the 5-fret window; 0 lets the search choose. */
     window: number;

@@ -1,6 +1,6 @@
 <!--
   @component
-  The shapes strip of the Progressions page (SPEC §5.12, ADR-71, ADR-85): one chord diagram per
+  The shapes strip of the Progressions page (SPEC §5.12, ADR-71, ADR-86): one chord diagram per
   chord, in the neck's look (ADR-61, ADR-70), chosen by **voice leading** in the core (ADR-79)
   and drawn in a row that scrolls sideways. The chosen chord (`ProgressionState.chosen`) is
   marked with an accent ring, a tick and `aria-pressed`; a locked shape says "Locked". Between

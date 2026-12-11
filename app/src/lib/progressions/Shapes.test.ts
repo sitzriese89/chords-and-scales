@@ -1,4 +1,4 @@
-// The shapes strip of the Progressions page in the real app (ADR-71, ADR-85): the real WASM core,
+// The shapes strip of the Progressions page in the real app (ADR-71, ADR-86): the real WASM core,
 // settings and browser storage. Which shape the core picks is its own tests' business; these
 // check what the strip shows of it: the modes, the lock, browsing a chord's other shapes, what
 // stays and moves between two shapes, the keyboard and Strum shapes.
