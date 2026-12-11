@@ -1,6 +1,7 @@
 <!--
   @component
-  The heading card of the Progressions page (SPEC §5.12, ADR-71, ADR-83), top to bottom:
+  The heading card of the Progressions page (SPEC §5.12, ADR-71, ADR-83), top to bottom; the
+  bars (`Bars.svelte`, ADR-84) are a card of their own under it:
 
   1. the progression's name, editable, with ✕ (Clear progression) beside it; under it its length
      (bars, from the core's view) with the time signature, and its tags as read-only chips (a
@@ -9,8 +10,7 @@
   2. the key (the 15 names of its mode, both spellings where they differ) and the mode, and
      Transpose − + by a semitone: the numerals stay, the key and the notes move (the core does
      all three; a mode change keeps the tonic and the degrees);
-  3. the chords, as a plain list of numeral and symbol until the bars (M13.2) replace it;
-  4. Save, which writes `progressions.toml`: a user's progression is replaced, a built-in or a
+  3. Save, which writes `progressions.toml`: a user's progression is replaced, a built-in or a
      new one is added under its name.
 
   While no progression is chosen it shows the empty state (ADR-56), whose **☰ Choose
@@ -154,17 +154,6 @@
           </div>
         </div>
       </div>
-
-      {#if view.chords.length > 0}
-        <ol class="chords" aria-label="Chords of {draft.name}">
-          {#each view.chords as chord, index (index)}
-            <li>
-              <span class="numeral">{chord.numeral ?? '?'}</span>
-              <span class="symbol">{chord.symbol ?? '?'}</span>
-            </li>
-          {/each}
-        </ol>
-      {/if}
 
       <div class="actions">
         <button
@@ -314,36 +303,6 @@
   .buttons {
     display: flex;
     gap: 0.375rem;
-  }
-
-  .chords {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .chords li {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 3rem;
-    padding: 0.25rem 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-
-  .numeral {
-    color: var(--text-muted);
-    font-size: 0.75rem;
-  }
-
-  .symbol {
-    font-size: 1.125rem;
-    font-weight: 600;
   }
 
   .actions {

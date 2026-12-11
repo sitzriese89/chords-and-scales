@@ -37,7 +37,7 @@ const custom: Settings = {
     position: 'ribbons',
   },
   chords: { showNeck: false },
-  progressions: { id: 'turnaround', builtIn: false },
+  progressions: { id: 'turnaround', builtIn: false, show: 'nashville' },
 };
 
 function parsed(text: string) {
@@ -105,7 +105,7 @@ describe('serializeSettings', () => {
         position: 'ribbons',
       },
       chords: { show_neck: false },
-      progressions: { id: 'turnaround', built_in: false },
+      progressions: { id: 'turnaround', built_in: false, show: 'nashville' },
     });
   });
 
@@ -172,20 +172,33 @@ bord = "clean"
   it('reads the Progressions page, none chosen when it is missing (ADR-83)', () => {
     // An additive table: a file of the same version without it shows no progression.
     expect(SETTINGS_VERSION).toBe(1);
-    expect(parsed('version = 1\n').settings.progressions).toEqual({ id: '', builtIn: true });
-    const chosen = parsed('version = 1\n[progressions]\nid = "blues-12-bar"\nbuilt_in = true\n');
+    expect(parsed('version = 1\n').settings.progressions).toEqual({
+      id: '',
+      builtIn: true,
+      show: 'roman',
+    });
+    const chosen = parsed(
+      'version = 1\n[progressions]\nid = "blues-12-bar"\nbuilt_in = true\nshow = "symbols"\n',
+    );
     expect(chosen.problems).toEqual([]);
-    expect(chosen.settings.progressions).toEqual({ id: 'blues-12-bar', builtIn: true });
-    const invalid = parsed('version = 1\n[progressions]\nid = ""\nbuilt_in = 1\nshow = "x"\n');
-    expect(invalid.settings.progressions).toEqual({ id: '', builtIn: true });
+    expect(chosen.settings.progressions).toEqual({
+      id: 'blues-12-bar',
+      builtIn: true,
+      show: 'symbols',
+    });
+    const invalid = parsed(
+      'version = 1\n[progressions]\nid = ""\nbuilt_in = 1\nshow = "x"\nlook = 1\n',
+    );
+    expect(invalid.settings.progressions).toEqual({ id: '', builtIn: true, show: 'roman' });
     expect(invalid.problems).toEqual([
       'progressions.id should be a text of 1 to 64 characters, not ""',
       'progressions.built_in should be true or false, not 1',
-      'progressions.show is not a known setting',
+      'progressions.show should be "roman" or "symbols" or "nashville", not "x"',
+      'progressions.look is not a known setting',
     ]);
     // None chosen is written without an id, and reads back as none.
     const none = serializeSettings(defaultSettings());
-    expect(none).toMatch(/\[progressions\]\nbuilt_in = true/);
+    expect(none).toMatch(/\[progressions\]\nbuilt_in = true\nshow = "roman"/);
     expect(parsed(none).problems).toEqual([]);
   });
 

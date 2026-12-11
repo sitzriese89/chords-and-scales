@@ -12,6 +12,7 @@ import { createContext } from 'svelte';
 import type { SettingsStore } from '../settings';
 import type { UserFiles } from '../storage';
 import {
+  keyChords,
   keyInfo,
   parallelProgression,
   parseProgressions,
@@ -47,6 +48,18 @@ export const NEW_PROGRESSION: Readonly<ProgressionData> = Object.freeze({
   time: '4/4',
   chords: [],
 });
+
+/** The longest a chord may be, in beats (the core's limit). */
+export const MAX_BEATS = 256;
+
+/** The most edits undo remembers. */
+const HISTORY = 200;
+
+/** The beats in a bar of `time` (`6` for `6/8`): the number above the line. */
+export function beatsPerBar(time: string): number {
+  const beats = Number.parseInt(time, 10);
+  return beats >= 1 ? beats : 4;
+}
 
 /** The progression without what only a built-in has (its group and tags). */
 function plain(progression: ProgressionData): ProgressionData {
@@ -86,6 +99,17 @@ export class ProgressionState {
   problem = $state<string | null>(null);
   /** What the last import or export did. */
   notice = $state<string | null>(null);
+  /**
+   * The chosen chord: an index into `draft.chords`, null for none. The bars show it and the
+   * suggestions, shapes and neck follow it (ADR-84).
+   */
+  chosen = $state<number | null>(null);
+
+  /** The draft before each edit, oldest first, for undo; `future` holds what undo took back. */
+  private past = $state.raw<string[]>([]);
+  private future = $state.raw<string[]>([]);
+  /** What the last edit was, so typing a name is one undo step rather than one per letter. */
+  private last: string | null = null;
 
   /** The draft as it was chosen or saved, to tell whether it changed; null for a new one. */
   private base = $state<string | null>(null);
@@ -100,6 +124,9 @@ export class ProgressionState {
     this.draft !== null &&
       (this.base === null || JSON.stringify($state.snapshot(this.draft)) !== this.base),
   );
+
+  readonly canUndo = $derived(this.past.length > 0);
+  readonly canRedo = $derived(this.future.length > 0);
 
   /** The draft's key as the core names it (`E♭ major`) and its mode. */
   readonly key = $derived(this.draft ? keyInfo(this.draft.key) : null);
@@ -148,6 +175,15 @@ export class ProgressionState {
     this.source = source;
     this.base = JSON.stringify(this.draft);
     this.problem = null;
+    this.chosen = this.draft.chords.length > 0 ? 0 : null;
+    this.forget();
+  }
+
+  /** Drops the undo history: what was edited belongs to a progression no longer shown. */
+  private forget(): void {
+    this.past = [];
+    this.future = [];
+    this.last = null;
   }
 
   private remember(): void {
@@ -173,6 +209,8 @@ export class ProgressionState {
     this.base = null;
     this.problem = null;
     this.notice = null;
+    this.chosen = null;
+    this.forget();
     this.remember();
   }
 
@@ -182,15 +220,61 @@ export class ProgressionState {
     this.source = null;
     this.base = null;
     this.problem = null;
+    this.chosen = null;
+    this.forget();
     this.remember();
   }
 
+  /**
+   * Keeps the draft as it is for undo before an edit changes it. `kind` names the edit: the same
+   * kind twice in a row (typing a name) is one step. A new edit drops what was undone.
+   */
+  private record(kind: string | null = null): void {
+    if (!this.draft) return;
+    if (kind !== null && kind === this.last) return;
+    this.last = kind;
+    this.past = [...this.past, JSON.stringify($state.snapshot(this.draft))].slice(-HISTORY);
+    this.future = [];
+  }
+
+  private applyJson(json: string): void {
+    this.draft = JSON.parse(json) as ProgressionData;
+    this.last = null;
+    this.problem = null;
+    const count = this.draft.chords.length;
+    this.chosen = count === 0 ? null : Math.min(this.chosen ?? 0, count - 1);
+  }
+
+  /** Takes back the last edit of the draft; false if there is none. */
+  undo(): boolean {
+    const before = this.past.at(-1);
+    if (!this.draft || before === undefined) return false;
+    this.future = [...this.future, JSON.stringify($state.snapshot(this.draft))];
+    this.past = this.past.slice(0, -1);
+    this.applyJson(before);
+    return true;
+  }
+
+  /** Does again what undo took back; false if there is nothing to do again. */
+  redo(): boolean {
+    const after = this.future.at(-1);
+    if (!this.draft || after === undefined) return false;
+    this.past = [...this.past, JSON.stringify($state.snapshot(this.draft))];
+    this.future = this.future.slice(0, -1);
+    this.applyJson(after);
+    return true;
+  }
+
   rename(name: string): void {
-    if (this.draft) this.draft.name = name;
+    if (!this.draft) return;
+    this.record('rename');
+    this.draft.name = name;
   }
 
   setTime(time: string): void {
-    if (this.draft) this.draft.time = time;
+    if (!this.draft) return;
+    this.record();
+    this.draft.time = time;
   }
 
   /** Moves the draft to the key `name` (`D♭ major`) of its mode; its numerals stay. */
@@ -199,8 +283,10 @@ export class ProgressionState {
     if (!draft) return;
     this.problem = null;
     const moved = transposeProgressionTo($state.snapshot(draft), name.split(' ')[0]);
-    if (moved) this.draft = plain(moved);
-    else this.problem = `${name} needs more than a double sharp or flat.`;
+    if (moved) {
+      this.record();
+      this.draft = plain(moved);
+    } else this.problem = `${name} needs more than a double sharp or flat.`;
   }
 
   /** Moves the draft to the parallel key of `mode`: the same tonic and degrees. */
@@ -209,15 +295,100 @@ export class ProgressionState {
     if (!draft) return;
     this.problem = null;
     const parallel = parallelProgression($state.snapshot(draft), mode);
-    if (parallel) this.draft = plain(parallel);
-    else this.problem = `The ${mode} key on this tonic needs more than a double sharp or flat.`;
+    if (parallel) {
+      this.record();
+      this.draft = plain(parallel);
+    } else this.problem = `The ${mode} key on this tonic needs more than a double sharp or flat.`;
   }
 
   /** Transposes the draft by `semitones`; the key takes the name with fewer accidentals. */
   transpose(semitones: number): void {
     if (!this.draft) return;
     this.problem = null;
-    this.draft = plain(transposeProgression($state.snapshot(this.draft), semitones));
+    const moved = transposeProgression($state.snapshot(this.draft), semitones);
+    this.record();
+    this.draft = plain(moved);
+  }
+
+  /** Chooses chord `index` (clamped to the chords there are); null chooses none. */
+  select(index: number | null): void {
+    const count = this.draft?.chords.length ?? 0;
+    this.chosen = index === null || count === 0 ? null : Math.max(0, Math.min(index, count - 1));
+  }
+
+  /** Moves the chord at `from` to place `to`; it stays chosen. False if nothing moved. */
+  moveChord(from: number, to: number): boolean {
+    const chords = this.draft?.chords;
+    if (!chords || !chords[from] || to < 0 || to >= chords.length || to === from) return false;
+    this.record();
+    const [chord] = chords.splice(from, 1);
+    chords.splice(to, 0, chord);
+    this.chosen = to;
+    return true;
+  }
+
+  /**
+   * Sets the length of chord `index` in beats, within 1 to `MAX_BEATS`. False if unchanged.
+   * While an edge is dragged (`drag`) the steps are one undo step; `endDrag` ends it.
+   */
+  setBeats(index: number, beats: number, drag = false): boolean {
+    const chord = this.draft?.chords[index];
+    const next = Math.max(1, Math.min(MAX_BEATS, Math.round(beats)));
+    if (!chord || next === chord.beats) return false;
+    this.record(drag ? 'drag' : null);
+    chord.beats = next;
+    return true;
+  }
+
+  /** Ends a drag of a chord's edge: the next one is an undo step of its own. */
+  endDrag(): void {
+    this.last = null;
+  }
+
+  /**
+   * Inserts a copy of chord `index` after it, `beats` long (its own length by default), and
+   * chooses the copy. False if there is no such chord.
+   */
+  duplicateChord(index: number, beats?: number): boolean {
+    const chords = this.draft?.chords;
+    const chord = chords?.[index];
+    if (!chords || !chord) return false;
+    this.record();
+    const copy = structuredClone($state.snapshot(chord));
+    if (beats !== undefined) copy.beats = Math.max(1, Math.min(MAX_BEATS, Math.round(beats)));
+    chords.splice(index + 1, 0, copy);
+    this.chosen = index + 1;
+    return true;
+  }
+
+  /**
+   * Adds a bar: a copy of the chosen chord (or the last) one bar long, after it. In an empty
+   * progression it is the tonic chord of the key as the core builds it (a triad), so a new
+   * progression can be started here until the palette (M13.4) exists.
+   */
+  addBar(): boolean {
+    const draft = this.draft;
+    if (!draft) return false;
+    const bar = beatsPerBar(draft.time);
+    if (draft.chords.length > 0) {
+      return this.duplicateChord(this.chosen ?? draft.chords.length - 1, bar);
+    }
+    const tonic = keyChords(draft.key, 'triads')[0]?.chordId;
+    if (!tonic) return false;
+    this.record();
+    draft.chords.push({ root: '1', chord: tonic, beats: bar });
+    this.chosen = 0;
+    return true;
+  }
+
+  /** Removes chord `index`; the next one (or the last) is chosen. False if there is none. */
+  removeChord(index: number): boolean {
+    const chords = this.draft?.chords;
+    if (!chords?.[index]) return false;
+    this.record();
+    chords.splice(index, 1);
+    this.chosen = chords.length === 0 ? null : Math.min(index, chords.length - 1);
+    return true;
   }
 
   /**
