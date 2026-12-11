@@ -1,0 +1,271 @@
+# Suggestion rules for progressions (SPEC §4.5, ADR-5, ADR-71, ADR-81). Embedded into the binary
+# at build time. They say what can replace a chord, what tends to follow it and which scales to
+# prefer over it; the core applies them to the chosen chord of a progression as the harmonic
+# analysis reads it (ADR-80), so D7 in C major is matched as V7/V.
+#
+# Three lists, each applied in file order (the first rule to give a chord wins a duplicate):
+#
+#   [[substitute]]   what can replace the chord
+#     kind      tritone, same-function, relative, two-five, backdoor or altered
+#     reason    why, as shown beside the suggestion
+#     tag       optional: a mood tag of the tag rules (crates/theory/data/tags.toml)
+#     when      which chords the rule is for (below)
+#     chords    the chord or chords that replace it, in order (below); two chords share the
+#               original's beats
+#
+#   [[next]]         what tends to follow the chord
+#     reason, tag, when   as above
+#     chord     the chord that follows (below). The cadence or pattern it makes is found by the
+#               analysis, not written here.
+#
+#   [[chord-scale]]  scales to list first over the chord, before the scales ranked by how well
+#                    they fit the key
+#     when      which chords the rule is for (below)
+#     scales    scale ids of the built-in catalog, best first
+#
+# `when` (every condition given must hold; leave it out for every chord):
+#   quality       any of: major, minor, major-seventh, minor-seventh, dominant, half-diminished,
+#                 diminished (by the chord's 3rd, 5th and 7th; sixths and added notes count as
+#                 the triad, extensions as their seventh chord)
+#   function      any of: tonic, subdominant, dominant (the analysis's)
+#   degree        any of the key's own degrees the chord is analysed on ("1", "b6"; a secondary
+#                 chord or tritone substitute is on none)
+#   root          any of the intervals of the root above the tonic, by sound ("b7" is B♭ in C
+#                 major and C minor alike)
+#   place         any of: degree, secondary, tritone-substitute (the analysed place)
+#   target        the chord resolves as a dominant (V, vii°, V/x, vii°/x, subV): "any", to the
+#                 "tonic", or to an "other" degree
+#   target-third  "major" or "minor": the 3rd of the chord it resolves to (the next chord if it
+#                 is that one, else the key's triad there)
+#   diatonic      true: every note is in the key; false: one isn't
+#
+# A chord (in `chords` and `chord`) is a root and a chord id:
+#   degree = "4"      the key's degree (its own degrees, so "6" is A in C major and F in A minor)
+#   interval = "b5"   an interval above the chord's root
+#   target = "2"      an interval above the root of the chord it resolves to (needs `target`
+#                     in `when`)
+#   chord             a chord id, or "same" for the chord's own; left out: the key's own chord
+#                     on that root (triad or seventh as the chord is), none if the root is not a
+#                     degree of the key
+#   seventh           the chord id to use instead when the chord has a 7th
+#
+# `cargo test -p theory` checks this file (builtin_progression_rules_are_valid): every value
+# parses, chord and scale ids are built-in, tags are known, every rule applies to some chord, and
+# same-function substitutes share two notes and the function.
+
+# --- Substitutes ------------------------------------------------------------------------------
+
+[[substitute]]
+kind = "tritone"
+reason = "Tritone substitute: a dominant 7th a tritone away has the same 3rd and 7th and slides down a semitone to the target"
+tag = "jazzy"
+when = { quality = ["dominant"], target = "any" }
+chords = [{ interval = "b5", chord = "dom7" }]
+
+[[substitute]]
+kind = "relative"
+reason = "Relative minor: a minor 3rd below, two notes in common"
+tag = "melancholic"
+when = { quality = ["major", "major-seventh"] }
+chords = [{ interval = "6", chord = "minor", seventh = "min7" }]
+
+[[substitute]]
+kind = "relative"
+reason = "Relative major: a minor 3rd above, two notes in common"
+tag = "happy"
+when = { quality = ["minor", "minor-seventh"] }
+chords = [{ interval = "b3", chord = "major", seventh = "maj7" }]
+
+[[substitute]]
+kind = "same-function"
+reason = "Same function: the iii is a tonic too and shares two notes with I"
+when = { degree = ["1"], diatonic = true }
+chords = [{ degree = "3" }]
+
+[[substitute]]
+kind = "same-function"
+reason = "Same function: the vi is a tonic too and shares two notes with I"
+when = { degree = ["1"], diatonic = true }
+chords = [{ degree = "6" }]
+
+[[substitute]]
+kind = "same-function"
+reason = "Same function: I is the tonic the iii stands in for"
+when = { degree = ["3"], diatonic = true }
+chords = [{ degree = "1" }]
+
+[[substitute]]
+kind = "same-function"
+reason = "Same function: I is the tonic the vi stands in for"
+when = { degree = ["6"], diatonic = true }
+chords = [{ degree = "1" }]
+
+[[substitute]]
+kind = "same-function"
+reason = "Same function: IV is a subdominant too and shares two notes with ii"
+when = { degree = ["2"], diatonic = true }
+chords = [{ degree = "4" }]
+
+[[substitute]]
+kind = "same-function"
+reason = "Same function: ii is a subdominant too and shares two notes with IV"
+when = { degree = ["4"], diatonic = true }
+chords = [{ degree = "2" }]
+
+[[substitute]]
+kind = "same-function"
+reason = "Same function: vii° holds V's 3rd, 5th and 7th"
+when = { degree = ["5"], diatonic = true }
+chords = [{ degree = "7" }]
+
+[[substitute]]
+kind = "same-function"
+reason = "Same function: V holds vii°'s root, 3rd and 5th"
+when = { degree = ["7"], diatonic = true }
+chords = [{ degree = "5" }]
+
+[[substitute]]
+kind = "two-five"
+reason = "Split into ii–V: the ii of the same target first"
+tag = "jazzy"
+when = { quality = ["dominant", "major"], target = "any", target-third = "major" }
+chords = [{ target = "2", chord = "minor", seventh = "min7" }, { interval = "1", chord = "same" }]
+
+[[substitute]]
+kind = "two-five"
+reason = "Split into ii–V: the half-diminished ii of the minor target first"
+tag = "jazzy"
+when = { quality = ["dominant", "major"], target = "any", target-third = "minor" }
+chords = [{ target = "2", chord = "dim", seventh = "min7b5" }, { interval = "1", chord = "same" }]
+
+[[substitute]]
+kind = "backdoor"
+reason = "Backdoor: the minor iv instead of V, home by a softer way"
+tag = "melancholic"
+when = { quality = ["dominant", "major"], target = "tonic" }
+chords = [{ target = "4", chord = "minor", seventh = "min7" }]
+
+[[substitute]]
+kind = "backdoor"
+reason = "Backdoor dominant: ♭VII7 instead of V, up a whole step home"
+tag = "bluesy"
+when = { quality = ["dominant", "major"], target = "tonic" }
+chords = [{ target = "b7", chord = "dom7" }]
+
+[[substitute]]
+kind = "altered"
+reason = "Altered dominant: a ♭9 pulls harder towards a minor target"
+tag = "dissonant"
+when = { quality = ["dominant"], target = "any", target-third = "minor" }
+chords = [{ interval = "1", chord = "dom7flat9" }]
+
+[[substitute]]
+kind = "altered"
+reason = "Altered dominant: ♭9, ♯9, ♭5 and ♯5 add tension before the resolution"
+tag = "dissonant"
+when = { quality = ["dominant"], target = "any" }
+chords = [{ interval = "1", chord = "dom7alt" }]
+
+# --- Next chords ------------------------------------------------------------------------------
+
+[[next]]
+reason = "Resolves to its target, a 5th below"
+when = { target = "any" }
+chord = { target = "1" }
+
+[[next]]
+reason = "Deceptive: the 6th degree instead of the tonic"
+when = { quality = ["dominant", "major"], target = "tonic" }
+chord = { degree = "6" }
+
+[[next]]
+reason = "Away from home to the subdominant"
+when = { degree = ["1"] }
+chord = { degree = "4" }
+
+[[next]]
+reason = "Away from home to the dominant"
+when = { degree = ["1"] }
+chord = { degree = "5", chord = "major", seventh = "dom7" }
+
+[[next]]
+reason = "To the 6th degree, still at rest"
+when = { degree = ["1"] }
+chord = { degree = "6" }
+
+[[next]]
+reason = "To the ii, which leads on to V"
+when = { degree = ["1"] }
+chord = { degree = "2" }
+
+[[next]]
+reason = "Down a 5th to the dominant"
+when = { degree = ["2"] }
+chord = { degree = "5", chord = "major", seventh = "dom7" }
+
+[[next]]
+reason = "Down a 5th to the 6th degree"
+when = { degree = ["3"] }
+chord = { degree = "6" }
+
+[[next]]
+reason = "Up to the subdominant"
+when = { degree = ["3"] }
+chord = { degree = "4" }
+
+[[next]]
+reason = "On to the dominant"
+when = { degree = ["4"], quality = ["major", "minor", "major-seventh", "minor-seventh"] }
+chord = { degree = "5", chord = "major", seventh = "dom7" }
+
+[[next]]
+reason = "Straight home"
+when = { degree = ["4"], quality = ["major", "minor", "major-seventh", "minor-seventh"] }
+chord = { degree = "1" }
+
+[[next]]
+reason = "The same root with a minor 3rd: the minor iv, then home"
+tag = "melancholic"
+when = { degree = ["4"], quality = ["major", "major-seventh"] }
+chord = { degree = "4", chord = "minor", seventh = "min7" }
+
+[[next]]
+reason = "Down a 5th to the ii"
+when = { degree = ["6"] }
+chord = { degree = "2" }
+
+[[next]]
+reason = "Down a 3rd to the subdominant"
+when = { degree = ["6"] }
+chord = { degree = "4" }
+
+[[next]]
+reason = "A minor v goes home without a leading tone"
+when = { degree = ["5"], quality = ["minor", "minor-seventh"] }
+chord = { degree = "1" }
+
+[[next]]
+reason = "Up a whole step home"
+when = { root = ["b7"], quality = ["major", "dominant"] }
+chord = { degree = "1" }
+
+[[next]]
+reason = "Down a 5th to the 3rd degree"
+when = { root = ["b7"], quality = ["major", "dominant"] }
+chord = { interval = "4", chord = "major", seventh = "maj7" }
+
+[[next]]
+reason = "Up a whole step to ♭VII, then home"
+when = { root = ["b6"], quality = ["major", "major-seventh"] }
+chord = { interval = "2", chord = "major", seventh = "dom7" }
+
+[[next]]
+reason = "Down a semitone to the dominant"
+when = { root = ["b6"], quality = ["major", "major-seventh"] }
+chord = { degree = "5", chord = "major", seventh = "dom7" }
+
+# --- Chord-scales -----------------------------------------------------------------------------
+
+[[chord-scale]]
+when = { place = ["tritone-substitute"] }
+scales = ["lydian-dominant"]

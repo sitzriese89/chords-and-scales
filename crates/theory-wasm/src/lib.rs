@@ -43,6 +43,7 @@ pub use notes::{
 pub use positions::{fret_window_positions, three_nps_patterns};
 pub use progressions::progression_catalog;
 pub use progressions::{analyze_progression, keys_that_fit_js};
+pub use progressions::{chord_scales_js, chord_substitutes, next_chords_js};
 pub use progressions::{
     format_nashville, format_numeral, parallel_progression, parse_nashville, parse_numeral,
     parse_progressions_js, progression_view, transpose_progression, transpose_progression_to,
