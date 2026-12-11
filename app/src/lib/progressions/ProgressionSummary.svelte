@@ -21,7 +21,7 @@
   import { EmptyState } from '../panels';
   import { getSettings } from '../settings';
   import { listKeys, progressionView, type KeyMode } from '../theory';
-  import { getProgressionState, KEY_MODES, TIME_SIGNATURES } from './state.svelte';
+  import { getProgressionState, KEY_MODES } from './state.svelte';
 
   const { onchoose }: { onchoose: () => void } = $props();
 
@@ -131,7 +131,7 @@
             value={draft.time}
             onchange={(e) => prog.setTime(e.currentTarget.value)}
           >
-            {#each TIME_SIGNATURES as time (time)}
+            {#each prog.times as time (time)}
               <option value={time}>{time}</option>
             {/each}
           </select>

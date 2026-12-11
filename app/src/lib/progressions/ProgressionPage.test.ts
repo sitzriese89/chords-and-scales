@@ -229,6 +229,32 @@ describe('the Progressions and Circle pages', () => {
       expect(card().textContent).toContain('in 3/4');
     });
 
+    it('lists a time signature outside the usual three, and can come back to it', async () => {
+      await startApp();
+      const storage = new BrowserStorage(window.localStorage);
+      await storage.write(
+        USER_PROGRESSIONS_DOCUMENT,
+        'version = 1\n[[progression]]\nid = "five"\nname = "Five"\ntime = "5/4"\n[[progression.chord]]\nroot = "1"\nchord = "major"\nbeats = 5\n',
+      );
+      await restart();
+      await chooseOption(/^Five/);
+      expect(field('Time signature').value).toBe('5/4');
+      expect([...field('Time signature').options].map((o) => o.value)).toEqual([
+        '4/4',
+        '3/4',
+        '6/8',
+        '5/4',
+      ]);
+      expect(card().textContent).toContain('in 5/4');
+      await fireEvent.change(field('Time signature'), { target: { value: '3/4' } });
+      expect(card().textContent).toContain('in 3/4');
+      await fireEvent.change(field('Time signature'), { target: { value: '5/4' } });
+      flushSync();
+      expect(field('Time signature').value).toBe('5/4');
+      expect(card().textContent).toContain('in 5/4');
+      expect(card().textContent).not.toContain('unsaved');
+    });
+
     it('clears the progression back to the empty state', async () => {
       await startApp();
       await chooseOption('I–V–vi–IV · I V vi IV');

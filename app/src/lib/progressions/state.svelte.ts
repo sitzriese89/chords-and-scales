@@ -115,6 +115,19 @@ export class ProgressionState {
     );
   });
 
+  /**
+   * The time signatures to offer: the usual ones, and the draft's own and the one it was chosen
+   * with when they are others (the core reads any, `5/4`, `12/8`), so a move back is possible.
+   */
+  readonly times = $derived.by((): string[] => {
+    const chosen = this.base ? (JSON.parse(this.base) as ProgressionData).time : undefined;
+    const extra = [chosen, this.draft?.time].filter(
+      (time, i, all): time is string =>
+        time !== undefined && !TIME_SIGNATURES.some((t) => t === time) && all.indexOf(time) === i,
+    );
+    return [...TIME_SIGNATURES, ...extra];
+  });
+
   /** Whether the draft is one of the user's saved progressions. */
   readonly isMine = $derived(this.source !== null && !this.source.builtIn);
 
