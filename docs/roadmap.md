@@ -33,8 +33,8 @@ each PR names its issue with `Fixes #n`.
 10. **M9**, Chords page polish (M9.1 and M9.2, then M9.3).
 11. **M10**, fretboard looks (M10.1 and M10.4, then M10.2 and M10.3, then M10.5, then M10.6).
 12. **M11**, Chords page looks (M11.1 and M11.2, then M11.3 and M11.4, then M11.5, then M11.6).
-13. **M12**, the progressions core (waves below). Nothing to see in the app yet, so it is released with M13. **Now**
-14. **M13**, the Progressions page, then release **v0.10.0**.
+13. **M12**, the progressions core (waves below). Nothing to see in the app yet, so it is released with M13.
+14. **M13**, the Progressions page, then release **v0.10.0**. **Now**
 15. **M14**, the circle of fifths (M14.1 may start during M13), then release **v0.11.0**.
 16. Next scope: not planned yet. New items get a row and an issue before work starts.
 
