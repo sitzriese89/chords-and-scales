@@ -20,6 +20,7 @@ import {
   transposeProgressionTo,
   writeProgressions,
   type KeyMode,
+  type ProgressionChordData,
   type ProgressionData,
 } from '../theory';
 import type { UserCatalogs } from '../user-catalogs.svelte';
@@ -378,6 +379,34 @@ export class ProgressionState {
     this.record();
     draft.chords.push({ root: '1', chord: tonic, beats: bar });
     this.chosen = 0;
+    return true;
+  }
+
+  /**
+   * Inserts `chord` after the chosen chord (at the start of an empty progression) and chooses
+   * it: the one path the palette and the suggestions add chords by. `chord` is a
+   * `ProgressionChordData` as the core gives it; it is copied. False if there is no draft.
+   */
+  insertAfter(chord: ProgressionChordData): boolean {
+    const list = this.draft?.chords;
+    if (!list) return false;
+    this.record();
+    const place = Math.min(list.length, (this.chosen ?? list.length - 1) + 1);
+    list.splice(place, 0, structuredClone($state.snapshot(chord)));
+    this.chosen = place;
+    return true;
+  }
+
+  /**
+   * Replaces chord `index` with `chords` (one, or two for a split into ii–V) and chooses the
+   * first of them. False if there is no such chord or nothing to put in its place.
+   */
+  replaceChord(index: number, chords: readonly ProgressionChordData[]): boolean {
+    const list = this.draft?.chords;
+    if (!list?.[index] || chords.length === 0) return false;
+    this.record();
+    list.splice(index, 1, ...chords.map((chord) => structuredClone($state.snapshot(chord))));
+    this.chosen = index;
     return true;
   }
 

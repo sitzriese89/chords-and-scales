@@ -23,6 +23,7 @@
     ProgressionPicker,
     ProgressionState,
     Bars,
+    ChordTools,
     ProgressionSummary,
     setProgressionState,
   } from './lib/progressions';
@@ -298,6 +299,7 @@
     <main class="page progressions" aria-label="Progressions" hidden={page !== 'progressions'}>
       <ProgressionSummary onchoose={openProgressionPicker} />
       <Bars />
+      <ChordTools />
     </main>
     <main class="page circle" aria-label="Circle" hidden={page !== 'circle'}>
       <EmptyState
