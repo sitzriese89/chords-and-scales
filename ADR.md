@@ -97,6 +97,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 84 | [The bars: one card per chord, the model's numeral on it, the analysis in the note, edits recorded as whole drafts](#adr-84-the-bars-one-card-per-chord-the-models-numeral-on-it-the-analysis-in-the-note-edits-recorded-as-whole-drafts) | Accepted |
 | 85 | [The chord palette and suggestions: the core names the chords, one insert path, a symbol or a numeral typed, Use acts at once](#adr-85-the-chord-palette-and-suggestions-the-core-names-the-chords-one-insert-path-a-symbol-or-a-numeral-typed-use-acts-at-once) | Accepted |
 | 86 | [The shapes strip: the core's voice leading on the working copy, the lock stored on the chord, the mode a setting](#adr-86-the-shapes-strip-the-cores-voice-leading-on-the-working-copy-the-lock-stored-on-the-chord-the-mode-a-setting) | Accepted |
+| 87 | [Playback of a progression: scheduled ahead on the audio clock, beats not seconds, the shape lookup in one place](#adr-87-playback-of-a-progression-scheduled-ahead-on-the-audio-clock-beats-not-seconds-the-shape-lookup-in-one-place) | Accepted |
 
 ---
 
