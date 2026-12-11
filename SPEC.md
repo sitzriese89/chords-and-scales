@@ -1241,7 +1241,7 @@ neck joins it (docs/roadmap.md, M13).
   - **Browse shapes** lists the chosen chord's other shapes, best first, as the Voicings list
     does; choosing one locks it and plays it.
   - **Strum shapes** plays the shapes in order, one strum per chord at a steady pace, through
-    the synth (§7); the playing chord is outlined; **Stop strumming** stops it.
+    the synth (§7); the chord strummed, and the chord the playback row is playing (§5.12, ADR-87), is outlined and scrolled into view; **Stop strumming** stops it.
   - Everything works from the keyboard: the diagrams are one tab stop, **Left**/**Right**
     choose a chord (**Home**/**End** the first or last), and the buttons and the Window field are
     in the page's tab order.

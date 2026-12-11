@@ -327,6 +327,28 @@ describe('playing', () => {
     expect(again).toEqual(open.filter((m) => !smooth.includes(m)));
   });
 
+  it('marks the playing chord on the shapes strip too, as on the bars', async () => {
+    const { audio, context } = setup();
+    await startApp(audio);
+    const strip = () => [
+      ...progressionsPage()
+        .getByRole('region', { name: 'Shapes' })
+        .querySelectorAll<HTMLElement>('ol.strip button.card'),
+    ];
+    const marked = () => strip().findIndex((card) => card.getAttribute('aria-current') === 'step');
+    expect(marked()).toBe(-1);
+    await fireEvent.click(play());
+    at(context, START_LEAD + 0.01);
+    await waitFor(() => expect(marked()).toBe(0));
+    expect(strip()[0].closest('li')).toHaveClass('playing');
+    at(context, START_LEAD + 2.6);
+    await waitFor(() => expect(marked()).toBe(1));
+    expect(strip()[0].closest('li')).not.toHaveClass('playing');
+    expect(strip()[1].closest('li')).toHaveClass('playing');
+    await fireEvent.click(play());
+    expect(marked()).toBe(-1);
+  });
+
   it('counts in a bar, and clicks while the click is on', async () => {
     const { audio, context } = setup();
     await startApp(audio, (s) => {
