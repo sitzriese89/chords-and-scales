@@ -12,10 +12,11 @@
 //!
 //! Files here: the model (this file), transposition and the parallel key (`transpose`), the
 //! file format (`file`). Later items add their own: analysis, voice leading, suggestions
-//! (`suggest`: substitutes, next chords and chord-scales).
+//! (`suggest`: substitutes, next chords and chord-scales), the capo helper (`capo`).
 //! The built-in progressions, and the catalog that lists the user's beside them: `catalog`.
 
 mod analysis;
+pub mod capo;
 mod catalog;
 mod file;
 mod suggest;

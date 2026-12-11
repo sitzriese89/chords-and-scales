@@ -254,6 +254,12 @@ export type {
 } from './wasm/theory_wasm.js';
 export { voiceLead } from './wasm/theory_wasm.js';
 
+// The capo helper (crates/theory-wasm/src/progressions/capo.rs, ADR-82): every capo fret from 0
+// to 7 for a `ProgressionData`, best first, with the shapes voice-led in Open shapes mode and
+// named as played in the key a capo's semitones lower ("Capo 3: C–G–Am–F shapes").
+export type { CapoOption } from './wasm/theory_wasm.js';
+export { capoOptions } from './wasm/theory_wasm.js';
+
 // Mood tags (crates/theory-wasm/src/tags.rs, ADR-39, docs/tag-rules.md): derived from a scale's
 // or chord's intervals by weighted rules, so user scales and chords get them too. `scaleTags` /
 // `chordTags` look the id up in the current catalogs. `setUserTagRules(toml)` merges a user

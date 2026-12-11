@@ -411,6 +411,22 @@ The model behind the Progressions page (ADR-71, ADR-76); the page itself is not 
   Between two chords the result gives the notes kept (pitch classes both shapes sound), the
   strings held (same fret), the frets moved and the change's cost. 16 bars take under 50 ms.
 
+- **Capo helper** (ADR-82): for a progression on the current instrument, tuning and fret count,
+  with the voicing constraints but not the start fret, every capo fret from 0 (none) to 7,
+  best first. At each capo the shapes are voice-led in *Open shapes* mode; locked shapes are
+  not used (a lock belongs to one capo). Each capo has the shapes' names **as played**: the
+  progression transposed down by the capo (as Transpose does, so the key with fewer sharps or
+  flats: D♭, not C♯) and spelled by that key, so E♭–B♭–Cm–A♭ with a capo on 3 is played with
+  "C–G–Am–F shapes" in C major. It also gives the open strings, the shapes with a barre, the
+  widest span and the chords with no shape. The ranking puts fewer chords without a shape
+  first, then the lower **cost**, then the lower capo. The cost counts each shape by itself
+  rather than against its chord's best shape at that capo, so the same shapes cost the same at
+  every capo: per shape, 2 × −its generator score (§5.6: strings played, stretch, barre, muted
+  strings inside, height above the capo), −8 per open string, +4 per fret the hand sits above
+  the capo; per change, the voice-leading change cost; and 3 per capo fret, so that between
+  shapes about as good the lower capo wins. G–D–Em–C needs no capo; I–V–vi–IV in E♭ is best
+  with a capo on 3 (C–G–Am–F shapes). 16 bars at all eight capos take under 200 ms.
+
 **Harmonic analysis** (ADR-80). The core analyses a progression in its key; a chord's notes are
 its chord tones and its slash bass, and a chord the catalog doesn't have counts as its root.
 

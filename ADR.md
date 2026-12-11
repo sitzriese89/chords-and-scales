@@ -89,9 +89,10 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 76 | [Progressions in the core: places, not names; one numeral writer; the quality from the chord's symbol; minor keys count their own degrees](#adr-76-progressions-in-the-core-places-not-names-one-numeral-writer-the-quality-from-the-chords-symbol-minor-keys-count-their-own-degrees) | Accepted |
 | 77 | [Key relationships in the core: the circle by signature, related keys named within seven accidentals, chords from Harmonize spelled by key, pivots by sound](#adr-77-key-relationships-in-the-core-the-circle-by-signature-related-keys-named-within-seven-accidentals-chords-from-harmonize-spelled-by-key-pivots-by-sound) | Accepted |
 | 78 | [Built-in progressions: numerals and beats in TOML, checked whole; the user's file beside them, apart](#adr-78-built-in-progressions-numerals-and-beats-in-toml-checked-whole-the-users-file-beside-them-apart) | Accepted |
-| 79 | [Voice leading in the core: the generator's shapes as candidates, one cost, an exact search](#adr-79-voice-leading-in-the-core-the-generators-shapes-as-candidates-one-cost-an-exact-search) | Accepted |
+| 79 | [Voice leading in the core: the generator's shapes as candidates, one cost, an exact search](#adr-79-voice-leading-in-the-core-the-generators-shapes-as-candidates-one-cost-an-exact-search) | Accepted; the capo helper ranks capos by its own cost, not `cost` (ADR-82) |
 | 80 | [Harmonic analysis in the core: functions by degree, chromatic chords by sound in a fixed order, the analysed place, patterns by root and quality](#adr-80-harmonic-analysis-in-the-core-functions-by-degree-chromatic-chords-by-sound-in-a-fixed-order-the-analysed-place-patterns-by-root-and-quality) | Accepted |
 | 81 | [Suggestions in the core: rules as conditions and chords in TOML, the analysed chord, patterns from the analysis, chord-scales by fit to the key](#adr-81-suggestions-in-the-core-rules-as-conditions-and-chords-in-toml-the-analysed-chord-patterns-from-the-analysis-chord-scales-by-fit-to-the-key) | Accepted |
+| 82 | [Capo helper: Open shapes at every capo from 0 to 7, ranked by a cost comparable across capos, shapes named as played](#adr-82-capo-helper-open-shapes-at-every-capo-from-0-to-7-ranked-by-a-cost-comparable-across-capos-shapes-named-as-played) | Accepted |
 
 ---
 
@@ -3602,3 +3603,56 @@ chord-scales are ranked.
   of condition or substitute kind needs code.
 - Suggestions are the same in every key (a property test); the suggested chord's numeral is the
   analysis's reading (`vi7` in a split of V7/V), which may not be the textbook name (ii7/V).
+
+## ADR-82: Capo helper: Open shapes at every capo from 0 to 7, ranked by a cost comparable across capos, shapes named as played
+
+**Context.** M12.8 (#154) ranks capo frets for a progression by how playable its shapes are
+(open strings, stretch, barres) and names the shapes as played ("Capo 3: G–Em–C–D shapes"),
+for the capo helper popover (M13.7, ADR-71). ADR-79 expected the helper to compare voice
+leading's `cost` across capos. Undecided were whether that cost is comparable, how the shapes'
+key is spelled, what happens to locked shapes and the start fret, and whether eight searches
+are fast enough.
+
+**Decision.**
+- **One Open shapes search per capo** from 0 (none) to 7 (`MAX_CAPO`), with `voice_lead`
+  (ADR-79) and the user's constraints; no second search. All eight capos are returned, best
+  first, so the popover can show the ranking and its reasons.
+- **The voice-leading cost is not the ranking.** It counts each shape's quality from its
+  chord's best shape at that capo, so A♭'s barre chords without a capo cost nothing on their
+  own: only the open-string and height terms would tell them from G shapes on capo 1, and the
+  stretch and barres would not count at all. The helper's `cost` measures each chosen
+  shape by itself: 2 (the quality weight) × −its generator score (strings, stretch on a
+  diagram, barre, inner mutes, height above the capo; ADR-35), −8 per open string and +4 per
+  fret the hand sits above the capo (Open shapes' terms), plus the voice-leading change costs.
+  It differs from the Open shapes search's own cost by a constant per chord, so the shapes it
+  ranks are the ones the search chose. Everything is measured from the capo, so the same shapes
+  cost the same at every capo (tested: A♭ on capo 1 costs what G does without one, plus the
+  capo's weight).
+- **3 per capo fret**, once: without it G–D–Em–C lost to C–G–Am–F on capo 7 by 3 points. A
+  higher capo leaves less neck and moves the sound further, so it has to give better shapes.
+- **Order:** fewer chords without a shape first (a capo where a chord can't be played is worse
+  than any where all can), then the cost, then the lower capo.
+- **Names as played** are the progression transposed down by the capo with
+  `Progression::transposed` (ADR-76): the key with fewer sharps or flats on that tonic, the old
+  key's side on a tie, and chords spelled by that key (`CapoOption::shape_symbols`), slash
+  basses and note roots included. The shapes' key is returned with them (`C major`).
+- **Locked shapes are dropped** for the helper: a lock is absolute frets for one capo, and
+  keeping it where it still fits would rank capos on unequal terms. **The start fret is
+  ignored** (the helper is about the low neck); the other constraints apply at every capo.
+- **WASM:** `capoOptions(progression, tuning, frets, accidentals, style, options?)` in
+  `progressions/capo.rs` under `progressions.rs`, each option with its `capo`, `shapeKey`,
+  `shapes` (Unicode names), `leading` (a `VoiceLeading` as `voiceLead` gives it), `cost`,
+  `openStrings`, `barres`, `widest` and `missing`.
+- **Speed:** 16 bars (32 chords) at all eight capos take about 35 ms on 6 strings and 80 ms on
+  9 in WASM; tested under 200 ms there and natively. A four-chord progression is a few ms.
+- Rejected: ranking by `VoiceLeading::cost` (not comparable, above); a separate playability
+  score beside the search (it would rank shapes the search didn't choose); stopping at the
+  first capo without barres (no ranking to show); trying capos above 7 (rarely used, the
+  issue's range, and the neck above them is short).
+
+**Consequences.**
+- M13.7 can list the capos with their names and counts from one call; "Use" sets the
+  instrument's capo and the shapes strip to Open shapes, which reproduces the shapes shown
+  (locks that fit the new capo then stay, as voice leading keeps them).
+- The weights are a first tuning, set by familiar cases (G–D–Em–C needs no capo, E♭ is best
+  with C shapes on 3, B♭ with G shapes on 3); changing them changes the ranking, not the API.

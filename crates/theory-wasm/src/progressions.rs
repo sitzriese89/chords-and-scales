@@ -10,9 +10,11 @@
 //! Later M12 items add their own functions here (built-ins, analysis, voice leading).
 
 mod analysis;
+mod capo;
 mod suggest;
 
 pub use analysis::{analyze_progression, keys_that_fit_js};
+pub use capo::capo_options_js;
 pub use suggest::{chord_scales_js, chord_substitutes, next_chords_js};
 
 use serde::{Deserialize, Serialize};

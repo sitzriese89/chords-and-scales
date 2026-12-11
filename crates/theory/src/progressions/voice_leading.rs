@@ -501,7 +501,7 @@ fn change_cost(a: &Voicing, b: &Voicing, capo: u8) -> i32 {
 }
 
 /// Open shapes: open strings take off, the hand's height above the capo adds.
-fn open_cost(voicing: &Voicing, capo: u8) -> i32 {
+pub(super) fn open_cost(voicing: &Voicing, capo: u8) -> i32 {
     let open = voicing.notes().filter(|note| note.fret == capo).count();
     let open = i32::try_from(open).expect("at most 9 strings");
     OPEN_POSITION_WEIGHT * i32::from(position(voicing, capo) - capo) - OPEN_STRING_WEIGHT * open
