@@ -11,6 +11,8 @@
  * - `strum(midis)`: the notes of a chord, string by string, lowest string first (or last with
  *   `direction: 'up'`). Replaces what was playing.
  * - `stop()`: fades out everything.
+ * - `transportSink()`: what the Progressions page's playback needs (ADR-85): the context's
+ *   clock, and chords and clicks started at a time on it, without replacing what rings.
  *
  * The browser only lets a page make sound after a user gesture, and the engine holds to that
  * itself: it creates no `AudioContext` before the first click, touch or key press, and a
@@ -26,7 +28,8 @@ import {
   type SequenceOptions,
   type StrumOptions,
 } from './schedule';
-import { midiToHz, renderPluck } from './synth';
+import { midiToHz, renderClick, renderPluck } from './synth';
+import type { TransportSink } from './transport';
 
 // The part of the Web Audio API the engine uses. The real `AudioContext` fits it (see
 // `browserContext`); tests pass a fake.
@@ -117,6 +120,8 @@ export const LEAD_SECONDS = 0.02;
 const NOTE_GAIN = 0.5;
 /** Time constant of the fade when notes are cut off, in seconds. */
 const STOP_FADE = 0.02;
+/** Level of a metronome click before the master volume. */
+const CLICK_GAIN = 0.35;
 
 interface Voice {
   source: BufferSourceLike;
@@ -139,6 +144,8 @@ export class AudioEngine {
   private context: AudioContextLike | null = null;
   private master: GainNodeLike | null = null;
   private readonly voices = new Set<Voice>();
+  /** Buffers rendered for the transport, which plays the same notes again and again. */
+  private readonly rendered = new Map<string, AudioBufferLike>();
 
   constructor(options: EngineOptions = {}) {
     this.createContext = options.createContext ?? browserContext;
@@ -185,6 +192,42 @@ export class AudioEngine {
     return this.schedule(strumEvents(midis, options), true);
   }
 
+  /**
+   * What the transport (ADR-85) plays through, or null when nothing can sound: muted, volume 0,
+   * no gesture yet or no Web Audio. `now` is the context's clock in seconds; `chord` starts the
+   * events and `click` a metronome tick at a time on that clock. They add to what rings, and
+   * `stop` fades all of it. Take one when playback starts: unmuting later does not change it.
+   */
+  transportSink(): TransportSink | null {
+    if (this.muted || this.volume === 0) return null;
+    const context = this.ensureContext();
+    if (!context || !this.master) return null;
+    if (context.state === 'suspended') context.resume().catch(() => {});
+    return {
+      now: () => context.currentTime,
+      chord: (events, at) => {
+        for (const event of events) {
+          const key = `n${event.midi}`;
+          this.start(
+            this.buffered(key, () => this.render(midiToHz(event.midi), context.sampleRate)),
+            NOTE_GAIN * event.velocity,
+            at + event.at,
+            event.duration,
+          );
+        }
+      },
+      click: (at, accent) => {
+        const key = accent ? 'click-accent' : 'click';
+        this.start(
+          this.buffered(key, () => renderClick(context.sampleRate, accent)),
+          CLICK_GAIN,
+          at,
+        );
+      },
+      stop: () => this.stop(),
+    };
+  }
+
   /** Fades out everything, including notes not yet started. */
   stop(): void {
     const context = this.context;
@@ -205,7 +248,49 @@ export class AudioEngine {
     this.context = null;
     this.master = null;
     this.voices.clear();
+    this.rendered.clear();
     context?.close().catch(() => {});
+  }
+
+  /** The buffer for `key`, made by `samples` the first time. */
+  private buffered(key: string, samples: () => Float32Array): AudioBufferLike {
+    const cached = this.rendered.get(key);
+    if (cached) return cached;
+    const context = this.context!;
+    const data = samples();
+    const buffer = context.createBuffer(1, data.length, context.sampleRate);
+    buffer.getChannelData(0).set(data);
+    this.rendered.set(key, buffer);
+    return buffer;
+  }
+
+  /**
+   * Starts `buffer` at `when` on the context's clock at `level`; with `duration` seconds it is
+   * faded out then.
+   */
+  private start(buffer: AudioBufferLike, level: number, when: number, duration?: number): void {
+    const context = this.context;
+    if (!context || !this.master) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    const gain = context.createGain();
+    gain.gain.value = level;
+    source.connect(gain);
+    gain.connect(this.master);
+
+    const voice: Voice = { source, gain };
+    this.voices.add(voice);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      this.voices.delete(voice);
+    };
+    source.start(when);
+    if (duration !== undefined) {
+      const end = when + duration;
+      gain.gain.setTargetAtTime(0, end, STOP_FADE);
+      source.stop(end + STOP_FADE * 8);
+    }
   }
 
   private schedule(events: readonly NoteEvent[], replace: boolean): boolean {

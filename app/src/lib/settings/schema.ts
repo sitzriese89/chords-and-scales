@@ -43,6 +43,13 @@ export const THEMES = ['system', 'light', 'dark'] as const;
 export const CHORD_SYMBOL_STYLES = ['standard', 'jazz'] as const;
 /** What a chord card of the Progressions page leads with (SPEC §5.12): numerals, symbols or Nashville numbers. */
 export const PROGRESSION_SHOWS = ['roman', 'symbols', 'nashville'] as const;
+/** The playback row of the Progressions page (SPEC §5.12, ADR-85): what Loop plays, how chords sound. */
+export const LOOPS = ['off', 'all', 'bars'] as const;
+export const PLAY_AS = ['block', 'strum', 'arpeggio', 'pattern'] as const;
+export const PLAY_PATTERNS = ['down', 'eighths', 'folk', 'pop', 'waltz', 'bass-chord'] as const;
+/** The tempo range, in beats per minute. */
+export const MIN_TEMPO = 40;
+export const MAX_TEMPO = 240;
 export const INSTRUMENT_KINDS = ['guitar', 'bass'] as const;
 /** Tab positions (ADR-7): a 3-notes-per-string pattern or a fret window. */
 export const POSITION_SYSTEMS = ['3nps', 'window'] as const;
@@ -70,6 +77,9 @@ export type Accidentals = (typeof ACCIDENTALS)[number];
 export type LabelMode = (typeof LABEL_MODES)[number];
 export type Theme = (typeof THEMES)[number];
 export type ProgressionShow = (typeof PROGRESSION_SHOWS)[number];
+export type Loop = (typeof LOOPS)[number];
+export type PlayAs = (typeof PLAY_AS)[number];
+export type PlayPattern = (typeof PLAY_PATTERNS)[number];
 export type ChordSymbolStyle = (typeof CHORD_SYMBOL_STYLES)[number];
 export type InstrumentKind = (typeof INSTRUMENT_KINDS)[number];
 export type PositionSystem = (typeof POSITION_SYSTEMS)[number];
@@ -164,6 +174,13 @@ export interface Settings {
     builtIn: boolean;
     /** What the chord cards lead with (ADR-84). */
     show: ProgressionShow;
+    /** The playback row (ADR-85). */
+    tempo: number;
+    loop: Loop;
+    playAs: PlayAs;
+    pattern: PlayPattern;
+    countIn: boolean;
+    click: boolean;
   };
 }
 
@@ -201,7 +218,17 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   }),
   neck: DEFAULT_LOOK,
   chords: Object.freeze({ showNeck: true }),
-  progressions: Object.freeze({ id: '', builtIn: true, show: 'roman' }),
+  progressions: Object.freeze({
+    id: '',
+    builtIn: true,
+    show: 'roman',
+    tempo: 100,
+    loop: 'all',
+    playAs: 'strum',
+    pattern: 'folk',
+    countIn: false,
+    click: false,
+  }),
 });
 
 export function defaultSettings(): Settings {
@@ -467,6 +494,12 @@ export function parseSettings(text: string): ParsedSettings {
     id: progressionsTable.has('id') ? progressionsTable.text('id', d.progressions.id) : '',
     builtIn: progressionsTable.boolean('built_in', d.progressions.builtIn),
     show: progressionsTable.oneOf('show', PROGRESSION_SHOWS, d.progressions.show),
+    tempo: progressionsTable.integer('tempo', MIN_TEMPO, MAX_TEMPO, d.progressions.tempo),
+    loop: progressionsTable.oneOf('loop', LOOPS, d.progressions.loop),
+    playAs: progressionsTable.oneOf('play_as', PLAY_AS, d.progressions.playAs),
+    pattern: progressionsTable.oneOf('pattern', PLAY_PATTERNS, d.progressions.pattern),
+    countIn: progressionsTable.boolean('count_in', d.progressions.countIn),
+    click: progressionsTable.boolean('click', d.progressions.click),
   };
   progressionsTable.unknownKeys();
 
@@ -536,6 +569,12 @@ export function serializeSettings(settings: Settings): string {
       ...(settings.progressions.id ? { id: settings.progressions.id } : {}),
       built_in: settings.progressions.builtIn,
       show: settings.progressions.show,
+      tempo: settings.progressions.tempo,
+      loop: settings.progressions.loop,
+      play_as: settings.progressions.playAs,
+      pattern: settings.progressions.pattern,
+      count_in: settings.progressions.countIn,
+      click: settings.progressions.click,
     },
   };
   return `${HEADER}\n${stringify(doc).trimEnd()}\n`;

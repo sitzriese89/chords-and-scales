@@ -10,11 +10,30 @@ export {
   type GestureTracker,
 } from './engine';
 export {
+  chordEvents,
+  loopRange,
+  PATTERNS,
+  planPass,
   sequenceEvents,
   strumEvents,
+  tapTempo,
+  type ChordPlay,
+  type LoopRange,
   type NoteEvent,
+  type PlanChord,
+  type Segment,
   type SequenceOptions,
   type StrumDirection,
   type StrumOptions,
 } from './schedule';
-export { midiToHz, renderPluck } from './synth';
+export { midiToHz, renderClick, renderPluck } from './synth';
+export {
+  silentSink,
+  Transport,
+  type Playhead,
+  type TransportChord,
+  type TransportOptions,
+  type TransportPlan,
+  type TransportSettings,
+  type TransportSink,
+} from './transport';

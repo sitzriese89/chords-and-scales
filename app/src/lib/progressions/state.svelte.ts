@@ -9,6 +9,7 @@
  * page opens where it was left; the changes not yet saved are not kept over a restart.
  */
 import { createContext } from 'svelte';
+import type { Playhead } from '../audio';
 import type { SettingsStore } from '../settings';
 import type { UserFiles } from '../storage';
 import {
@@ -104,6 +105,26 @@ export class ProgressionState {
    * suggestions, shapes and neck follow it (ADR-84).
    */
   chosen = $state<number | null>(null);
+
+  // Playback (M13.3, ADR-85). The playback row sets these; the bars mark them, and the shapes and
+  // the neck follow `playingChord`.
+  /** Playback is running, from Play until Stop or the end of a play-once run. */
+  playing = $state(false);
+  /** The beat playing (from 0), or the count-in beat; null while stopped. */
+  playhead = $state<Playhead | null>(null);
+  /** The bars (1-based) that Loop "Bars" repeats. */
+  loopBars = $state({ from: 1, to: 1 });
+  /** The chord playing now: an index into `draft.chords`; null while stopped or counting in. */
+  readonly playingChord = $derived.by((): number | null => {
+    const head = this.playhead;
+    if (!head || head.countIn || !this.draft) return null;
+    let start = 0;
+    for (const [i, chord] of this.draft.chords.entries()) {
+      start += chord.beats;
+      if (head.beat < start) return i;
+    }
+    return null;
+  });
 
   /** The draft before each edit, oldest first, for undo; `future` holds what undo took back. */
   private past = $state.raw<string[]>([]);

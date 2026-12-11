@@ -25,6 +25,7 @@
     Bars,
     ProgressionSummary,
     setProgressionState,
+    Transport,
   } from './lib/progressions';
   import { SettingsStore, setSettings, type Page } from './lib/settings';
   import type { Random } from './lib/random';
@@ -183,7 +184,8 @@
     on it (ADR-68), and the constraints docked under it; then the voicing browser (ADR-37): the
     shapes, with the chosen one in a panel beside them that stays in view under the toolbar
     (ADR-73).
-  - Progressions: the chosen progression's heading card (ADR-71, ADR-83).
+  - Progressions: the chosen progression's heading card (ADR-71, ADR-83), the playback row
+    under it (ADR-85) and the bars (ADR-84).
   - Circle: an empty state until the circle of fifths is built (ADR-71).
   - Sheet: the export sheet (ADR-43).
   The scale and chord editors are modal and live outside the pages, so they open from
@@ -297,6 +299,7 @@
     </main>
     <main class="page progressions" aria-label="Progressions" hidden={page !== 'progressions'}>
       <ProgressionSummary onchoose={openProgressionPicker} />
+      <Transport />
       <Bars />
     </main>
     <main class="page circle" aria-label="Circle" hidden={page !== 'circle'}>

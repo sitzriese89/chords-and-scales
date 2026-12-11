@@ -3756,3 +3756,69 @@ path, and where the chosen chord lives.
 - Dragging a card works with a mouse; on touch the buttons and keys are the way until a pointer
   based drag is worth its code.
 - M13.3's playhead can use the same beat widths; M13.4 adds chords through the same methods.
+
+## ADR-85: Playback of a progression: scheduled ahead on the audio clock, beats not seconds, the shape lookup in one place
+
+**Context.** M13.3 (#157) adds the playback row ADR-71 described: Play/Stop, Loop, tempo and Tap,
+Play as, count-in and click, through the synth of ADR-28. It has to keep time over a long loop (a
+5-minute run must not drift), follow edits, and play the shapes M13.5 will choose, which is being
+built in parallel.
+
+**Decision.**
+- **A look-ahead scheduler on the audio clock** (`audio/transport.ts`). A 25 ms timer starts
+  everything that falls in the next 200 ms at an exact time on the `AudioContext` clock; a late
+  timer shifts nothing, because the sound is already placed. Every time is worked out from a
+  beat number (`timeOf(beat)`, from an anchor), never added up note by note, so a loop of any
+  length has no drift. A tempo change adds an anchor at the first beat not yet scheduled; what
+  was started keeps its time, and beats after it are spaced at the new tempo. The playhead is
+  read off the same clock.
+- **Beats, not seconds, in the plan.** Beats are counted from Play, the count-in first. A *pass*
+  is the range `loopRange` gives (everything for Off and All, the bars From to To for Bars); it
+  is read again at the start of each pass, so an edit, a changed loop or Loop switched to Off
+  takes effect at the next pass, and Off ends after the pass it was switched in. A chord that
+  starts before the range is played from its edge and one that runs past it is cut at it. The
+  timing code never looks at what a chord is, only at beats and pitches (ADR-2).
+- **How a chord sounds is `chordEvents`:** Block (all notes at once), Strum (down, the ADR-28
+  spread, squeezed into an eighth note when the tempo is fast), Arpeggio (up and back down in
+  eighth notes, one string at a time) or a Pattern: a string of eighth-note steps (`D` down
+  stroke of the chord, `U` up stroke of its top four strings, softer, `B` the bass note, `.`
+  rest) repeated from the start of the chord. Six built-in patterns (Down strums, Down and up,
+  Folk, Pop, Waltz, Bass and chord) are data in `schedule.ts`; the setting names one. The pattern
+  restarts with each chord rather than following the bar, so a chord of any length starts on its
+  first stroke. Each stroke is cut off where the next of its kind starts (a bass note rings
+  through the chord strokes), and all at the end of the chord, so chords never pile up.
+- **The click** is a rendered sine blip (`renderClick`), higher on the first beat of a bar. A
+  count-in is one bar of the time signature (`beatsPerBar`) of clicks and always sounds, even
+  with Click off.
+- **The engine gives the transport a sink,** `AudioEngine.transportSink()`: the context clock
+  and calls to start chords and clicks at a time, adding to what rings (the existing play calls
+  replace it). Its buffers are rendered once per pitch and reused, since a loop plays the same
+  notes again and again. It returns nothing while muted, at volume 0 or before a gesture (ADR-28:
+  no context then). In that case playback still runs on the wall clock with a silent sink, so a
+  muted player can follow the bars; unmuting during a run takes effect at the next Play.
+- **Which notes to play for chord i is `progressions/playback.ts`,** `playbackPitches`: the
+  core's `voiceLead` in `as-chosen` mode (a locked shape, else the chord's best-ranked one) on
+  the current instrument and voicing constraints, as MIDI numbers lowest string first. M13.5 sets
+  the mode and window the user picked there at this one call, and the shapes it shows are the ones
+  played. A chord with no playable shape is silent.
+- **The page state gains the playhead** (`ProgressionState.playing`, `playhead`, `loopBars`,
+  `playingChord`), which the bars mark (a tint and a bar under the playing card, `aria-current`,
+  the beat on the ruler, the looped bars) and the shapes and neck will follow. The bars scroll to
+  keep the beat in view.
+- **Settings** (`[progressions]`): `tempo` (40 to 240, default 100), `loop` (`off`, `all`,
+  `bars`; default `all`), `play_as` (`block`, `strum`, `arpeggio`, `pattern`; default `strum`),
+  `pattern` (default `folk`), `count_in` and `click` (default false). The bars of a Bars loop
+  are not saved: they belong to the progression on the page. Additive, as ADR-83 said.
+- **Playback belongs to the progression and the page:** choosing another progression, clearing
+  it, saving it under a new id or showing another page stops it. Edits of the bars do not.
+- Rejected: scheduling from `setTimeout`s (a late timer is a late note, and drift adds up);
+  `AudioWorklet` or `ConstantSourceNode` clocks (more code, the context clock is enough);
+  adding seconds as it goes (drift); swing and a separate bass part (out of scope, later).
+
+**Consequences.**
+- A note's end is a gain fade at its duration, so a chord ending at a loop point is cut cleanly
+  rather than ringing into the next pass.
+- Tempo is in beats of the time signature's upper number, so a bar of 6/8 is six beats and the
+  ruler ticks and the click agree.
+- Latency of the output device is not compensated: the playhead leads the sound by the device's
+  latency (typically a few milliseconds to a few tens).

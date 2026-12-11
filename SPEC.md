@@ -93,8 +93,11 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   browser's constraints (`[voicings]`; ADR-37), the neck's look (`[neck]`, §5.1; ADR-61), whether the
   Chords page's neck is shown (`[chords]`: `show_neck`, §5.3; ADR-68), the progression the
   Progressions page shows (`[progressions]`: `id`, left out while none is chosen, `built_in` and
-  `show`, what the bars lead with: `"roman"` (default), `"symbols"` or `"nashville"`; §5.12,
-  ADR-83, ADR-84) and the page shown (`page = "scales" | "chords" | "progressions" |
+  `show`, what the bars lead with: `"roman"` (default), `"symbols"` or `"nashville"`, and the
+  playback row: `tempo` 40–240 (100), `loop` `"off"`, `"all"` (default) or `"bars"`, `play_as`
+  `"block"`, `"strum"` (default), `"arpeggio"` or `"pattern"`, `pattern` `"down"`, `"eighths"`,
+  `"folk"` (default), `"pop"`, `"waltz"` or `"bass-chord"`, `count_in` and `click` (false); §5.12,
+  ADR-83, ADR-84, ADR-85) and the page shown (`page = "scales" | "chords" | "progressions" |
   "circle" | "sheet"` at the top; ADR-51, ADR-71). It is created with
   the defaults on first start, read once at start and saved on every change. A file without
   `page` opens on Scales. The `[scale_picker]` and `[settings_panel]` tables (ADR-50) and the
@@ -1141,10 +1144,10 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   every contrast rule in every scheme.
 - An export looks like what is on screen in the chosen theme.
 
-### 5.12 Progressions page (ADR-71, ADR-72, ADR-83, ADR-84)
+### 5.12 Progressions page (ADR-71, ADR-72, ADR-83, ADR-84, ADR-85)
 
-The page for chords in a row. This part is the page's shell and the bars; playback, palette,
-shapes and neck join it (docs/roadmap.md, M13).
+The page for chords in a row. This part is the page's shell, the bars and the playback row;
+palette, shapes and neck join it (docs/roadmap.md, M13).
 
 - **Heading card.** The progression's **name**, editable, with ✕ (Clear progression); its length
   in bars and its time signature (`4/4`, `3/4`, `6/8`), with "unsaved changes" while it differs
@@ -1177,6 +1180,34 @@ shapes and neck join it (docs/roadmap.md, M13).
   first or last), **Ctrl+Left**/**Ctrl+Right** move it, **Shift+Left**/**Shift+Right** shorten
   or lengthen it by a beat (1 to 256), **Delete** removes it, **Ctrl+D** duplicates it,
   **Ctrl+Z** undoes, **Ctrl+Shift+Z** or **Ctrl+Y** redoes; buttons above the bars do the same.
+- **Playback row** (under the heading card; ADR-85). **Play** starts the progression from its
+  first bar and becomes **Stop**; with Loop off it plays once and stops by itself. All its
+  settings are saved (§3.2) and apply to a run in progress.
+  - **Loop:** **Off** (once), **All** (round and round) or **Bars**, which asks for the bars
+    **From** and **to** (1 to the number of bars, either way round) and repeats those; they are
+    marked on the ruler. A chord that crosses the edge of the range is cut at it. A change to the
+    progression, to Loop or to its bars applies from the next time round.
+  - **Tempo:** 40 to 240 beats per minute (a beat is the upper number of the time signature),
+    **−** and **+** by one, a number field, and **Tap**, which sets the tempo from the gaps
+    between the latest taps (a pause of two seconds starts again). A tempo change applies from the
+    next beat without a gap or a jump.
+  - **Play as:** **Block** (all notes at once), **Strum** (down, lowest string first),
+    **Arpeggio** (up and back down in eighth notes) or **Pattern**, with a list of built-in
+    patterns (Down strums, Down and up, Folk, Pop, Waltz, Bass and chord) that restart with each
+    chord. Each chord sounds for its length and is cut off where the next begins.
+  - **Count-in:** **Off** or **1 bar** of clicks before the first bar (the bar of the time
+    signature, the first click higher). **Click:** **Off** or **On**, a click on every beat, the
+    first of each bar higher; the count-in clicks sound whatever Click says.
+  - Each chord plays the shape of the progression's own choice, or else the best shape of the
+    chord on the current instrument (§5.6), through the synth of §5.9; a chord with no shape on
+    the neck is silent. While playing, the bars mark the chord (a tint, a bar under its card) and
+    the beat (on the ruler) and scroll to keep it in view, and the row says "Bar 3, beat 2" or
+    "Count-in 2". Muted, or before the first click or key press in the window, playback still runs
+    without sound and says so.
+  - Playback stops when another progression is chosen or cleared, when the progression is saved
+    under a new id, and when another page is shown; editing the bars does not stop it.
+  - Everything is a native control: Tab reaches each group, arrow keys move within Loop, Play as,
+    Count-in and Click, and Enter or Space press the buttons.
 - **No progression chosen** shows an empty state with **☰ Choose progression**. The chosen
   progression is saved (`[progressions]`, §3.2) and shown again at the next start; changes not
   saved are not.
