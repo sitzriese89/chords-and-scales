@@ -4,6 +4,7 @@ import {
   type KeyMode,
   borrowedChords,
   borrowedFrom,
+  formatNumeral,
   circleOfFifths,
   circlePlace,
   keyChords,
@@ -124,6 +125,17 @@ intervals = ["1", "b3", "5"]
     ]);
     expect(borrowed[5].place).toEqual({ kind: 'degree', degree: 'b6' });
     expect(borrowed[5].numeral.accidental).toBe(-1);
+  });
+
+  it('gives each chord its place as the root of a progression chord', () => {
+    const roots = (chords: KeyChord[]) => chords.map((chord) => chord.root);
+    expect(roots(keyChords('C major', 'triads'))).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    const borrowed = borrowedChords('C major', 'minor', 'triads', 'flats');
+    expect(roots(borrowed)).toContain('b6');
+    expect(roots(secondaryDominants('C major', 'sevenths', 'flats'))).toContain('5/2');
+    // Root and chord id are what a progression chord is made of: the core reads them back.
+    const flatSix = borrowed.find((chord) => chord.numeralText === '♭VI')!;
+    expect(formatNumeral(flatSix.root, flatSix.chordId!, 'C major')).toBe('♭VI');
   });
 
   it('throws on bad input', () => {
