@@ -92,8 +92,9 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   direction, highlight; ADR-25), the sound (volume 0–100, mute; ADR-28), the voicing
   browser's constraints (`[voicings]`; ADR-37), the neck's look (`[neck]`, §5.1; ADR-61), whether the
   Chords page's neck is shown (`[chords]`: `show_neck`, §5.3; ADR-68), the progression the
-  Progressions page shows (`[progressions]`: `id`, left out while none is chosen, and
-  `built_in`; §5.12, ADR-83) and the page shown (`page = "scales" | "chords" | "progressions" |
+  Progressions page shows (`[progressions]`: `id`, left out while none is chosen, `built_in` and
+  `show`, what the bars lead with: `"roman"` (default), `"symbols"` or `"nashville"`; §5.12,
+  ADR-83, ADR-84) and the page shown (`page = "scales" | "chords" | "progressions" |
   "circle" | "sheet"` at the top; ADR-51, ADR-71). It is created with
   the defaults on first start, read once at start and saved on every change. A file without
   `page` opens on Scales. The `[scale_picker]` and `[settings_panel]` tables (ADR-50) and the
@@ -1140,9 +1141,9 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
   every contrast rule in every scheme.
 - An export looks like what is on screen in the chosen theme.
 
-### 5.12 Progressions page (ADR-71, ADR-72, ADR-83)
+### 5.12 Progressions page (ADR-71, ADR-72, ADR-83, ADR-84)
 
-The page for chords in a row. This part is the page's shell; the bars, playback, palette,
+The page for chords in a row. This part is the page's shell and the bars; playback, palette,
 shapes and neck join it (docs/roadmap.md, M13).
 
 - **Heading card.** The progression's **name**, editable, with ✕ (Clear progression); its length
@@ -1155,11 +1156,27 @@ shapes and neck join it (docs/roadmap.md, M13).
   staying; choosing a mode moves it to the parallel key on the same tonic, keeping the degrees
   (§4.5); a move that would need more than a double sharp or flat is refused with a message.
   Chords are named and spelled by the key (§4.1, ADR-72); where the Sharps/Flats toggle is on
-  the other pages, a note says it does not apply here. Until the bars are built the chords are
-  listed as numeral over symbol. **Save** writes `progressions.toml` (§3.2): one of the user's
+  the other pages, a note says it does not apply here. **Save** writes `progressions.toml` (§3.2): one of the user's
   progressions is replaced, a built-in or a new one is added to the user's under a new id made
   from its name; the button reads "Save to my progressions" for those and is off while a saved
   progression has no changes.
+- **Bars** (a card under the heading card; ADR-84). One card per chord, as wide as its length in
+  beats, under a ruler of bar numbers and beat ticks; a long progression scrolls sideways. A card
+  has the chord as **Show** says (**Roman**, **Symbols**, **Nashville**; a saved setting, §3.2),
+  the other of numeral and symbol under it, the chord's function as a letter on the degree colour
+  of the tonic (**T**), subdominant (**S**) or dominant (**D**), and for a chord outside the key
+  why ("secondary dominant", "from C minor", "tritone substitute", "chromatic", §4.5). The
+  numeral is the one the progression gives; the analysis' reading of it is in the note's
+  tooltip. Cadences and patterns (§4.5) are brackets under the chords they span. One chord is
+  **chosen** (the first when a progression is shown); the suggestions, shapes and neck follow it.
+  **Add bar** adds a copy of the chosen chord one bar long after it (the key's tonic chord to an
+  empty progression), **Duplicate** a copy of the same length, **Remove** takes the chord out,
+  and **Undo**/**Redo** take back and redo every change to the progression, the heading card's
+  too. A card is dragged onto another to move it, its right edge dragged to change its length.
+  Everything works from the keyboard: **Left**/**Right** choose a chord (**Home**/**End** the
+  first or last), **Ctrl+Left**/**Ctrl+Right** move it, **Shift+Left**/**Shift+Right** shorten
+  or lengthen it by a beat (1 to 256), **Delete** removes it, **Ctrl+D** duplicates it,
+  **Ctrl+Z** undoes, **Ctrl+Shift+Z** or **Ctrl+Y** redoes; buttons above the bars do the same.
 - **No progression chosen** shows an empty state with **☰ Choose progression**. The chosen
   progression is saved (`[progressions]`, §3.2) and shown again at the next start; changes not
   saved are not.

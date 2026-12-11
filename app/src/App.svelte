@@ -22,6 +22,7 @@
   import {
     ProgressionPicker,
     ProgressionState,
+    Bars,
     ProgressionSummary,
     setProgressionState,
   } from './lib/progressions';
@@ -296,6 +297,7 @@
     </main>
     <main class="page progressions" aria-label="Progressions" hidden={page !== 'progressions'}>
       <ProgressionSummary onchoose={openProgressionPicker} />
+      <Bars />
     </main>
     <main class="page circle" aria-label="Circle" hidden={page !== 'circle'}>
       <EmptyState

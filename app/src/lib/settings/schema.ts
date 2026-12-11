@@ -41,6 +41,8 @@ export const LABEL_MODES = ['notes', 'intervals', 'none'] as const;
 export const THEMES = ['system', 'light', 'dark'] as const;
 /** How chord names are written (SPEC §4.4): `Cmaj7`, `Cm7♭5` or `CΔ7`, `Cø`. */
 export const CHORD_SYMBOL_STYLES = ['standard', 'jazz'] as const;
+/** What a chord card of the Progressions page leads with (SPEC §5.12): numerals, symbols or Nashville numbers. */
+export const PROGRESSION_SHOWS = ['roman', 'symbols', 'nashville'] as const;
 export const INSTRUMENT_KINDS = ['guitar', 'bass'] as const;
 /** Tab positions (ADR-7): a 3-notes-per-string pattern or a fret window. */
 export const POSITION_SYSTEMS = ['3nps', 'window'] as const;
@@ -67,6 +69,7 @@ export const MAX_PATTERN = 11;
 export type Accidentals = (typeof ACCIDENTALS)[number];
 export type LabelMode = (typeof LABEL_MODES)[number];
 export type Theme = (typeof THEMES)[number];
+export type ProgressionShow = (typeof PROGRESSION_SHOWS)[number];
 export type ChordSymbolStyle = (typeof CHORD_SYMBOL_STYLES)[number];
 export type InstrumentKind = (typeof INSTRUMENT_KINDS)[number];
 export type PositionSystem = (typeof POSITION_SYSTEMS)[number];
@@ -159,6 +162,8 @@ export interface Settings {
      */
     id: string;
     builtIn: boolean;
+    /** What the chord cards lead with (ADR-84). */
+    show: ProgressionShow;
   };
 }
 
@@ -196,7 +201,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   }),
   neck: DEFAULT_LOOK,
   chords: Object.freeze({ showNeck: true }),
-  progressions: Object.freeze({ id: '', builtIn: true }),
+  progressions: Object.freeze({ id: '', builtIn: true, show: 'roman' }),
 });
 
 export function defaultSettings(): Settings {
@@ -461,6 +466,7 @@ export function parseSettings(text: string): ParsedSettings {
     // An empty id is how "none chosen" is written: the key is left out (`text` refuses '').
     id: progressionsTable.has('id') ? progressionsTable.text('id', d.progressions.id) : '',
     builtIn: progressionsTable.boolean('built_in', d.progressions.builtIn),
+    show: progressionsTable.oneOf('show', PROGRESSION_SHOWS, d.progressions.show),
   };
   progressionsTable.unknownKeys();
 
@@ -529,6 +535,7 @@ export function serializeSettings(settings: Settings): string {
     progressions: {
       ...(settings.progressions.id ? { id: settings.progressions.id } : {}),
       built_in: settings.progressions.builtIn,
+      show: settings.progressions.show,
     },
   };
   return `${HEADER}\n${stringify(doc).trimEnd()}\n`;

@@ -94,6 +94,7 @@ ADR-1 to ADR-13 come from the design interview behind [SPEC.md](SPEC.md) (decisi
 | 81 | [Suggestions in the core: rules as conditions and chords in TOML, the analysed chord, patterns from the analysis, chord-scales by fit to the key](#adr-81-suggestions-in-the-core-rules-as-conditions-and-chords-in-toml-the-analysed-chord-patterns-from-the-analysis-chord-scales-by-fit-to-the-key) | Accepted |
 | 82 | [Capo helper: Open shapes at every capo from 0 to 7, ranked by a cost comparable across capos, shapes named as played](#adr-82-capo-helper-open-shapes-at-every-capo-from-0-to-7-ranked-by-a-cost-comparable-across-capos-shapes-named-as-played) | Accepted |
 | 83 | [The Progressions page's shell: a working copy saved as the user's, tags only on built-ins, `progressions.toml` through `UserCatalogs`](#adr-83-the-progressions-pages-shell-a-working-copy-saved-as-the-users-tags-only-on-built-ins-progressionstoml-through-usercatalogs) | Accepted |
+| 84 | [The bars: one card per chord, the model's numeral on it, the analysis in the note, edits recorded as whole drafts](#adr-84-the-bars-one-card-per-chord-the-models-numeral-on-it-the-analysis-in-the-note-edits-recorded-as-whole-drafts) | Accepted |
 
 ---
 
@@ -3708,3 +3709,50 @@ have, where the file's code lives and what the `[progressions]` settings hold.
 - The settings gain a table and two page values; `SettingsChange` merges the table like the others.
 - `TagFilter` can take its tag names from a list instead of the core's `scales`/`chords` flags;
   the progression filter is the first to.
+
+## ADR-84: The bars: one card per chord, the model's numeral on it, the analysis in the note, edits recorded as whole drafts
+
+**Context.** M13.2 (#156) builds the bars ADR-71 described on the working copy ADR-83 made:
+chord cards with numeral, symbol, function and why a chord is outside the key, the Show setting,
+cadence brackets, and editing. Left open: which numeral a card shows when the model's and the
+analysis' differ, what undo remembers, what Add bar adds, how a drag and a key press share one
+path, and where the chosen chord lives.
+
+**Decision.**
+- **The card shows the model's numeral;** the analysis' reading (`V7/V` for a D7 typed as the
+  note D) goes in the note under it ("secondary dominant") and in the card's accessible name and
+  tooltip. What the user typed or picked stays where they look for it, and the analysis is never
+  a second answer to "what is this chord". Function (T, S, D) and the note come from
+  `analyzeProgression`; the Roman, symbol and Nashville text from `progressionView`. No theory
+  in TypeScript: the only arithmetic on the page is beats to widths and a bar number from a
+  chord's start.
+- **Show** (`[progressions] show = "roman" | "symbols" | "nashville"`, default `roman`) picks
+  what leads on a card; the other of numeral and symbol sits under it, so both are always there.
+- **Width is length.** A card is as wide as its beats (a fixed width per beat), a ruler above has
+  the bar numbers and a tick per beat, brackets below start and end at the chords they span
+  (stacked in rows where they overlap), and the whole is one sideways-scrolling card.
+- **The chosen chord is `ProgressionState.chosen`,** an index into `draft.chords`, set to the
+  first chord when a progression is shown. M13.4 to M13.6 read it.
+- **Edits are methods of `ProgressionState`** (`moveChord`, `setBeats`, `addBar`,
+  `duplicateChord`, `removeChord`) that the mouse, the keyboard and the buttons all call. A
+  duplicate is a copy of the chord's data (shape included); Add bar is a copy of the chosen or
+  last chord one bar long, and in an empty progression the key's tonic triad from `keyChords`,
+  so a new progression can start before the palette (M13.4) exists.
+- **Undo and redo keep whole drafts** (JSON, at most 200) taken before each edit, so key, mode,
+  transposition, time signature and name edits undo too. Typing a name and dragging an edge are
+  one step each. A new edit drops what was undone; choosing, saving, clearing or starting another
+  progression drops the history. The unsaved marker compares with the saved copy, so undoing to
+  it is clean again.
+- **Keys:** Left and Right choose (Home, End), Ctrl+Left and Ctrl+Right move the chord,
+  Shift+Left and Shift+Right change its length by a beat, Delete removes, Ctrl+D duplicates,
+  Ctrl+Z and Ctrl+Shift+Z (Ctrl+Y) undo and redo. Alt+arrows are the browser's Back and Forward
+  and are not used. Each is also a button, with the key in its tooltip.
+- Rejected: replacing the numeral by the analysed one (hides the typed chord); an undo of
+  inverse operations (one per edit kind, easy to get wrong when the core moves a key); a bar
+  object (ADR-76: bars follow from beats); HTML5 drag as the only way to move (not on touch,
+  not for the keyboard).
+
+**Consequences.**
+- Dragging a card works with a mouse; on touch the buttons and keys are the way until a pointer
+  based drag is worth its code.
+- M13.3's playhead can use the same beat widths; M13.4 adds chords through the same methods.
