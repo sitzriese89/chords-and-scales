@@ -220,6 +220,24 @@
 
   const toggleStrum = () => (strumming === null ? strumFrom(0) : stopStrum());
 
+  // The strip scrolls to keep the chord playing back (M13.3, ADR-87) in view.
+  $effect(() => {
+    const playing = prog.playingChord;
+    if (playing === null || !root) return;
+    const scroller = root.querySelector<HTMLElement>('.scroll');
+    const card = root
+      .querySelector<HTMLElement>(`[data-index="${playing}"]`)
+      ?.closest<HTMLElement>('li');
+    if (!scroller || !card) return;
+    const left = card.offsetLeft - scroller.offsetLeft;
+    if (
+      left < scroller.scrollLeft ||
+      left + card.offsetWidth > scroller.scrollLeft + scroller.clientWidth
+    ) {
+      scroller.scrollLeft = Math.max(0, left - scroller.clientWidth / 4);
+    }
+  });
+
   // The strip changed under the strum (another progression, an edit): stop it.
   $effect(() => {
     void draft;
@@ -287,7 +305,10 @@
     <div class="scroll">
       <ol class="strip" aria-label="Shapes of {draft.name}">
         {#each items as item (item.index)}
-          <li class:chosen={chosen === item.index} class:playing={strumming === item.index}>
+          <li
+            class:chosen={chosen === item.index}
+            class:playing={strumming === item.index || prog.playingChord === item.index}
+          >
             {#if item.index > 0}
               <span class="step" aria-hidden="true">
                 {#if item.kept && item.moved}
@@ -302,6 +323,7 @@
               class="card"
               data-index={item.index}
               aria-pressed={chosen === item.index}
+              aria-current={prog.playingChord === item.index ? 'step' : undefined}
               aria-label={item.name}
               tabindex={chosen === item.index || (chosen === null && item.index === 0) ? 0 : -1}
               onclick={() => choose(item.index)}

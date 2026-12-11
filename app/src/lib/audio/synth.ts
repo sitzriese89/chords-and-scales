@@ -106,3 +106,23 @@ export function renderPluck(
   }
   return out;
 }
+
+/** The metronome click (ADR-87): a short sine blip, higher on the first beat of a bar. */
+export const CLICK_HZ = 1000;
+export const CLICK_ACCENT_HZ = 1600;
+const CLICK_SECONDS = 0.03;
+
+/** One click as mono samples in -1…1: a sine under a fast exponential decay. */
+export function renderClick(sampleRate: number, accent: boolean): Float32Array {
+  const length = Math.max(1, Math.round(CLICK_SECONDS * sampleRate));
+  const out = new Float32Array(length);
+  if (!(sampleRate > 0)) return out;
+  const hz = accent ? CLICK_ACCENT_HZ : CLICK_HZ;
+  const fade = Math.max(1, Math.round(length * 0.2));
+  for (let n = 0; n < length; n++) {
+    const t = n / sampleRate;
+    // The last samples fade to nothing so the buffer never ends on a step.
+    out[n] = Math.sin(2 * Math.PI * hz * t) * Math.exp(-t * 150) * Math.min(1, (length - n) / fade);
+  }
+  return out;
+}

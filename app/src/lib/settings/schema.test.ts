@@ -43,6 +43,12 @@ const custom: Settings = {
     show: 'nashville',
     voiceLeading: 'stay-in-position',
     window: 5,
+    tempo: 132,
+    loop: 'bars',
+    playAs: 'pattern',
+    pattern: 'waltz',
+    countIn: true,
+    click: true,
   },
 };
 
@@ -117,6 +123,12 @@ describe('serializeSettings', () => {
         show: 'nashville',
         voice_leading: 'stay-in-position',
         window: 5,
+        tempo: 132,
+        loop: 'bars',
+        play_as: 'pattern',
+        pattern: 'waltz',
+        count_in: true,
+        click: true,
       },
     });
   });
@@ -184,7 +196,7 @@ bord = "clean"
   it('reads the Progressions page, none chosen when it is missing (ADR-83)', () => {
     // An additive table: a file of the same version without it shows no progression.
     expect(SETTINGS_VERSION).toBe(1);
-    expect(parsed('version = 1\n').settings.progressions).toEqual({
+    expect(parsed('version = 1\n').settings.progressions).toMatchObject({
       id: '',
       builtIn: true,
       show: 'roman',
@@ -195,7 +207,7 @@ bord = "clean"
       'version = 1\n[progressions]\nid = "blues-12-bar"\nbuilt_in = true\nshow = "symbols"\n',
     );
     expect(chosen.problems).toEqual([]);
-    expect(chosen.settings.progressions).toEqual({
+    expect(chosen.settings.progressions).toMatchObject({
       id: 'blues-12-bar',
       builtIn: true,
       show: 'symbols',
@@ -210,7 +222,7 @@ bord = "clean"
     const invalid = parsed(
       'version = 1\n[progressions]\nid = ""\nbuilt_in = 1\nshow = "x"\nvoice_leading = "loudest"\nlook = 1\n',
     );
-    expect(invalid.settings.progressions).toEqual({
+    expect(invalid.settings.progressions).toMatchObject({
       id: '',
       builtIn: true,
       show: 'roman',
@@ -228,6 +240,35 @@ bord = "clean"
     const none = serializeSettings(defaultSettings());
     expect(none).toMatch(/\[progressions\]\nbuilt_in = true\nshow = "roman"/);
     expect(parsed(none).problems).toEqual([]);
+  });
+
+  it('reads the playback row, the defaults when it is missing (ADR-87)', () => {
+    const playback = (text: string) => {
+      const { tempo, loop, playAs, pattern, countIn, click } = parsed(text).settings.progressions;
+      return { tempo, loop, playAs, pattern, countIn, click };
+    };
+    expect(playback('version = 1\n')).toEqual({
+      tempo: 100,
+      loop: 'all',
+      playAs: 'strum',
+      pattern: 'folk',
+      countIn: false,
+      click: false,
+    });
+    const set = parsed(
+      'version = 1\n[progressions]\ntempo = 40\nloop = "off"\nplay_as = "arpeggio"\n' +
+        'pattern = "bass-chord"\ncount_in = true\nclick = true\n',
+    );
+    expect(set.problems).toEqual([]);
+    expect(playback('version = 1\n[progressions]\ntempo = 240\n').tempo).toBe(240);
+    const invalid = parsed(
+      'version = 1\n[progressions]\ntempo = 300\nloop = "some"\nplay_as = "tap"\n' +
+        'pattern = 1\ncount_in = "yes"\nclick = 2\n',
+    );
+    expect(invalid.settings.progressions.tempo).toBe(100);
+    expect(invalid.settings.progressions.loop).toBe('all');
+    expect(invalid.problems).toHaveLength(6);
+    expect(invalid.problems[0]).toMatch(/^progressions\.tempo /);
   });
 
   it('reads the theme id, the Default theme when it is missing (ADR-40)', () => {

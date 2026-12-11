@@ -16,9 +16,14 @@
   length by a beat, Delete removes it, Ctrl+D duplicates it, Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y)
   undo and redo; the buttons above the bars do the same. With a mouse a card is dragged to
   move it and its right edge dragged to change its length.
+
+  While the progression plays (ADR-87) the card of the chord playing is tinted and has a bar under
+  it (`aria-current="step"`), the beat is marked on the ruler, the bars of a Loop of "Bars" are
+  shaded there, and the bars scroll to keep the beat in view.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
+  import { loopRange } from '../audio';
   import { getSettings, PROGRESSION_SHOWS, type ProgressionShow } from '../settings';
   import {
     analyzeProgression,
@@ -49,6 +54,30 @@
   const show = $derived(settings.current.progressions.show);
   const perBar = $derived(beatsPerBar(draft?.time ?? '4/4'));
   const totalBeats = $derived(view?.totalBeats ?? 0);
+
+  // Playback (ADR-87): the chord and the beat playing, and the bars a Loop of "Bars" repeats.
+  const playingChord = $derived(prog.playingChord);
+  const playBeat = $derived(prog.playhead && !prog.playhead.countIn ? prog.playhead.beat : null);
+  const loop = $derived(
+    settings.current.progressions.loop === 'bars'
+      ? loopRange('bars', prog.loopBars, perBar, totalBeats)
+      : null,
+  );
+
+  // The bars scroll to keep the beat playing in view.
+  $effect(() => {
+    if (playBeat === null || !root) return;
+    const scroller = root.querySelector<HTMLElement>('.scroll');
+    const mark = root.querySelector<HTMLElement>('.beat-now');
+    if (!scroller || !mark) return;
+    const left = mark.offsetLeft;
+    if (
+      left < scroller.scrollLeft ||
+      left + mark.offsetWidth > scroller.scrollLeft + scroller.clientWidth
+    ) {
+      scroller.scrollLeft = Math.max(0, left - scroller.clientWidth / 4);
+    }
+  });
 
   const SHOWS: Record<ProgressionShow, string> = {
     roman: 'Roman',
@@ -351,6 +380,11 @@
           style:--lanes={lanes}
         >
           <div class="ruler" aria-hidden="true">
+            {#if loop}
+              <span class="loop-range" style:--at={loop.from} style:--span={loop.to - loop.from}
+              ></span>
+            {/if}
+            {#if playBeat !== null}<span class="beat-now" style:--at={playBeat}></span>{/if}
             {#each bars as bar (bar)}
               <span class="bar-number" style:--at={(bar - 1) * perBar}>{bar}</span>
             {/each}
@@ -359,6 +393,7 @@
             {#each cards as card (card.index)}
               <li
                 class:chosen={chosen === card.index}
+                class:playing={playingChord === card.index}
                 class:over={over === card.index && dragging !== card.index}
                 style:--span={card.beats}
                 ondragover={(e) => {
@@ -379,6 +414,7 @@
                   draggable="true"
                   tabindex={card.index === focusable ? 0 : -1}
                   aria-pressed={chosen === card.index}
+                  aria-current={playingChord === card.index ? 'step' : undefined}
                   aria-label={card.name}
                   onclick={() => prog.select(card.index)}
                   ondragstart={() => (dragging = card.index)}
@@ -559,6 +595,34 @@
   .chosen .card {
     border-color: var(--accent);
     box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  /* The chord playing: a tint, and a bar under the card, so it shows without colour too. */
+  .playing .card {
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    border-bottom: 4px solid var(--accent);
+  }
+
+  /* The bars a Loop of "Bars" repeats, and the beat playing, on the ruler. */
+  .loop-range,
+  .beat-now {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--unit) * var(--at));
+    pointer-events: none;
+  }
+
+  .loop-range {
+    width: calc(var(--unit) * var(--span));
+    border-bottom: 3px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  .beat-now {
+    width: var(--unit);
+    background: var(--accent);
+    opacity: 0.55;
   }
 
   .lead {

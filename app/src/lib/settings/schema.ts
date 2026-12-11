@@ -50,6 +50,13 @@ export const VOICE_LEADING_MODES = [
   'open-shapes',
   'as-chosen',
 ] as const;
+/** The playback row of the Progressions page (SPEC §5.12, ADR-87): what Loop plays, how chords sound. */
+export const LOOPS = ['off', 'all', 'bars'] as const;
+export const PLAY_AS = ['block', 'strum', 'arpeggio', 'pattern'] as const;
+export const PLAY_PATTERNS = ['down', 'eighths', 'folk', 'pop', 'waltz', 'bass-chord'] as const;
+/** The tempo range, in beats per minute. */
+export const MIN_TEMPO = 40;
+export const MAX_TEMPO = 240;
 export const INSTRUMENT_KINDS = ['guitar', 'bass'] as const;
 /** Tab positions (ADR-7): a 3-notes-per-string pattern or a fret window. */
 export const POSITION_SYSTEMS = ['3nps', 'window'] as const;
@@ -78,6 +85,9 @@ export type LabelMode = (typeof LABEL_MODES)[number];
 export type Theme = (typeof THEMES)[number];
 export type ProgressionShow = (typeof PROGRESSION_SHOWS)[number];
 export type VoiceLeadingMode = (typeof VOICE_LEADING_MODES)[number];
+export type Loop = (typeof LOOPS)[number];
+export type PlayAs = (typeof PLAY_AS)[number];
+export type PlayPattern = (typeof PLAY_PATTERNS)[number];
 export type ChordSymbolStyle = (typeof CHORD_SYMBOL_STYLES)[number];
 export type InstrumentKind = (typeof INSTRUMENT_KINDS)[number];
 export type PositionSystem = (typeof POSITION_SYSTEMS)[number];
@@ -176,6 +186,13 @@ export interface Settings {
     voiceLeading: VoiceLeadingMode;
     /** Stay in position: the first fret of the 5-fret window; 0 lets the search choose. */
     window: number;
+    /** The playback row (ADR-87). */
+    tempo: number;
+    loop: Loop;
+    playAs: PlayAs;
+    pattern: PlayPattern;
+    countIn: boolean;
+    click: boolean;
   };
 }
 
@@ -219,6 +236,12 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
     show: 'roman',
     voiceLeading: 'smoothest',
     window: 0,
+    tempo: 100,
+    loop: 'all',
+    playAs: 'strum',
+    pattern: 'folk',
+    countIn: false,
+    click: false,
   }),
 });
 
@@ -491,6 +514,12 @@ export function parseSettings(text: string): ParsedSettings {
       d.progressions.voiceLeading,
     ),
     window: progressionsTable.integer('window', 0, MAX_FRETS, d.progressions.window),
+    tempo: progressionsTable.integer('tempo', MIN_TEMPO, MAX_TEMPO, d.progressions.tempo),
+    loop: progressionsTable.oneOf('loop', LOOPS, d.progressions.loop),
+    playAs: progressionsTable.oneOf('play_as', PLAY_AS, d.progressions.playAs),
+    pattern: progressionsTable.oneOf('pattern', PLAY_PATTERNS, d.progressions.pattern),
+    countIn: progressionsTable.boolean('count_in', d.progressions.countIn),
+    click: progressionsTable.boolean('click', d.progressions.click),
   };
   progressionsTable.unknownKeys();
 
@@ -562,6 +591,12 @@ export function serializeSettings(settings: Settings): string {
       show: settings.progressions.show,
       voice_leading: settings.progressions.voiceLeading,
       window: settings.progressions.window,
+      tempo: settings.progressions.tempo,
+      loop: settings.progressions.loop,
+      play_as: settings.progressions.playAs,
+      pattern: settings.progressions.pattern,
+      count_in: settings.progressions.countIn,
+      click: settings.progressions.click,
     },
   };
   return `${HEADER}\n${stringify(doc).trimEnd()}\n`;

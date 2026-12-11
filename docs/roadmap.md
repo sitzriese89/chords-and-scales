@@ -256,7 +256,7 @@ The Progressions page in layout A of the mock-ups: heading card with the playbac
 |---|---|---|---|
 | M13.1 Progressions page: tab, heading card, progressions.toml, Choose progression drawer | [#155][155] | M12.2, M12.3 | Done (#183) |
 | M13.2 Bars: chord cards, functions, Show style, cadence brackets, editing | [#156][156] | M13.1, M12.4 | Done (#184) |
-| M13.3 Playback row: tempo, loop, play-as, count-in, click | [#157][157] | M13.2 | Open |
+| M13.3 Playback row: tempo, loop, play-as, count-in, click | [#157][157] | M13.2 | Done (#186) |
 | M13.4 Chord palette and suggestions | [#158][158] | M13.2, M12.6 | Done (#185) |
 | M13.5 Shapes strip with voice leading and lock | [#159][159] | M13.2, M12.5 | Done (#187) |
 | M13.6 Progression neck: now, next, notes that stay, chord-scale | [#160][160] | M13.5, M12.6 | Open |

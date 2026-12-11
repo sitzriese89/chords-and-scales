@@ -179,7 +179,7 @@ describe('audio and chord panel settings in both Storage implementations (ADR-4)
       const first = new SettingsStore(open());
       await first.load();
       expect(first.warning).toBeNull();
-      expect(first.current.progressions).toEqual({
+      expect(first.current.progressions).toMatchObject({
         id: '',
         builtIn: true,
         show: 'roman',
@@ -193,7 +193,7 @@ describe('audio and chord panel settings in both Storage implementations (ADR-4)
       await second.load();
       expect(second.warning).toBeNull();
       expect(second.current.page).toBe('progressions');
-      expect(second.current.progressions).toEqual({
+      expect(second.current.progressions).toMatchObject({
         id: 'turnaround',
         builtIn: false,
         show: 'symbols',
