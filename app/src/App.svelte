@@ -25,6 +25,7 @@
     Bars,
     ProgressionSummary,
     setProgressionState,
+    Shapes,
   } from './lib/progressions';
   import { SettingsStore, setSettings, type Page } from './lib/settings';
   import type { Random } from './lib/random';
@@ -298,6 +299,7 @@
     <main class="page progressions" aria-label="Progressions" hidden={page !== 'progressions'}>
       <ProgressionSummary onchoose={openProgressionPicker} />
       <Bars />
+      <Shapes />
     </main>
     <main class="page circle" aria-label="Circle" hidden={page !== 'circle'}>
       <EmptyState

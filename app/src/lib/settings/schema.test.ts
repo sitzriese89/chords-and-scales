@@ -37,7 +37,13 @@ const custom: Settings = {
     position: 'ribbons',
   },
   chords: { showNeck: false },
-  progressions: { id: 'turnaround', builtIn: false, show: 'nashville' },
+  progressions: {
+    id: 'turnaround',
+    builtIn: false,
+    show: 'nashville',
+    voiceLeading: 'stay-in-position',
+    window: 5,
+  },
 };
 
 function parsed(text: string) {
@@ -105,7 +111,13 @@ describe('serializeSettings', () => {
         position: 'ribbons',
       },
       chords: { show_neck: false },
-      progressions: { id: 'turnaround', built_in: false, show: 'nashville' },
+      progressions: {
+        id: 'turnaround',
+        built_in: false,
+        show: 'nashville',
+        voice_leading: 'stay-in-position',
+        window: 5,
+      },
     });
   });
 
@@ -176,6 +188,8 @@ bord = "clean"
       id: '',
       builtIn: true,
       show: 'roman',
+      voiceLeading: 'smoothest',
+      window: 0,
     });
     const chosen = parsed(
       'version = 1\n[progressions]\nid = "blues-12-bar"\nbuilt_in = true\nshow = "symbols"\n',
@@ -185,15 +199,29 @@ bord = "clean"
       id: 'blues-12-bar',
       builtIn: true,
       show: 'symbols',
+      voiceLeading: 'smoothest',
+      window: 0,
     });
-    const invalid = parsed(
-      'version = 1\n[progressions]\nid = ""\nbuilt_in = 1\nshow = "x"\nlook = 1\n',
+    const leading = parsed(
+      'version = 1\n[progressions]\nvoice_leading = "open-shapes"\nwindow = 7\n',
     );
-    expect(invalid.settings.progressions).toEqual({ id: '', builtIn: true, show: 'roman' });
+    expect(leading.problems).toEqual([]);
+    expect(leading.settings.progressions).toMatchObject({ voiceLeading: 'open-shapes', window: 7 });
+    const invalid = parsed(
+      'version = 1\n[progressions]\nid = ""\nbuilt_in = 1\nshow = "x"\nvoice_leading = "loudest"\nlook = 1\n',
+    );
+    expect(invalid.settings.progressions).toEqual({
+      id: '',
+      builtIn: true,
+      show: 'roman',
+      voiceLeading: 'smoothest',
+      window: 0,
+    });
     expect(invalid.problems).toEqual([
       'progressions.id should be a text of 1 to 64 characters, not ""',
       'progressions.built_in should be true or false, not 1',
       'progressions.show should be "roman" or "symbols" or "nashville", not "x"',
+      'progressions.voice_leading should be "smoothest" or "stay-in-position" or "open-shapes" or "as-chosen", not "loudest"',
       'progressions.look is not a known setting',
     ]);
     // None chosen is written without an id, and reads back as none.

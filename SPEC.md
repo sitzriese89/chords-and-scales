@@ -94,7 +94,9 @@ Files are hand-editable and shareable; the UI offers import/export of them.
   Chords page's neck is shown (`[chords]`: `show_neck`, §5.3; ADR-68), the progression the
   Progressions page shows (`[progressions]`: `id`, left out while none is chosen, `built_in` and
   `show`, what the bars lead with: `"roman"` (default), `"symbols"` or `"nashville"`; §5.12,
-  ADR-83, ADR-84) and the page shown (`page = "scales" | "chords" | "progressions" |
+  ADR-83, ADR-84; `voice_leading`, how the shapes strip chooses shapes: `"smoothest"` (default),
+  `"stay-in-position"`, `"open-shapes"` or `"as-chosen"`, and `window`, the first fret of Stay in
+  position's window, 0 (default) for the search to choose; §4.5, §5.12, ADR-85) and the page shown (`page = "scales" | "chords" | "progressions" |
   "circle" | "sheet"` at the top; ADR-51, ADR-71). It is created with
   the defaults on first start, read once at start and saved on every change. A file without
   `page` opens on Scales. The `[scale_picker]` and `[settings_panel]` tables (ADR-50) and the
@@ -1143,8 +1145,8 @@ Algorithmic (works for any tuning and 4–9 strings; no static shape library).
 
 ### 5.12 Progressions page (ADR-71, ADR-72, ADR-83, ADR-84)
 
-The page for chords in a row. This part is the page's shell and the bars; playback, palette,
-shapes and neck join it (docs/roadmap.md, M13).
+The page for chords in a row. This part is the page's shell, the bars and the shapes; playback,
+palette and neck join it (docs/roadmap.md, M13).
 
 - **Heading card.** The progression's **name**, editable, with ✕ (Clear progression); its length
   in bars and its time signature (`4/4`, `3/4`, `6/8`), with "unsaved changes" while it differs
@@ -1177,6 +1179,27 @@ shapes and neck join it (docs/roadmap.md, M13).
   first or last), **Ctrl+Left**/**Ctrl+Right** move it, **Shift+Left**/**Shift+Right** shorten
   or lengthen it by a beat (1 to 256), **Delete** removes it, **Ctrl+D** duplicates it,
   **Ctrl+Z** undoes, **Ctrl+Shift+Z** or **Ctrl+Y** redoes; buttons above the bars do the same.
+- **Shapes** (a card under the bars; ADR-85). One chord diagram per chord, in the neck's look (§5.1)
+  and as the Voicings list draws them (§5.6), in a row that scrolls sideways; under each the
+  chord, its shape (`x32010`) and **Locked** where it is; the chosen chord's is ringed and ticked.
+  Between two diagrams the change is written: the notes the two shapes both sound ("2 notes
+  kept") and the frets the notes move ("4 frets moved"), as the core counts them (§4.5). A chord
+  with no playable shape says so.
+  - **Voice leading** — Smoothest, Stay in position, Open shapes or As chosen (§4.5); a saved
+    setting (§3.2) that other parts of the app can change. Stay in position has **Window from
+    fret** (the window is five frets; **Auto** lets the search choose and shows what it chose).
+    The shapes follow the instrument, tuning, fret count and capo, and the voicing constraints
+    of the Chords page (§5.6).
+  - **Lock shape** keeps the chosen chord's shape; the others are chosen around it, in every
+    mode, and it is saved with the progression. Unlocking returns it to the search. A lock that
+    no longer fits (another chord, another neck) is not used and the chord says so.
+  - **Browse shapes** lists the chosen chord's other shapes, best first, as the Voicings list
+    does; choosing one locks it and plays it.
+  - **Strum shapes** plays the shapes in order, one strum per chord at a steady pace, through
+    the synth (§7); the playing chord is outlined; **Stop strumming** stops it.
+  - Everything works from the keyboard: the diagrams are one tab stop, **Left**/**Right**
+    choose a chord (**Home**/**End** the first or last), and the buttons and the Window field are
+    in the page's tab order.
 - **No progression chosen** shows an empty state with **☰ Choose progression**. The chosen
   progression is saved (`[progressions]`, §3.2) and shown again at the next start; changes not
   saved are not.

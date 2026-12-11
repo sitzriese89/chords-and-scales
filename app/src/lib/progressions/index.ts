@@ -1,8 +1,10 @@
 export { default as Bars } from './Bars.svelte';
 export { default as ProgressionPicker } from './ProgressionPicker.svelte';
 export { default as ProgressionSummary } from './ProgressionSummary.svelte';
+export { default as Shapes } from './Shapes.svelte';
 export {
   beatsPerBar,
+  type ChordShape,
   getProgressionState,
   MAX_BEATS,
   KEY_MODES,
